@@ -41,7 +41,7 @@ Before any custom-domain change, validate the temporary Manus URL with the follo
 5. Archive a new Boardroom session and verify the transcript object and fresh forensic event.
 6. Re-run `pnpm check` and `pnpm test` before creating a deployment checkpoint.
 
-The completed temporary-deployment evidence is recorded in `TEMPORARY_DEPLOYMENT_QA.md`. A successful managed Boardroom agent response remains a cutover gate because the validation service was unavailable during this run; the application safely preserved the fresh message and did not expose provider details.
+The completed temporary-deployment evidence is recorded in `TEMPORARY_DEPLOYMENT_QA.md`. Dynamic managed Boardroom generation should be revalidated before cutover if it is required at launch. Until then, the application preserves fresh messages and returns a clearly labeled non-generative continuity protocol rather than implying that any agent advice was generated.
 
 ## Custom-domain cutover
 

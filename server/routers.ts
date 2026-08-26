@@ -30,6 +30,11 @@ import { COOKIE_NAME } from "../shared/const";
 
 const sha256 = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
 
+const continuityResponse = (agentName: string, agentRole: string, directive: string) => {
+  const excerpt = directive.replace(/\s+/g, " ").trim().slice(0, 280);
+  return `Continuity protocol — managed agent generation is unavailable. No generated analysis has been substituted.\n\n${agentName}, ${agentRole}, has recorded this fresh directive: “${excerpt}${directive.length > 280 ? "…" : ""}”\n\n1. Confirm the decision scope, evidence source, and accountable owner.\n2. Record constraints, assumptions, and any item requiring independent human or licensed-professional review.\n3. Re-run this consultation when the managed response service is available; this continuity note is a structured holding record, not agent advice.`;
+};
+
 function requireOwnedSession(session: Awaited<ReturnType<typeof getOwnedSession>>) {
   if (!session) throw new TRPCError({ code: "NOT_FOUND", message: "Boardroom session not found." });
   return session;
@@ -63,7 +68,7 @@ const boardroomRouter = router({
       role: message.role === "assistant" ? "assistant" as const : "user" as const,
       content: message.content,
     }));
-    let response = "The Boardroom response service is temporarily unavailable. Your message has been preserved in the fresh session record.";
+    let response = continuityResponse(selectedAgent.name, selectedAgent.title, input.content);
     try {
       const result = await invokeLLM({
         model: "claude-haiku-4-5",
@@ -77,7 +82,8 @@ const boardroomRouter = router({
       const content = result.choices[0]?.message?.content;
       if (typeof content === "string" && content.trim()) response = content.trim();
     } catch (error) {
-      // Preserve the user message while withholding implementation details from the user-facing workspace.
+      // Preserve the user message and provide an explicit non-generative continuity record
+      // without exposing provider details in the user-facing workspace.
       console.error("[Boardroom] managed response unavailable", error);
     }
     await appendMessage({ sessionId: input.sessionId, agentId: selectedAgent.id, role: "assistant", content: response });

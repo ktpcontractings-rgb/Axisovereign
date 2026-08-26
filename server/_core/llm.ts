@@ -312,6 +312,13 @@ const fetchWithBackoff = async (
         return response;
       }
 
+      // A client/precondition failure will not succeed through retrying. Return it
+      // immediately so callers can surface a bounded continuity response instead of
+      // delaying a user action with repeated upstream requests.
+      if (response.status < 500 && response.status !== 429) {
+        return response;
+      }
+
       const retryAfterMs = parseRetryAfter(
         response.headers.get("retry-after")
       );

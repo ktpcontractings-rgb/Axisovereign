@@ -16,3 +16,4 @@
 - [x] Repair the compact mobile workspace navigation so all Boardroom Vault labels remain distinct and readable.
 - [x] Document the clean-launch boundary for extended recovered modules that are schema-ready but require separate credential and workflow validation before activation.
 - [ ] Resolve the managed Boardroom response-service availability and rerun a successful fresh agent-response validation before production cutover.
+- [x] Inventory the supplied Axi-Sovereign MHT archive and selectively integrate only verified safe recovered content or functionality.

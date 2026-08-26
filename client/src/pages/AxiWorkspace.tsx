@@ -2,13 +2,14 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { startLogin } from "@/const";
 import { trpc } from "@/lib/trpc";
 import { COMPANY_NAME, RECOVERY_BOUNDARIES } from "@shared/recovery";
-import { Archive, ArrowUpRight, BookOpenCheck, FileKey2, Fingerprint, Landmark, LockKeyhole, MessageSquareText, ShieldCheck, Upload, UsersRound } from "lucide-react";
+import { Archive, ArrowUpRight, Atom, BookOpenCheck, FileKey2, Fingerprint, Landmark, LockKeyhole, MessageSquareText, ShieldCheck, Upload, UsersRound } from "lucide-react";
 import { ChangeEvent, ReactNode, useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
 
 const workspaceLinks = [
   { href: "/boardroom", label: "Boardroom", icon: MessageSquareText },
   { href: "/agents", label: "Agent roster", icon: UsersRound },
+  { href: "/lattice", label: "Lattice archive", icon: Atom },
   { href: "/vault", label: "Vault", icon: LockKeyhole },
   { href: "/ledger", label: "Truth ledger", icon: Landmark },
   { href: "/recovery", label: "Recovery status", icon: ShieldCheck },
@@ -79,6 +80,21 @@ function Boardroom() {
 export function AgentsPage() {
   const agents = trpc.agents.list.useQuery();
   return <AxiWorkspace eyebrow="Recovered capability" title="Agent roster"><div className="axi-frame overflow-hidden"><div className="grid gap-px bg-[var(--axi-line)] md:grid-cols-2">{agents.data?.map(agent => <article key={agent.slug} className="bg-[var(--axi-panel)] p-6"><div className="flex items-start justify-between gap-4"><div><p className="axi-kicker">{agent.division}</p><h2 className="axi-serif mt-2 text-lg text-[var(--axi-cream)]">{agent.name}</h2><p className="mt-1 text-sm text-[var(--axi-gold)]">{agent.title}</p></div><span className="h-3 w-3 rounded-full" style={{ background: agent.accent }}/></div><p className="mt-5 text-sm leading-6 text-[var(--axi-muted)]">{agent.specialty}</p><div className="mt-6 flex items-center gap-2"><span className="axi-chip">Profile restored</span><span className="axi-chip">{agent.status}</span></div></article>)}</div></div></AxiWorkspace>;
+}
+
+const archivedLatticeFacts = [
+  ["Archive context", "ARCHIMEDES OF ENGINEERING — Master Knowledge Base"],
+  ["Archive-reported frequency", "2.4 kHz"],
+  ["Archive-reported amplitude", "0.003 mm"],
+  ["Archive-reported lattice", "TPMS Gyroid · W-AM · inverted pyramid"],
+  ["Archive-reported target", "15,000 PSI"],
+];
+
+export function LatticePage() {
+  return <AxiWorkspace eyebrow="Recovered reference" title="Lattice Engineering archive">
+    <section className="axi-frame p-6 md:p-8"><div className="flex flex-wrap items-start justify-between gap-5"><div><p className="axi-kicker">Archive source · MHT snapshot</p><h2 className="axi-serif mt-2 text-xl text-[var(--axi-cream)]">A recovered engineering reference—not a live validation.</h2></div><span className="axi-status">Archive-reported</span></div><p className="mt-5 max-w-4xl text-sm leading-7 text-[var(--axi-muted)]">The supplied Axi Sovereign archive captured the former <strong className="font-medium text-[var(--axi-cream)]">Lattice Engineering</strong> page, its navigation taxonomy, and a static knowledge-base snapshot. These values are preserved as historical reference material only. They have not been independently verified, calculated, or represented as current engineering output in this clean environment.</p><div className="mt-7 grid gap-px bg-[var(--axi-line)] md:grid-cols-2 xl:grid-cols-5">{archivedLatticeFacts.map(([label, value]) => <article key={label} className="bg-[var(--axi-panel)] p-4"><p className="axi-kicker">{label}</p><p className="axi-serif mt-3 text-sm text-[var(--axi-cream)]">{value}</p></article>)}</div></section>
+    <section className="mt-6 grid gap-6 xl:grid-cols-[1.1fr_.9fr]"><article className="axi-frame p-6"><p className="axi-kicker">Recovered navigation taxonomy</p><h2 className="axi-serif mt-2 text-lg">Engineering surface preserved in the archive</h2><div className="mt-5 flex flex-wrap gap-2">{["Architectures", "W constants", "Lattice constants", "Domains", "Software", "3D Viewer", "Dynamic Routing", "White Papers", "Quantum Materials", "Verification"].map(item => <span className="axi-chip" key={item}>{item}</span>)}</div><p className="mt-6 text-sm leading-7 text-[var(--axi-muted)]">The clean rebuild retains this taxonomy as a reference for future, separately validated engineering modules. It does not activate simulation, materials analysis, or design outputs from an archived web page.</p></article><article className="axi-frame p-6"><p className="axi-kicker">Archived consultation prompts</p><h2 className="axi-serif mt-2 text-lg">Prompts recovered as research questions</h2><ul className="mt-5 space-y-3 text-sm leading-6 text-[var(--axi-muted)]"><li>What TPMS geometry is best for osseointegration?</li><li>Design a tungsten lattice for a fusion divertor PFC.</li><li>Compare EBM versus L-PBF for tungsten additive manufacturing.</li><li>Explain Dynamic Routing and advanced lattice constants.</li></ul><div className="mt-6 border-t border-[var(--axi-line)] pt-5 text-xs leading-6 text-[var(--axi-muted)]"><BookOpenCheck className="mr-2 inline text-[var(--axi-gold)]" size={15}/>These are retained as archived research prompts, not recommendations, specifications, or claims of validated engineering performance.</div></article></section>
+  </AxiWorkspace>;
 }
 
 function fileToBase64(file: File) { return new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result).split(",")[1] ?? ""); reader.onerror = () => reject(new Error("The selected file could not be read.")); reader.readAsDataURL(file); }); }
