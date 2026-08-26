@@ -1,0 +1,107 @@
+import { useAuth } from "@/_core/hooks/useAuth";
+import { startLogin } from "@/const";
+import { trpc } from "@/lib/trpc";
+import { COMPANY_NAME, RECOVERY_BOUNDARIES } from "@shared/recovery";
+import { Archive, ArrowUpRight, BookOpenCheck, FileKey2, Fingerprint, Landmark, LockKeyhole, MessageSquareText, ShieldCheck, Upload, UsersRound } from "lucide-react";
+import { ChangeEvent, ReactNode, useEffect, useMemo, useState } from "react";
+import { Link, useLocation } from "wouter";
+
+const workspaceLinks = [
+  { href: "/boardroom", label: "Boardroom", icon: MessageSquareText },
+  { href: "/agents", label: "Agent roster", icon: UsersRound },
+  { href: "/vault", label: "Vault", icon: LockKeyhole },
+  { href: "/ledger", label: "Truth ledger", icon: Landmark },
+  { href: "/recovery", label: "Recovery status", icon: ShieldCheck },
+];
+
+function initials(name?: string | null) {
+  return name?.split(" ").map(part => part[0]).join("").slice(0, 2).toUpperCase() || "AS";
+}
+
+export function AxiWorkspace({ eyebrow, title, children }: { eyebrow: string; title: string; children: ReactNode }) {
+  const { user, loading, isAuthenticated, logout } = useAuth();
+  const [location] = useLocation();
+  if (loading) return <div className="axi-page axi-grid flex min-h-screen items-center justify-center"><span className="axi-kicker">Authenticating clean environment</span></div>;
+  if (!isAuthenticated) return <AccessGate />;
+  return <div className="axi-page axi-grid">
+    <header className="axi-nav px-5 py-3 md:px-8">
+      <div className="mx-auto flex max-w-[1500px] items-center justify-between gap-5">
+        <Link href="/" className="flex min-w-0 items-center gap-3"><div className="axi-step-line" aria-hidden="true"><i/><i/><i/><i/></div><div><div className="axi-serif text-xs font-bold text-[var(--axi-gold-bright)]">AXI SOVEREIGN</div><div className="axi-mono text-[.56rem] tracking-[.16em] text-[var(--axi-muted)]">LLC · BOARDROOM VAULT</div></div></Link>
+        <div className="axi-status">Clean environment</div>
+        <button className="axi-link" onClick={logout}>Sign out · {initials(user?.name)}</button>
+      </div>
+    </header>
+    <div className="axi-workspace mx-auto flex max-w-[1500px]">
+      <aside className="axi-sidebar shrink-0 px-4 py-7 md:min-h-[calc(100vh-65px)]">
+        <div className="mb-7 px-3"><p className="axi-kicker">Authorized workspace</p><p className="mt-2 text-sm text-[var(--axi-cream)]">{user?.name || "Authorized user"}</p><p className="mt-1 text-xs text-[var(--axi-muted)]">Fresh records only</p></div>
+        <nav className="flex gap-1 overflow-x-auto md:flex-col">{workspaceLinks.map(item => { const Icon = item.icon; return <Link key={item.href} href={item.href} className={`axi-link flex items-center gap-3 whitespace-nowrap rounded-sm px-3 py-3 ${location === item.href ? "active bg-[rgba(215,183,105,.08)]" : ""}`}><Icon size={15}/>{item.label}</Link>; })}</nav>
+        <div className="mt-9 hidden px-3 md:block"><div className="axi-rule mb-5"/><p className="axi-kicker">Recovery boundary</p><p className="mt-2 text-xs leading-5 text-[var(--axi-muted)]">No historical records, uploads, or credentials have been imported into this environment.</p></div>
+      </aside>
+      <main className="axi-content px-5 py-8 md:px-10 md:py-11"><div className="mb-8 flex flex-wrap items-end justify-between gap-4"><div><p className="axi-kicker">{eyebrow}</p><h1 className="axi-serif mt-2 text-2xl font-bold text-[var(--axi-cream)] md:text-3xl">{title}</h1></div><span className="axi-chip">{COMPANY_NAME}</span></div>{children}</main>
+    </div>
+  </div>;
+}
+
+function AccessGate() {
+  return <div className="axi-page axi-grid flex min-h-screen items-center justify-center p-5"><section className="axi-frame w-full max-w-lg p-8 text-center md:p-12"><div className="axi-step-line mx-auto w-fit"><i/><i/><i/><i/></div><p className="axi-kicker mt-8">Authorized access only</p><h1 className="axi-serif mt-3 text-2xl font-bold md:text-3xl">The Boardroom Vault is secured.</h1><p className="mx-auto mt-5 max-w-md text-sm leading-7 text-[var(--axi-muted)]">Sign in to access the clean Axi Sovereign, LLC recovery environment. Previous records are not represented as live data.</p><button className="axi-button mt-8" onClick={() => startLogin()}>Authenticate workspace</button></section></div>;
+}
+
+export function BoardroomPage() {
+  return <AxiWorkspace eyebrow="Strategic command" title="The Boardroom"><Boardroom /></AxiWorkspace>;
+}
+
+function Boardroom() {
+  const session = trpc.boardroom.getOrCreateSession.useMutation();
+  const agents = trpc.agents.list.useQuery();
+  const [sessionId, setSessionId] = useState<number>();
+  const [draft, setDraft] = useState("");
+  const [selectedAgent, setSelectedAgent] = useState("sigma");
+  const messages = trpc.boardroom.messages.useQuery({ sessionId: sessionId ?? 0 }, { enabled: Boolean(sessionId) });
+  const send = trpc.boardroom.sendMessage.useMutation({ onSuccess: () => { setDraft(""); messages.refetch(); } });
+  const archive = trpc.boardroom.archiveSession.useMutation({ onSuccess: () => { setSessionId(undefined); } });
+
+  useEffect(() => {
+    if (!sessionId && !session.isPending) session.mutate(undefined, { onSuccess: value => setSessionId(value.id) });
+  }, [sessionId, session]);
+
+  const agentList = agents.data ?? [];
+  const selected = agentList.find(agent => agent.slug === selectedAgent);
+  const canSend = Boolean(sessionId && draft.trim() && !send.isPending);
+  return <div className="grid gap-6 xl:grid-cols-[265px_minmax(0,1fr)]">
+    <aside className="axi-frame p-4"><p className="axi-kicker">Recovered profiles</p><div className="mt-4 space-y-2">{agentList.map(agent => <button key={agent.slug} onClick={() => setSelectedAgent(agent.slug)} className={`w-full border p-3 text-left transition-colors ${selectedAgent === agent.slug ? "border-[var(--axi-gold)] bg-[rgba(215,183,105,.1)]" : "border-[var(--axi-line)] hover:border-[var(--axi-line-strong)]"}`}><div className="flex items-center gap-3"><span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: agent.accent }}/><span className="axi-serif text-xs text-[var(--axi-cream)]">{agent.name}</span></div><p className="ml-[1.4rem] mt-1 text-xs text-[var(--axi-muted)]">{agent.title}</p></button>)}</div></aside>
+    <section className="axi-frame flex min-h-[620px] flex-col"><header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--axi-line)] px-5 py-4"><div><p className="axi-kicker">Session {sessionId ? `#${sessionId}` : "initializing"}</p><p className="mt-1 text-sm text-[var(--axi-cream)]">{selected?.name || "SIGMA"} is selected for a bounded response.</p></div><button className="axi-button secondary" disabled={!sessionId || archive.isPending} onClick={() => sessionId && archive.mutate({ sessionId })}><Archive size={14} className="mr-2 inline"/>Archive session</button></header>
+      <div className="flex-1 space-y-4 overflow-y-auto p-5">{messages.isLoading || session.isPending ? <p className="axi-kicker">Preparing clean session record…</p> : null}{messages.data?.length === 0 ? <div className="py-16 text-center"><Fingerprint className="mx-auto text-[var(--axi-gold)]" size={34}/><h2 className="axi-serif mt-4 text-lg">A new session begins with verified boundaries.</h2><p className="mx-auto mt-3 max-w-md text-sm leading-6 text-[var(--axi-muted)]">Recovered profiles can help structure questions, evidence, decisions, and next steps. They do not recreate historical records or make unverified claims.</p></div> : null}{messages.data?.map(message => <article key={message.id} className={`axi-message ${message.role === "assistant" ? "assistant" : ""}`}><div className="mb-2 flex items-center justify-between gap-4"><span className="axi-kicker">{message.role === "assistant" ? selected?.name || "Boardroom profile" : "Chairman"}</span><span className="axi-mono text-[.62rem] text-[var(--axi-muted)]">{new Date(message.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span></div><p className="whitespace-pre-wrap text-sm leading-7 text-[var(--axi-cream)]">{message.content}</p></article>)}</div>
+      <form className="border-t border-[var(--axi-line)] p-4" onSubmit={event => { event.preventDefault(); if (canSend && sessionId) send.mutate({ sessionId, content: draft.trim(), targetAgentSlug: selectedAgent }); }}><label className="axi-kicker">Directive or question</label><textarea value={draft} onChange={event => setDraft(event.target.value)} className="axi-input mt-2 min-h-28 resize-y" placeholder="State the objective, available evidence, constraints, and the decision you need to make." maxLength={6000}/><div className="mt-3 flex items-center justify-between gap-3"><p className="text-xs text-[var(--axi-muted)]">Responses are recorded to this new session only.</p><button className="axi-button" type="submit" disabled={!canSend}>{send.isPending ? "Consulting…" : "Consult profile"}</button></div>{send.error ? <p className="mt-3 text-xs text-red-300">{send.error.message}</p> : null}</form>
+    </section>
+  </div>;
+}
+
+export function AgentsPage() {
+  const agents = trpc.agents.list.useQuery();
+  return <AxiWorkspace eyebrow="Recovered capability" title="Agent roster"><div className="axi-frame overflow-hidden"><div className="grid gap-px bg-[var(--axi-line)] md:grid-cols-2">{agents.data?.map(agent => <article key={agent.slug} className="bg-[var(--axi-panel)] p-6"><div className="flex items-start justify-between gap-4"><div><p className="axi-kicker">{agent.division}</p><h2 className="axi-serif mt-2 text-lg text-[var(--axi-cream)]">{agent.name}</h2><p className="mt-1 text-sm text-[var(--axi-gold)]">{agent.title}</p></div><span className="h-3 w-3 rounded-full" style={{ background: agent.accent }}/></div><p className="mt-5 text-sm leading-6 text-[var(--axi-muted)]">{agent.specialty}</p><div className="mt-6 flex items-center gap-2"><span className="axi-chip">Profile restored</span><span className="axi-chip">{agent.status}</span></div></article>)}</div></div></AxiWorkspace>;
+}
+
+function fileToBase64(file: File) { return new Promise<string>((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(String(reader.result).split(",")[1] ?? ""); reader.onerror = () => reject(new Error("The selected file could not be read.")); reader.readAsDataURL(file); }); }
+
+export function VaultPage() {
+  const { user } = useAuth();
+  const documents = trpc.vault.list.useQuery();
+  const [file, setFile] = useState<File>();
+  const [classification, setClassification] = useState<"internal" | "confidential" | "restricted">("internal");
+  const upload = trpc.vault.upload.useMutation({ onSuccess: () => { setFile(undefined); documents.refetch(); } });
+  async function onFileChange(event: ChangeEvent<HTMLInputElement>) { const next = event.target.files?.[0]; if (next && next.size <= 5 * 1024 * 1024) setFile(next); else if (next) alert("Vault uploads are limited to 5 MB in the clean validation build."); }
+  async function uploadFile() { if (!file) return; const base64 = await fileToBase64(file); upload.mutate({ fileName: file.name, fileType: file.type || "application/octet-stream", base64, classification }); }
+  const canUpload = user?.role === "admin";
+  return <AxiWorkspace eyebrow="Integrity & custody" title="The Vault"><div className="grid gap-6 xl:grid-cols-[360px_minmax(0,1fr)]"><section className="axi-frame p-6"><p className="axi-kicker">Secure ingestion</p><h2 className="axi-serif mt-2 text-lg">New document record</h2><p className="mt-3 text-sm leading-6 text-[var(--axi-muted)]">Every new file receives a SHA-256 integrity value and an event in the fresh forensic chain. Historical uploads are not present.</p><div className="mt-6 space-y-4"><input className="axi-input text-xs" type="file" onChange={onFileChange} disabled={!canUpload || upload.isPending}/><select className="axi-input" value={classification} onChange={event => setClassification(event.target.value as typeof classification)} disabled={!canUpload}><option value="internal">Internal</option><option value="confidential">Confidential</option><option value="restricted">Restricted</option></select><button className="axi-button flex w-full items-center justify-center gap-2" disabled={!file || !canUpload || upload.isPending} onClick={uploadFile}><Upload size={14}/>{upload.isPending ? "Hashing & storing…" : "Ingest document"}</button>{!canUpload ? <p className="text-xs text-[var(--axi-muted)]">Vault ingestion is restricted to the workspace administrator.</p> : null}{upload.error ? <p className="text-xs text-red-300">{upload.error.message}</p> : null}</div></section><section className="axi-frame overflow-hidden"><div className="border-b border-[var(--axi-line)] px-6 py-5"><p className="axi-kicker">Fresh inventory</p></div><div className="overflow-x-auto"><table className="axi-table"><thead><tr><th>Document</th><th>Classification</th><th>Integrity</th><th>Status</th></tr></thead><tbody>{documents.data?.length ? documents.data.map(document => <tr key={document.id}><td><p className="text-sm text-[var(--axi-cream)]">{document.fileName}</p><p className="axi-mono mt-1 text-[.62rem] text-[var(--axi-muted)]">{document.fileSizeBytes.toLocaleString()} bytes</p></td><td><span className="axi-chip">{document.classification}</span></td><td><code className="axi-mono text-[.65rem] text-[var(--axi-gold)]">{document.sha256Hash.slice(0, 16)}…</code></td><td><span className="axi-status">{document.status}</span></td></tr>) : <tr><td colSpan={4} className="py-16 text-center text-sm text-[var(--axi-muted)]">No documents have been added to the fresh Vault.</td></tr>}</tbody></table></div></section></div></AxiWorkspace>;
+}
+
+export function LedgerPage() {
+  const ledger = trpc.ledger.list.useQuery();
+  return <AxiWorkspace eyebrow="Cryptographic record" title="Truth ledger"><section className="axi-frame overflow-hidden"><div className="flex items-center justify-between border-b border-[var(--axi-line)] px-6 py-5"><div><p className="axi-kicker">Fresh genesis chain</p><p className="mt-2 text-sm text-[var(--axi-muted)]">Ledger entries begin with the clean recovery environment.</p></div><Fingerprint className="text-[var(--axi-gold)]"/></div><div className="overflow-x-auto"><table className="axi-table"><thead><tr><th>Event</th><th>Description</th><th>Proof hash</th><th>Created</th></tr></thead><tbody>{ledger.data?.length ? ledger.data.map(entry => <tr key={entry.id}><td><span className="axi-chip">{entry.eventType.replaceAll("_", " ")}</span></td><td className="max-w-lg text-sm text-[var(--axi-cream)]">{entry.description}</td><td><code className="axi-mono text-[.65rem] text-[var(--axi-gold)]">{entry.proofHash.slice(0, 18)}…</code></td><td className="text-xs text-[var(--axi-muted)]">{new Date(entry.createdAt).toLocaleString()}</td></tr>) : <tr><td colSpan={4} className="py-16 text-center text-sm text-[var(--axi-muted)]">No entries yet. Vault ingestion and session archiving will create new evidence records.</td></tr>}</tbody></table></div></section></AxiWorkspace>;
+}
+
+export function RecoveryPage() {
+  const status = trpc.recovery.status.useQuery();
+  const cards = useMemo(() => status.data ? Object.entries(status.data) : [], [status.data]);
+  return <AxiWorkspace eyebrow="Relaunch control" title="Recovery status"><div className="grid gap-5 md:grid-cols-3">{cards.map(([label, value]) => <article className="axi-frame p-6" key={label}><p className="axi-kicker">{label}</p><p className="mt-4 text-sm leading-7 text-[var(--axi-cream)]">{value}</p></article>)}</div><section className="axi-frame mt-6 p-6"><p className="axi-kicker">Explicit boundaries</p><div className="mt-5 grid gap-3 md:grid-cols-3">{RECOVERY_BOUNDARIES.map(boundary => <div className="border border-[var(--axi-line)] bg-black/20 p-4 text-sm leading-6 text-[var(--axi-muted)]" key={boundary}>{boundary}</div>)}</div><div className="mt-6 flex items-start gap-3 border-t border-[var(--axi-line)] pt-5"><BookOpenCheck className="mt-1 shrink-0 text-[var(--axi-gold)]" size={18}/><p className="text-sm leading-6 text-[var(--axi-muted)]">The temporary Manus deployment must pass functional, permission, storage, and recovery-boundary validation before `axisovereign.com` or `www.axisovereign.com` is attached.</p></div></section></AxiWorkspace>;
+}

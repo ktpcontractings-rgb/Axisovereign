@@ -1,92 +1,175 @@
-import { eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
-import { ENV } from './_core/env';
+import {
+  agents,
+  boardroomMessages,
+  boardroomSessions,
+  forensicEvents,
+  InsertUser,
+  meetingTranscripts,
+  truthLedgerEntries,
+  users,
+  vaultDocuments,
+} from "../drizzle/schema";
+import { AXI_SYSTEM_GUARDRAILS, RECOVERED_AGENT_PROFILES } from "../shared/axi";
+import { ENV } from "./_core/env";
 
-let _db: ReturnType<typeof drizzle> | null = null;
+let cachedDb: ReturnType<typeof drizzle> | null = null;
 
-// Lazily create the drizzle instance so local tooling can run without a DB.
 export async function getDb() {
-  if (!_db && process.env.DATABASE_URL) {
-    try {
-      _db = drizzle(process.env.DATABASE_URL);
-    } catch (error) {
-      console.warn("[Database] Failed to connect:", error);
-      _db = null;
-    }
-  }
-  return _db;
+  if (!cachedDb && process.env.DATABASE_URL) cachedDb = drizzle(process.env.DATABASE_URL);
+  return cachedDb;
 }
 
 export async function upsertUser(user: InsertUser): Promise<void> {
-  if (!user.openId) {
-    throw new Error("User openId is required for upsert");
-  }
-
+  if (!user.openId) throw new Error("User openId is required");
   const db = await getDb();
-  if (!db) {
-    console.warn("[Database] Cannot upsert user: database not available");
-    return;
-  }
-
-  try {
-    const values: InsertUser = {
-      openId: user.openId,
-    };
-    const updateSet: Record<string, unknown> = {};
-
-    const textFields = ["name", "email", "loginMethod"] as const;
-    type TextField = (typeof textFields)[number];
-
-    const assignNullable = (field: TextField) => {
-      const value = user[field];
-      if (value === undefined) return;
-      const normalized = value ?? null;
-      values[field] = normalized;
-      updateSet[field] = normalized;
-    };
-
-    textFields.forEach(assignNullable);
-
-    if (user.lastSignedIn !== undefined) {
-      values.lastSignedIn = user.lastSignedIn;
-      updateSet.lastSignedIn = user.lastSignedIn;
-    }
-    if (user.role !== undefined) {
-      values.role = user.role;
-      updateSet.role = user.role;
-    } else if (user.openId === ENV.ownerOpenId) {
-      values.role = 'admin';
-      updateSet.role = 'admin';
-    }
-
-    if (!values.lastSignedIn) {
-      values.lastSignedIn = new Date();
-    }
-
-    if (Object.keys(updateSet).length === 0) {
-      updateSet.lastSignedIn = new Date();
-    }
-
-    await db.insert(users).values(values).onDuplicateKeyUpdate({
-      set: updateSet,
-    });
-  } catch (error) {
-    console.error("[Database] Failed to upsert user:", error);
-    throw error;
-  }
+  if (!db) return;
+  await db.insert(users).values({
+    openId: user.openId,
+    name: user.name ?? null,
+    email: user.email ?? null,
+    loginMethod: user.loginMethod ?? null,
+    role: user.role ?? (user.openId === ENV.ownerOpenId ? "admin" : "user"),
+    lastSignedIn: new Date(),
+  }).onDuplicateKeyUpdate({ set: {
+    name: user.name ?? null,
+    email: user.email ?? null,
+    loginMethod: user.loginMethod ?? null,
+    lastSignedIn: new Date(),
+  } });
 }
 
 export async function getUserByOpenId(openId: string) {
   const db = await getDb();
-  if (!db) {
-    console.warn("[Database] Cannot get user: database not available");
-    return undefined;
-  }
-
-  const result = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
-
-  return result.length > 0 ? result[0] : undefined;
+  if (!db) return undefined;
+  return (await db.select().from(users).where(eq(users.openId, openId)).limit(1))[0];
 }
 
-// TODO: add feature queries here as your schema grows.
+export async function ensureRecoveredAgents() {
+  const db = await getDb();
+  if (!db) return [];
+  for (let sortOrder = 0; sortOrder < RECOVERED_AGENT_PROFILES.length; sortOrder += 1) {
+    const profile = RECOVERED_AGENT_PROFILES[sortOrder]!;
+    await db.insert(agents).values({
+      slug: profile.slug,
+      name: profile.name,
+      title: profile.title,
+      division: profile.division,
+      specialty: profile.specialty,
+      systemPrompt: `${AXI_SYSTEM_GUARDRAILS}\n\n${profile.instruction}`,
+      accent: profile.accent,
+      sortOrder: sortOrder + 1,
+      status: "active",
+    }).onDuplicateKeyUpdate({ set: {
+      name: profile.name,
+      title: profile.title,
+      division: profile.division,
+      specialty: profile.specialty,
+      systemPrompt: `${AXI_SYSTEM_GUARDRAILS}\n\n${profile.instruction}`,
+      accent: profile.accent,
+      sortOrder: sortOrder + 1,
+    } });
+  }
+  return db.select().from(agents).orderBy(agents.sortOrder);
+}
+
+export async function getRecoveredAgents() {
+  await ensureRecoveredAgents();
+  const db = await getDb();
+  return db ? db.select().from(agents).orderBy(agents.sortOrder) : [];
+}
+
+export async function getAgentBySlug(slug: string) {
+  await ensureRecoveredAgents();
+  const db = await getDb();
+  return db ? (await db.select().from(agents).where(eq(agents.slug, slug)).limit(1))[0] : undefined;
+}
+
+export async function getOrCreateBoardroomSession(userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const active = (await db.select().from(boardroomSessions).where(and(eq(boardroomSessions.userId, userId), eq(boardroomSessions.isActive, true))).limit(1))[0];
+  if (active) return active;
+  const result = await db.insert(boardroomSessions).values({ userId, title: "Boardroom Session" });
+  return (await db.select().from(boardroomSessions).where(eq(boardroomSessions.id, Number(result[0].insertId))).limit(1))[0];
+}
+
+export async function getOwnedSession(sessionId: number, userId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  return (await db.select().from(boardroomSessions).where(and(eq(boardroomSessions.id, sessionId), eq(boardroomSessions.userId, userId))).limit(1))[0];
+}
+
+export async function getSessionMessages(sessionId: number) {
+  const db = await getDb();
+  return db ? db.select().from(boardroomMessages).where(eq(boardroomMessages.sessionId, sessionId)).orderBy(boardroomMessages.createdAt) : [];
+}
+
+export async function appendMessage(input: { sessionId: number; userId?: number; agentId?: number; role: "user" | "assistant" | "system"; content: string }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  await db.insert(boardroomMessages).values(input);
+}
+
+export async function archiveBoardroomSession(sessionId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  await db.update(boardroomSessions).set({ isActive: false }).where(eq(boardroomSessions.id, sessionId));
+}
+
+export async function latestTranscriptHash(userId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  return (await db.select().from(meetingTranscripts).where(eq(meetingTranscripts.userId, userId)).orderBy(desc(meetingTranscripts.id)).limit(1))[0]?.transcriptHash;
+}
+
+export async function insertTranscript(input: typeof meetingTranscripts.$inferInsert) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const result = await db.insert(meetingTranscripts).values(input);
+  return Number(result[0].insertId);
+}
+
+export async function latestForensicHash() {
+  const db = await getDb();
+  if (!db) return undefined;
+  return (await db.select().from(forensicEvents).orderBy(desc(forensicEvents.id)).limit(1))[0]?.hash;
+}
+
+export async function appendForensicEvent(input: typeof forensicEvents.$inferInsert) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const result = await db.insert(forensicEvents).values(input);
+  return Number(result[0].insertId);
+}
+
+export async function listVaultDocuments() {
+  const db = await getDb();
+  return db ? db.select().from(vaultDocuments).orderBy(desc(vaultDocuments.id)) : [];
+}
+
+export async function createVaultDocument(input: typeof vaultDocuments.$inferInsert) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const result = await db.insert(vaultDocuments).values(input);
+  return Number(result[0].insertId);
+}
+
+export async function updateVaultStatus(id: number, status: "pending" | "verified" | "rejected") {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  await db.update(vaultDocuments).set({ status }).where(eq(vaultDocuments.id, id));
+}
+
+export async function listLedgerEntries() {
+  const db = await getDb();
+  return db ? db.select().from(truthLedgerEntries).orderBy(desc(truthLedgerEntries.id)) : [];
+}
+
+export async function appendLedgerEntry(input: typeof truthLedgerEntries.$inferInsert) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const result = await db.insert(truthLedgerEntries).values(input);
+  return Number(result[0].insertId);
+}
