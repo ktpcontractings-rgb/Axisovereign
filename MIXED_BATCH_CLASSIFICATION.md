@@ -2,7 +2,7 @@
 
 ## Method and boundary
 
-This assessment preserves filenames, checksums, readable document content, and file metadata only. It does not execute embedded content or accept document statements as verified legal, technical, commercial, regulatory, or operational facts. Files marked **internal evidence** are not public-site content.
+This assessment preserves filenames, checksums, readable document content, and file metadata only. It does not execute embedded content or accept document statements as verified legal, technical, commercial, regulatory, or operational facts. Files marked **internal evidence** are not public-site content. Materials potentially originating with TDAI are retained as external lineage evidence and are not attributed to Axi Sovereign solely because of migrated agent profiles.
 
 | File | Classification | Recovery relevance | Safe handling decision |
 |---|---|---|---|

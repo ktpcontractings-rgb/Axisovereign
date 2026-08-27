@@ -19,12 +19,15 @@
 - [x] Inventory the supplied Axi-Sovereign MHT archive and selectively integrate only verified safe recovered content or functionality.
 - [x] Inventory the supplied gyroid STL and selectively integrate only verified geometry metadata and safe asset representation.
 - [x] Present the verified gyroid STL metadata in a clearly labeled archive-only Lattice view without fabrication or performance claims.
-- [x] Inventory and compare the supplied N417 PDF plus related abstract and application-text DOCX files as confidential Axi Sovereign evidence.
+- [x] Inventory and compare the supplied N417 PDF plus related abstract and application-text DOCX files as confidential recovery evidence with unresolved company attribution.
 - [x] Establish a secure batch-intake manifest and decision register for the remaining Axi Sovereign recovery files.
 - [ ] Inventory and safely represent the gyroid STL, related G-code, and supporting simulation/test evidence without making unverified engineering claims.
 - [x] Audit the supplied BoardRoom.tsx source and document the exclusion of unverified personas, credentials, compliance claims, and simulated votes.
 - [x] Implement a safe user-authored Boardroom proposal-record workflow derived from the recovered motion concept, with no simulated votes or authoritative decision outcomes.
-- [x] Passively inventory and classify the supplied mixed DOCX/PDF batch, separating Axi Sovereign evidence from unrelated materials before integration.
+- [x] Passively inventory and classify the supplied mixed DOCX/PDF batch, separating direct Axi Sovereign recovery source from unresolved-origin and unrelated materials before integration.
+- [x] Complete a file-by-file company-attribution correction across every recovery record before treating TDAI and Axi Sovereign separation as complete.
+- [x] Record the confirmed TDAI-to-Axi Sovereign lineage for migrated core and legal-specialist profiles while keeping company records and unverified capabilities separate.
+- [x] Audit every recovery document, expand the company-attribution register to each recovered file, and re-run an attribution verification sweep.
 - [x] Audit the supplied AdminDashboard.tsx source and implement a secure administrator-only fresh-environment monitoring overview without mock data, revenue assumptions, or historical user activity.
 - [ ] Recover the verified 41-agent roster from source evidence and replace the temporary six-profile catalog without inventing missing identities or roles.
 - [x] Identify reputable Monroe-area data-recovery professionals for possible retrieval of remaining Axi Sovereign files.
