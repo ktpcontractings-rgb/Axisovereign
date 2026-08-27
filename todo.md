@@ -17,13 +17,16 @@
 - [x] Document the clean-launch boundary for extended recovered modules that are schema-ready but require separate credential and workflow validation before activation.
 - [ ] Resolve the managed Boardroom response-service availability and rerun a successful fresh agent-response validation before production cutover.
 - [x] Inventory the supplied Axi-Sovereign MHT archive and selectively integrate only verified safe recovered content or functionality.
-- [ ] Inspect the supplied gyroid STL and selectively integrate only verified geometry metadata and safe asset representation.
+- [x] Inventory the supplied gyroid STL and selectively integrate only verified geometry metadata and safe asset representation.
+- [ ] Present the verified gyroid STL metadata in a clearly labeled archive-only Lattice view without fabrication or performance claims.
+- [x] Inventory and compare the supplied N417 PDF plus related abstract and application-text DOCX files as confidential Axi Sovereign evidence.
 - [ ] Establish a secure batch-intake manifest and decision register for the remaining Axi Sovereign recovery files.
 - [ ] Inventory and safely represent the gyroid STL, related G-code, and supporting simulation/test evidence without making unverified engineering claims.
 - [ ] Recover the verified 41-agent roster from source evidence and replace the temporary six-profile catalog without inventing missing identities or roles.
 - [x] Identify reputable Monroe-area data-recovery professionals for possible retrieval of remaining Axi Sovereign files.
 - [x] Consolidate recovered Axi Sovereign evidence, record outstanding gaps, and preserve provenance while support and device-recovery options are pending.
-- [ ] Inventory and compare the supplied patent and TSDRD documents, preserving provenance and separating internal evidence from public claims.
+- [x] Inventory and compare the supplied patent and TSDRD documents, preserving provenance and separating internal evidence from public claims.
 - [x] Record the supplied Boardroom screenshots as checksum-preserved, non-re-rendered recovery evidence without inferring uninspected content.
 - [x] Register the expanded historical screenshot archive without re-rendering it and preserve its file-level provenance.
 - [ ] Obtain a user-provided transcription or separately authorized review before extracting Boardroom interface, roster, or session metadata from screenshot content.
+- [x] Inventory the multi-agent orchestration filing receipt and `ppa3doc.docx`, preserving filing metadata as internal evidence without making legal-status conclusions.
