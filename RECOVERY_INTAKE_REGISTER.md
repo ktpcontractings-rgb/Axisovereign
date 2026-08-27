@@ -15,6 +15,7 @@
 | `225818_63995549_03-03-2026_N417.PDF` | Filing-related evidence | Requires owner review | 2-page, non-encrypted, image-only PDF; SHA-256 `b9c4…15ea`. Preserve as an original filing-related record; no document-content or legal-status conclusion is made from metadata alone. |
 | `225818_64077647_05-29-2026_ABST.docx` | Documentation / IP evidence | Requires owner review | Passive extraction identifies an AMIL abstract. Preserve as a companion internal record to the matching AMIL application-text document; do not publish its technical statements as validated claims. |
 | `225818_64077647_05-29-2026_APP.TEXT.docx` | Documentation / IP evidence | Requires owner review | Passive extraction identifies an AMIL provisional-application draft, substantively aligned at a high level with the separate AMIL PDF and abstract. Preserve as a distinct original; do not merge, replace, or publish its technical statements as validated claims. |
+| `MIXED_BATCH_CLASSIFICATION.md` | Intake decision register | Current | Records filename, checksum, and recovery-relevance decisions for the nine-file mixed batch. Original user files remain outside the deployed project and are not incorporated as public assets. |
 
 ## Decision log format
 
