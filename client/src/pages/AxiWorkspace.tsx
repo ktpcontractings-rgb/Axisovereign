@@ -8,6 +8,7 @@ import { Link, useLocation } from "wouter";
 
 const workspaceLinks = [
   { href: "/boardroom", label: "Boardroom", icon: MessageSquareText },
+  { href: "/proposals", label: "Proposal register", icon: FileKey2 },
   { href: "/agents", label: "Agent roster", icon: UsersRound },
   { href: "/lattice", label: "Lattice archive", icon: Atom },
   { href: "/vault", label: "Vault", icon: LockKeyhole },
@@ -49,6 +50,23 @@ function AccessGate() {
 
 export function BoardroomPage() {
   return <AxiWorkspace eyebrow="Strategic command" title="The Boardroom"><Boardroom /></AxiWorkspace>;
+}
+
+export function ProposalsPage() {
+  const { user } = useAuth();
+  const session = trpc.boardroom.getOrCreateSession.useMutation();
+  const [sessionId, setSessionId] = useState<number>();
+  const [statement, setStatement] = useState("");
+  const [context, setContext] = useState("");
+  const proposals = trpc.boardroom.proposals.useQuery({ sessionId: sessionId ?? 0 }, { enabled: Boolean(sessionId) });
+  const record = trpc.boardroom.recordProposal.useMutation({ onSuccess: () => { setStatement(""); setContext(""); proposals.refetch(); } });
+  const mayRecord = user?.role === "admin" && Boolean(sessionId) && Boolean(statement.trim()) && !record.isPending;
+
+  useEffect(() => {
+    if (!sessionId && !session.isPending) session.mutate(undefined, { onSuccess: value => setSessionId(value.id) });
+  }, [sessionId, session]);
+
+  return <AxiWorkspace eyebrow="Human governance record" title="Proposal register"><div className="grid gap-6 xl:grid-cols-[390px_minmax(0,1fr)]"><section className="axi-frame p-6"><p className="axi-kicker">New working record</p><h2 className="axi-serif mt-2 text-lg">Record a proposal</h2><p className="mt-3 text-sm leading-6 text-[var(--axi-muted)]">A proposal is a human-authored working record. Recording it does not create a vote, approval, policy, legal conclusion, or authoritative company decision.</p><form className="mt-6 space-y-4" onSubmit={event => { event.preventDefault(); if (mayRecord && sessionId) record.mutate({ sessionId, statement: statement.trim(), context: context.trim() || undefined }); }}><div><label className="axi-kicker">Proposal statement</label><textarea value={statement} onChange={event => setStatement(event.target.value)} className="axi-input mt-2 min-h-28 resize-y" maxLength={2000} placeholder="State the action, question, or issue to be preserved for human review." disabled={user?.role !== "admin"}/></div><div><label className="axi-kicker">Context · optional</label><textarea value={context} onChange={event => setContext(event.target.value)} className="axi-input mt-2 min-h-24 resize-y" maxLength={6000} placeholder="Record evidence, constraints, open questions, or required reviewers." disabled={user?.role !== "admin"}/></div><button type="submit" className="axi-button w-full" disabled={!mayRecord}>{record.isPending ? "Recording…" : "Record proposal"}</button>{user?.role !== "admin" ? <p className="text-xs leading-6 text-[var(--axi-muted)]">Only the workspace administrator can create a proposal record.</p> : null}{record.error ? <p className="text-xs text-red-300">{record.error.message}</p> : null}</form></section><section className="axi-frame overflow-hidden"><div className="border-b border-[var(--axi-line)] px-6 py-5"><p className="axi-kicker">Fresh session register</p><p className="mt-2 text-sm text-[var(--axi-muted)]">Each entry is hash-linked into the clean recovery ledger and remains a non-authoritative record.</p></div><div className="divide-y divide-[var(--axi-line)]">{proposals.isLoading || session.isPending ? <p className="p-6 text-sm text-[var(--axi-muted)]">Preparing fresh proposal record…</p> : null}{proposals.data?.length ? proposals.data.map(proposal => <article key={proposal.id} className="p-6"><div className="flex flex-wrap items-start justify-between gap-3"><span className="axi-chip">{proposal.status}</span><code className="axi-mono text-[.65rem] text-[var(--axi-gold)]">{proposal.statementHash.slice(0, 18)}…</code></div><p className="mt-4 text-sm leading-7 text-[var(--axi-cream)]">{proposal.statement}</p>{proposal.context ? <p className="mt-3 border-l border-[var(--axi-line-strong)] pl-4 text-sm leading-6 text-[var(--axi-muted)]">{proposal.context}</p> : null}<p className="axi-mono mt-4 text-[.65rem] text-[var(--axi-muted)]">Recorded {new Date(proposal.createdAt).toLocaleString()} · human-authored · no generated outcome</p></article>) : <p className="p-10 text-center text-sm leading-7 text-[var(--axi-muted)]">No proposals have been recorded in this fresh session.</p>}</div></section></div></AxiWorkspace>;
 }
 
 function Boardroom() {

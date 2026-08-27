@@ -57,6 +57,18 @@ export const boardroomMessages = mysqlTable("boardroom_messages", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
+/** Human-authored working record; never an autonomous or authoritative decision. */
+export const boardroomProposals = mysqlTable("boardroom_proposals", {
+  id: int("id").autoincrement().primaryKey(),
+  sessionId: int("sessionId").notNull(),
+  authorId: int("authorId").notNull(),
+  statement: text("statement").notNull(),
+  context: text("context"),
+  status: mysqlEnum("status", ["recorded", "withdrawn", "archived"]).default("recorded").notNull(),
+  statementHash: varchar("statementHash", { length: 64 }).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
 export const vaultDocuments = mysqlTable("vault_documents", {
   id: int("id").autoincrement().primaryKey(),
   fileName: varchar("fileName", { length: 512 }).notNull(),

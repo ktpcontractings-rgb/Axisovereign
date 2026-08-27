@@ -22,6 +22,13 @@
       "when": 1787713567804,
       "tag": "0002_perpetual_fenris",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "5",
+      "when": 1787858348187,
+      "tag": "0003_fixed_lord_tyger",
+      "breakpoints": true
     }
   ]
 }

@@ -3,6 +3,7 @@ import { drizzle } from "drizzle-orm/mysql2";
 import {
   agents,
   boardroomMessages,
+  boardroomProposals,
   boardroomSessions,
   forensicEvents,
   InsertUser,
@@ -110,6 +111,18 @@ export async function appendMessage(input: { sessionId: number; userId?: number;
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
   await db.insert(boardroomMessages).values(input);
+}
+
+export async function createBoardroomProposal(input: typeof boardroomProposals.$inferInsert) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const result = await db.insert(boardroomProposals).values(input);
+  return Number(result[0].insertId);
+}
+
+export async function listBoardroomProposals(sessionId: number) {
+  const db = await getDb();
+  return db ? db.select().from(boardroomProposals).where(eq(boardroomProposals.sessionId, sessionId)).orderBy(desc(boardroomProposals.id)) : [];
 }
 
 export async function archiveBoardroomSession(sessionId: number) {

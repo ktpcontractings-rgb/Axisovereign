@@ -7,6 +7,7 @@ import {
   appendLedgerEntry,
   appendMessage,
   archiveBoardroomSession,
+  createBoardroomProposal,
   createVaultDocument,
   ensureRecoveredAgents,
   getAgentBySlug,
@@ -18,6 +19,7 @@ import {
   latestForensicHash,
   latestTranscriptHash,
   listLedgerEntries,
+  listBoardroomProposals,
   listVaultDocuments,
   updateVaultStatus,
 } from "./db";
@@ -52,6 +54,44 @@ const boardroomRouter = router({
   messages: protectedProcedure.input(z.object({ sessionId: z.number().int().positive() })).query(async ({ ctx, input }) => {
     requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
     return getSessionMessages(input.sessionId);
+  }),
+  proposals: protectedProcedure.input(z.object({ sessionId: z.number().int().positive() })).query(async ({ ctx, input }) => {
+    requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
+    return listBoardroomProposals(input.sessionId);
+  }),
+  recordProposal: adminProcedure.input(z.object({
+    sessionId: z.number().int().positive(),
+    statement: z.string().trim().min(1).max(2000),
+    context: z.string().trim().max(6000).optional(),
+  })).mutation(async ({ ctx, input }) => {
+    requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
+    const statementHash = sha256(`${input.sessionId}:${ctx.user.id}:${input.statement}:${input.context ?? ""}`);
+    const proposalId = await createBoardroomProposal({
+      sessionId: input.sessionId,
+      authorId: ctx.user.id,
+      statement: input.statement,
+      context: input.context || null,
+      statementHash,
+      status: "recorded",
+    });
+    const previousHash = await latestForensicHash();
+    const eventHash = sha256(`${previousHash ?? "GENESIS"}:BOARDROOM_PROPOSAL_RECORDED:${proposalId}:${statementHash}`);
+    await appendForensicEvent({
+      action: "BOARDROOM_PROPOSAL_RECORDED",
+      entityType: "boardroom_proposal",
+      entityId: proposalId,
+      hash: eventHash,
+      previousHash,
+      performedBy: ctx.user.id,
+      details: { sessionId: input.sessionId, statementHash, status: "recorded", authoritativeDecision: false },
+    });
+    await appendLedgerEntry({
+      eventType: "custom",
+      description: `Human-authored Boardroom proposal ${proposalId} recorded; no vote or decision outcome was generated.`,
+      proofHash: statementHash,
+      createdBy: ctx.user.id,
+    });
+    return { proposalId, statementHash, status: "recorded" as const };
   }),
   sendMessage: protectedProcedure.input(z.object({
     sessionId: z.number().int().positive(),
