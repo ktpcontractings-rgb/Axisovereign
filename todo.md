@@ -18,9 +18,9 @@
 - [ ] Resolve the managed Boardroom response-service availability and rerun a successful fresh agent-response validation before production cutover.
 - [x] Inventory the supplied Axi-Sovereign MHT archive and selectively integrate only verified safe recovered content or functionality.
 - [x] Inventory the supplied gyroid STL and selectively integrate only verified geometry metadata and safe asset representation.
-- [ ] Present the verified gyroid STL metadata in a clearly labeled archive-only Lattice view without fabrication or performance claims.
+- [x] Present the verified gyroid STL metadata in a clearly labeled archive-only Lattice view without fabrication or performance claims.
 - [x] Inventory and compare the supplied N417 PDF plus related abstract and application-text DOCX files as confidential Axi Sovereign evidence.
-- [ ] Establish a secure batch-intake manifest and decision register for the remaining Axi Sovereign recovery files.
+- [x] Establish a secure batch-intake manifest and decision register for the remaining Axi Sovereign recovery files.
 - [ ] Inventory and safely represent the gyroid STL, related G-code, and supporting simulation/test evidence without making unverified engineering claims.
 - [ ] Recover the verified 41-agent roster from source evidence and replace the temporary six-profile catalog without inventing missing identities or roles.
 - [x] Identify reputable Monroe-area data-recovery professionals for possible retrieval of remaining Axi Sovereign files.
