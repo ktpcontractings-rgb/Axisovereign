@@ -5,7 +5,7 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import "./axi.css";
 import Home from "./pages/Home";
-import { AgentsPage, BoardroomPage, LatticePage, LedgerPage, ProposalsPage, RecoveryPage, VaultPage } from "./pages/AxiWorkspace";
+import { AdminPage, AgentsPage, BoardroomPage, LatticePage, LedgerPage, ProposalsPage, RecoveryPage, VaultPage } from "./pages/AxiWorkspace";
 
 function Router() {
   return <Switch>
@@ -17,6 +17,7 @@ function Router() {
     <Route path="/vault" component={VaultPage}/>
     <Route path="/ledger" component={LedgerPage}/>
     <Route path="/recovery" component={RecoveryPage}/>
+    <Route path="/admin" component={AdminPage}/>
     <Route component={Home}/>
   </Switch>;
 }

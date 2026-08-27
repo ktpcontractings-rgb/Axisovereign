@@ -1,4 +1,4 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import {
   agents,
@@ -123,6 +123,27 @@ export async function createBoardroomProposal(input: typeof boardroomProposals.$
 export async function listBoardroomProposals(sessionId: number) {
   const db = await getDb();
   return db ? db.select().from(boardroomProposals).where(eq(boardroomProposals.sessionId, sessionId)).orderBy(desc(boardroomProposals.id)) : [];
+}
+
+export async function getAdminOverview() {
+  const db = await getDb();
+  if (!db) return { profiles: 0, sessions: 0, messages: 0, proposals: 0, vaultDocuments: 0, ledgerEntries: 0 };
+  const totals = await Promise.all([
+    db.select({ total: count() }).from(agents),
+    db.select({ total: count() }).from(boardroomSessions),
+    db.select({ total: count() }).from(boardroomMessages),
+    db.select({ total: count() }).from(boardroomProposals),
+    db.select({ total: count() }).from(vaultDocuments),
+    db.select({ total: count() }).from(truthLedgerEntries),
+  ]);
+  return {
+    profiles: Number(totals[0][0]?.total ?? 0),
+    sessions: Number(totals[1][0]?.total ?? 0),
+    messages: Number(totals[2][0]?.total ?? 0),
+    proposals: Number(totals[3][0]?.total ?? 0),
+    vaultDocuments: Number(totals[4][0]?.total ?? 0),
+    ledgerEntries: Number(totals[5][0]?.total ?? 0),
+  };
 }
 
 export async function archiveBoardroomSession(sessionId: number) {

@@ -2,7 +2,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { startLogin } from "@/const";
 import { trpc } from "@/lib/trpc";
 import { COMPANY_NAME, RECOVERY_BOUNDARIES } from "@shared/recovery";
-import { Archive, ArrowUpRight, Atom, BookOpenCheck, FileKey2, Fingerprint, Landmark, LockKeyhole, MessageSquareText, ShieldCheck, Upload, UsersRound } from "lucide-react";
+import { Archive, ArrowUpRight, Atom, BookOpenCheck, FileKey2, Fingerprint, Landmark, LayoutDashboard, LockKeyhole, MessageSquareText, ShieldCheck, Upload, UsersRound } from "lucide-react";
 import { ChangeEvent, ReactNode, useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
 
@@ -16,6 +16,8 @@ const workspaceLinks = [
   { href: "/recovery", label: "Recovery status", icon: ShieldCheck },
 ];
 
+const adminWorkspaceLink = { href: "/admin", label: "Administration", icon: LayoutDashboard };
+
 function initials(name?: string | null) {
   return name?.split(" ").map(part => part[0]).join("").slice(0, 2).toUpperCase() || "AS";
 }
@@ -25,6 +27,7 @@ export function AxiWorkspace({ eyebrow, title, children }: { eyebrow: string; ti
   const [location] = useLocation();
   if (loading) return <div className="axi-page axi-grid flex min-h-screen items-center justify-center"><span className="axi-kicker">Authenticating clean environment</span></div>;
   if (!isAuthenticated) return <AccessGate />;
+  const visibleLinks = user?.role === "admin" ? [...workspaceLinks, adminWorkspaceLink] : workspaceLinks;
   return <div className="axi-page axi-grid">
     <header className="axi-nav px-5 py-3 md:px-8">
       <div className="mx-auto flex max-w-[1500px] items-center justify-between gap-5">
@@ -36,7 +39,7 @@ export function AxiWorkspace({ eyebrow, title, children }: { eyebrow: string; ti
     <div className="axi-workspace mx-auto flex max-w-[1500px]">
       <aside className="axi-sidebar shrink-0 px-4 py-7 md:min-h-[calc(100vh-65px)]">
         <div className="mb-7 px-3"><p className="axi-kicker">Authorized workspace</p><p className="mt-2 text-sm text-[var(--axi-cream)]">{user?.name || "Authorized user"}</p><p className="mt-1 text-xs text-[var(--axi-muted)]">Fresh records only</p></div>
-        <nav className="flex gap-1 overflow-x-auto md:flex-col">{workspaceLinks.map(item => { const Icon = item.icon; return <Link key={item.href} href={item.href} className={`axi-link flex items-center gap-3 whitespace-nowrap rounded-sm px-3 py-3 ${location === item.href ? "active bg-[rgba(215,183,105,.08)]" : ""}`}><Icon size={15}/>{item.label}</Link>; })}</nav>
+        <nav className="flex gap-1 overflow-x-auto md:flex-col">{visibleLinks.map(item => { const Icon = item.icon; return <Link key={item.href} href={item.href} className={`axi-link flex items-center gap-3 whitespace-nowrap rounded-sm px-3 py-3 ${location === item.href ? "active bg-[rgba(215,183,105,.08)]" : ""}`}><Icon size={15}/>{item.label}</Link>; })}</nav>
         <div className="mt-9 hidden px-3 md:block"><div className="axi-rule mb-5"/><p className="axi-kicker">Recovery boundary</p><p className="mt-2 text-xs leading-5 text-[var(--axi-muted)]">No historical records, uploads, or credentials have been imported into this environment.</p></div>
       </aside>
       <main className="axi-content px-5 py-8 md:px-10 md:py-11"><div className="mb-8 flex flex-wrap items-end justify-between gap-4"><div><p className="axi-kicker">{eyebrow}</p><h1 className="axi-serif mt-2 text-2xl font-bold text-[var(--axi-cream)] md:text-3xl">{title}</h1></div><span className="axi-chip">{COMPANY_NAME}</span></div>{children}</main>
@@ -67,6 +70,21 @@ export function ProposalsPage() {
   }, [sessionId, session]);
 
   return <AxiWorkspace eyebrow="Human governance record" title="Proposal register"><div className="grid gap-6 xl:grid-cols-[390px_minmax(0,1fr)]"><section className="axi-frame p-6"><p className="axi-kicker">New working record</p><h2 className="axi-serif mt-2 text-lg">Record a proposal</h2><p className="mt-3 text-sm leading-6 text-[var(--axi-muted)]">A proposal is a human-authored working record. Recording it does not create a vote, approval, policy, legal conclusion, or authoritative company decision.</p><form className="mt-6 space-y-4" onSubmit={event => { event.preventDefault(); if (mayRecord && sessionId) record.mutate({ sessionId, statement: statement.trim(), context: context.trim() || undefined }); }}><div><label className="axi-kicker">Proposal statement</label><textarea value={statement} onChange={event => setStatement(event.target.value)} className="axi-input mt-2 min-h-28 resize-y" maxLength={2000} placeholder="State the action, question, or issue to be preserved for human review." disabled={user?.role !== "admin"}/></div><div><label className="axi-kicker">Context · optional</label><textarea value={context} onChange={event => setContext(event.target.value)} className="axi-input mt-2 min-h-24 resize-y" maxLength={6000} placeholder="Record evidence, constraints, open questions, or required reviewers." disabled={user?.role !== "admin"}/></div><button type="submit" className="axi-button w-full" disabled={!mayRecord}>{record.isPending ? "Recording…" : "Record proposal"}</button>{user?.role !== "admin" ? <p className="text-xs leading-6 text-[var(--axi-muted)]">Only the workspace administrator can create a proposal record.</p> : null}{record.error ? <p className="text-xs text-red-300">{record.error.message}</p> : null}</form></section><section className="axi-frame overflow-hidden"><div className="border-b border-[var(--axi-line)] px-6 py-5"><p className="axi-kicker">Fresh session register</p><p className="mt-2 text-sm text-[var(--axi-muted)]">Each entry is hash-linked into the clean recovery ledger and remains a non-authoritative record.</p></div><div className="divide-y divide-[var(--axi-line)]">{proposals.isLoading || session.isPending ? <p className="p-6 text-sm text-[var(--axi-muted)]">Preparing fresh proposal record…</p> : null}{proposals.data?.length ? proposals.data.map(proposal => <article key={proposal.id} className="p-6"><div className="flex flex-wrap items-start justify-between gap-3"><span className="axi-chip">{proposal.status}</span><code className="axi-mono text-[.65rem] text-[var(--axi-gold)]">{proposal.statementHash.slice(0, 18)}…</code></div><p className="mt-4 text-sm leading-7 text-[var(--axi-cream)]">{proposal.statement}</p>{proposal.context ? <p className="mt-3 border-l border-[var(--axi-line-strong)] pl-4 text-sm leading-6 text-[var(--axi-muted)]">{proposal.context}</p> : null}<p className="axi-mono mt-4 text-[.65rem] text-[var(--axi-muted)]">Recorded {new Date(proposal.createdAt).toLocaleString()} · human-authored · no generated outcome</p></article>) : <p className="p-10 text-center text-sm leading-7 text-[var(--axi-muted)]">No proposals have been recorded in this fresh session.</p>}</div></section></div></AxiWorkspace>;
+}
+
+export function AdminPage() {
+  const { user } = useAuth();
+  const overview = trpc.admin.overview.useQuery(undefined, { enabled: user?.role === "admin" });
+  if (user?.role !== "admin") return <AxiWorkspace eyebrow="Access boundary" title="Administration"><section className="axi-frame max-w-xl p-7"><p className="axi-kicker">Administrator access required</p><p className="mt-4 text-sm leading-7 text-[var(--axi-muted)]">This fresh-environment overview intentionally exposes no user data, historical activity, financial metrics, or operational controls to non-administrators.</p></section></AxiWorkspace>;
+  const measures = overview.data ? [
+    ["Recovered profiles", overview.data.profiles, "Approved source baseline"],
+    ["Fresh sessions", overview.data.sessions, "Current environment only"],
+    ["Recorded messages", overview.data.messages, "No historical import"],
+    ["Proposal records", overview.data.proposals, "Human-authored only"],
+    ["Vault documents", overview.data.vaultDocuments, "Fresh secure ingestion"],
+    ["Ledger entries", overview.data.ledgerEntries, "New provenance chain"],
+  ] : [];
+  return <AxiWorkspace eyebrow="Administrator control" title="Recovery overview"><section className="axi-frame p-6 md:p-8"><div className="flex flex-wrap items-start justify-between gap-5"><div><p className="axi-kicker">Live aggregate counts</p><h2 className="axi-serif mt-2 text-xl">Fresh-environment administration</h2></div><span className="axi-status">Admin only</span></div><p className="mt-5 max-w-4xl text-sm leading-7 text-[var(--axi-muted)]">This recovery view uses current aggregate counts from the clean database. It intentionally excludes mock tickets, revenue assumptions, historical users, simulated AI activity, and any unverified operational claims from the recovered source.</p><div className="mt-7 grid gap-px bg-[var(--axi-line)] sm:grid-cols-2 xl:grid-cols-3">{overview.isLoading ? <p className="col-span-full bg-[var(--axi-panel)] p-6 text-sm text-[var(--axi-muted)]">Loading fresh control records…</p> : measures.map(([label, value, note]) => <article key={String(label)} className="bg-[var(--axi-panel)] p-5"><p className="axi-kicker">{label}</p><p className="axi-serif mt-4 text-3xl text-[var(--axi-gold-bright)]">{value}</p><p className="mt-3 text-xs text-[var(--axi-muted)]">{note}</p></article>)}</div></section><section className="axi-frame mt-6 p-6"><p className="axi-kicker">Control boundary</p><p className="mt-3 max-w-4xl text-sm leading-7 text-[var(--axi-muted)]">This is a monitoring surface, not a ticketing, billing, employee-management, compliance, or autonomous-control system. New operational capabilities require a separately defined data model, permission design, retention policy, and validation path.</p></section></AxiWorkspace>;
 }
 
 function Boardroom() {
