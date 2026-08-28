@@ -16,6 +16,8 @@
 - [x] Repair the compact mobile workspace navigation so all Boardroom Vault labels remain distinct and readable.
 - [x] Document the clean-launch boundary for extended recovered modules that are schema-ready but require separate credential and workflow validation before activation.
 - [ ] Resolve the managed Boardroom response-service availability and rerun a successful fresh agent-response validation before production cutover.
+- [x] Re-test the managed Boardroom model with a nonsensitive fresh prompt, record provider/model/date and exact failure or success status, and preserve transparent continuity mode if generation remains unavailable.
+- [x] Confirm that any continuity response is labeled as a non-generative holding record and is never represented as agent advice, analysis, technical output, or launch validation.
 - [x] Inventory the supplied Axi-Sovereign MHT archive and selectively integrate only verified safe recovered content or functionality.
 - [x] Inventory the supplied gyroid STL and selectively integrate only verified geometry metadata and safe asset representation.
 - [x] Present the verified gyroid STL metadata in a clearly labeled archive-only Lattice view without fabrication or performance claims.
@@ -111,3 +113,4 @@
 - [x] Extend limited-release authorizations with exact audience/recipient detail and a dedicated authorization reference; validate both in protected API, administrator UI, and tests.
 - [x] Register the newly supplied `TSDRD.PDF` by checksum and metadata, compare it with previously inventoried TSDRD evidence, and avoid duplicating an identical file.
 - [x] Preserve `TSDRD.PDF` as confidential recovery evidence with direct/shared/unresolved attribution and no patent, trust, ownership, filing-status, scope, validity, or enforceability conclusion.
+- [x] Publish an internal external-dependency register covering the managed-response HTTP 412, 22 missing direct profile definitions, remaining protected-screenshot transcription, and absent G-code/simulation/physical-test source package before final cutover.
