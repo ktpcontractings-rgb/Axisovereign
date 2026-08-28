@@ -60,3 +60,9 @@
 - [x] Register the sensitive screenshot batch with strict no-viewing, no-publication, no-secret-reuse, and personal-data exclusion controls.
 - [x] Record only non-sensitive Dynamic Root source-location leads from user-supplied visual previews; do not treat screenshots as reproducible implementation or validation evidence.
 - [ ] Maintain a credential-rotation and access-review checklist for any credentials exposed in historical screenshots without storing or reusing their values.
+- [ ] Record the owner attestation that the Dynamic Root has been validated while keeping validation method, results, and reproducibility claims pending direct supporting evidence.
+- [ ] Define the evidence-linking structure for future Dynamic Root source, validation, simulation, physical-test, and qualified-review artifacts without disclosing the Root itself.
+- [ ] Consolidate the owner-supplied filing references as already-submitted application evidence without altering filings or making status, scope, or enforceability conclusions.
+- [ ] Create confidential counsel-review materials for a filing-and-evidence portfolio plus a non-binding technical licensing term-sheet framework.
+- [x] Record the owner-attested 42-profile historical environment, including at least 10 TDAI-origin legal-information profiles, without inferring licensure, legal authority, or professional credentials.
+- [x] Apply explicit non-attorney, non-legal-advice, and human/counsel review gates to all recovered legal-domain profiles and future legal-agent configuration.
