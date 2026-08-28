@@ -4,6 +4,7 @@ import { z } from "zod";
 import { RECOVERY_STATUS } from "../shared/recovery";
 import { RECOVERED_AGENT_PROFILE_LOOKUP, suggestRecoveredAgentProfiles } from "../shared/axi";
 import { VISIBLE_ROSTER_SCREENSHOT_EVIDENCE } from "../shared/rosterEvidence";
+import { PORTABILITY_MANIFEST } from "../shared/portabilityManifest";
 import {
   appendForensicEvent,
   appendLedgerEntry,
@@ -36,13 +37,16 @@ import {
   getOrCreateBoardroomSession,
   getOwnedSession,
   getPrototypeEngagement,
+  getPortabilityRecordFamilies,
   getRecoveredAgents,
   getSessionMessages,
   getVaultDocument,
   insertTranscript,
   latestForensicHash,
   latestTranscriptHash,
+  listForensicEvents,
   listLedgerEntries,
+  listAllPrototypeEvidence,
   listLicensePackageArtifacts,
   listLicensePackages,
   listLicensePackageDeliveries,
@@ -78,6 +82,7 @@ import { artifactEligibilityError, deliveryRecordEligibilityError, frozenManifes
 import { provenanceClassificationError, provenanceDocumentEligibilityError } from "./provenanceGuards";
 import { engineeringJobEligibilityError, engineeringOutputReviewEligibilityError, engineeringReceiptAttachmentError, machineSpecificGcodeReviewEligibilityError, simulationModelIdentityError, simulationRecordEligibilityError } from "./engineeringGuards";
 import { ipEvidenceCreationError, ipInitialEvidenceStatus, ipQualifiedReviewError, ipReleaseAuthorizationError } from "./ipEvidenceGuards";
+import { buildPortabilityExportBundle } from "./portability";
 
 const sha256 = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
 const canonicalJson = (value: unknown): string => {
@@ -705,6 +710,31 @@ const ipEvidenceRouter = router({
   }),
 });
 
+const portabilityRouter = router({
+  manifest: adminProcedure.query(() => {
+    const manifestHash = sha256(canonicalJson(PORTABILITY_MANIFEST));
+    return { manifest: PORTABILITY_MANIFEST, manifestHash, secretValuesIncluded: false as const, dataMoved: false as const };
+  }),
+  snapshot: adminProcedure.query(async () => {
+    const [agents, vaultDocuments, forensicRecords, ledgerRecords, externalReceipts, engineeringJobs, simulationRecords, gcodeReviews, outputReviews, licensePackages, prototypeEngagements, prototypeEvidence, ipEvidence, releaseAuthorizations] = await Promise.all([
+      getRecoveredAgents(), listVaultDocuments(), listForensicEvents(), listLedgerEntries(), listExternalToolReceipts(), listEngineeringJobContracts(), listSimulationRecords(), listMachineSpecificGcodeReviews(), listEngineeringOutputReviews(), listLicensePackages(), listPrototypeEngagements(), listAllPrototypeEvidence(), listIpEvidenceRecords(), listIpReleaseAuthorizations(),
+    ]);
+    const manifestHash = sha256(canonicalJson(PORTABILITY_MANIFEST));
+    const snapshot = {
+      schemaVersion: PORTABILITY_MANIFEST.schemaVersion,
+      manifestHash,
+      counts: { agents: agents.length, vaultDocuments: vaultDocuments.length, forensicEvents: forensicRecords.length, truthLedgerEntries: ledgerRecords.length, externalToolReceipts: externalReceipts.length, engineeringJobs: engineeringJobs.length, simulationRecords: simulationRecords.length, machineSpecificGcodeReviews: gcodeReviews.length, engineeringOutputReviews: outputReviews.length, licensePackages: licensePackages.length, prototypeEngagements: prototypeEngagements.length, prototypeEvidence: prototypeEvidence.length, ipEvidenceRecords: ipEvidence.length, ipReleaseAuthorizations: releaseAuthorizations.length },
+      chainEndpoints: { firstForensicHash: forensicRecords[0]?.hash ?? null, latestForensicHash: forensicRecords.at(-1)?.hash ?? null, firstLedgerProofHash: ledgerRecords.at(-1)?.proofHash ?? null, latestLedgerProofHash: ledgerRecords[0]?.proofHash ?? null },
+      objectInventory: { records: vaultDocuments.length, verified: vaultDocuments.filter(document => document.status === "verified").length, bytesIncluded: false as const, presignedUrlsIncluded: false as const },
+      identityReplacementRequired: true as const,
+      secretValuesIncluded: false as const,
+      dataMoved: false as const,
+    };
+    return { ...snapshot, snapshotHash: sha256(canonicalJson(snapshot)) };
+  }),
+  structuredExport: adminProcedure.query(async () => buildPortabilityExportBundle(await getPortabilityRecordFamilies())),
+});
+
 export const appRouter = router({
   system: systemRouter,
   auth: router({
@@ -726,6 +756,7 @@ export const appRouter = router({
   provenance: provenanceRouter,
   engineering: engineeringRouter,
   ipEvidence: ipEvidenceRouter,
+  portability: portabilityRouter,
   ledger: router({ list: adminProcedure.query(async () => listLedgerEntries()) }),
 });
 

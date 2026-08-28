@@ -59,6 +59,35 @@ export async function getUserByOpenId(openId: string) {
   return (await db.select().from(users).where(eq(users.openId, openId)).limit(1))[0];
 }
 
+export async function getPortabilityRecordFamilies() {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const [userRows, agentRows, sessionRows, messageRows, transcriptRows, proposalRows, vaultRows, forensicRows, ledgerRows, packageRows, packageArtifactRows, deliveryRows, engagementRows, prototypeEvidenceRows, externalReceiptRows, engineeringJobRows, simulationRows, gcodeReviewRows, outputReviewRows, ipEvidenceRows, releaseRows] = await Promise.all([
+    db.select().from(users).orderBy(users.id),
+    db.select().from(agents).orderBy(agents.id),
+    db.select().from(boardroomSessions).orderBy(boardroomSessions.id),
+    db.select().from(boardroomMessages).orderBy(boardroomMessages.id),
+    db.select().from(meetingTranscripts).orderBy(meetingTranscripts.id),
+    db.select().from(boardroomProposals).orderBy(boardroomProposals.id),
+    db.select().from(vaultDocuments).orderBy(vaultDocuments.id),
+    db.select().from(forensicEvents).orderBy(forensicEvents.id),
+    db.select().from(truthLedgerEntries).orderBy(truthLedgerEntries.id),
+    db.select().from(licensePackages).orderBy(licensePackages.id),
+    db.select().from(licensePackageArtifacts).orderBy(licensePackageArtifacts.id),
+    db.select().from(licensePackageDeliveries).orderBy(licensePackageDeliveries.id),
+    db.select().from(prototypeEngagements).orderBy(prototypeEngagements.id),
+    db.select().from(prototypeEvidence).orderBy(prototypeEvidence.id),
+    db.select().from(externalToolReceipts).orderBy(externalToolReceipts.id),
+    db.select().from(engineeringJobContracts).orderBy(engineeringJobContracts.id),
+    db.select().from(simulationRecords).orderBy(simulationRecords.id),
+    db.select().from(machineSpecificGcodeReviews).orderBy(machineSpecificGcodeReviews.id),
+    db.select().from(engineeringOutputReviews).orderBy(engineeringOutputReviews.id),
+    db.select().from(ipEvidenceRecords).orderBy(ipEvidenceRecords.id),
+    db.select().from(ipReleaseAuthorizations).orderBy(ipReleaseAuthorizations.id),
+  ]);
+  return { users: userRows, agents: agentRows, boardroom_sessions: sessionRows, boardroom_messages: messageRows, meeting_transcripts: transcriptRows, boardroom_proposals: proposalRows, vault_documents: vaultRows, forensic_events: forensicRows, truth_ledger_entries: ledgerRows, license_packages: packageRows, license_package_artifacts: packageArtifactRows, license_package_deliveries: deliveryRows, prototype_engagements: engagementRows, prototype_evidence: prototypeEvidenceRows, external_tool_receipts: externalReceiptRows, engineering_job_contracts: engineeringJobRows, simulation_records: simulationRows, machine_specific_gcode_reviews: gcodeReviewRows, engineering_output_reviews: outputReviewRows, ip_evidence_records: ipEvidenceRows, ip_release_authorizations: releaseRows };
+}
+
 export async function ensureRecoveredAgents() {
   const db = await getDb();
   if (!db) return [];
@@ -183,6 +212,11 @@ export async function latestForensicHash() {
   const db = await getDb();
   if (!db) return undefined;
   return (await db.select().from(forensicEvents).orderBy(desc(forensicEvents.id)).limit(1))[0]?.hash;
+}
+
+export async function listForensicEvents() {
+  const db = await getDb();
+  return db ? db.select().from(forensicEvents).orderBy(forensicEvents.id) : [];
 }
 
 export async function appendForensicEvent(input: typeof forensicEvents.$inferInsert) {
@@ -383,6 +417,11 @@ export async function addPrototypeEvidence(input: typeof prototypeEvidence.$infe
 export async function listPrototypeEvidence(prototypeEngagementId: number) {
   const db = await getDb();
   return db ? db.select().from(prototypeEvidence).where(eq(prototypeEvidence.prototypeEngagementId, prototypeEngagementId)).orderBy(desc(prototypeEvidence.id)) : [];
+}
+
+export async function listAllPrototypeEvidence() {
+  const db = await getDb();
+  return db ? db.select().from(prototypeEvidence).orderBy(prototypeEvidence.id) : [];
 }
 
 export async function createExternalToolReceipt(input: typeof externalToolReceipts.$inferInsert) {
