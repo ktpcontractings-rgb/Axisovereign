@@ -1,4 +1,4 @@
-import { and, count, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq, notInArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import {
   agents,
@@ -7,7 +7,11 @@ import {
   boardroomSessions,
   forensicEvents,
   InsertUser,
+  licensePackageArtifacts,
+  licensePackages,
   meetingTranscripts,
+  prototypeEngagements,
+  prototypeEvidence,
   truthLedgerEntries,
   users,
   vaultDocuments,
@@ -70,8 +74,10 @@ export async function ensureRecoveredAgents() {
       systemPrompt: `${AXI_SYSTEM_GUARDRAILS}\n\n${profile.instruction}`,
       accent: profile.accent,
       sortOrder: sortOrder + 1,
+      status: "active",
     } });
   }
+  await db.update(agents).set({ status: "offline" }).where(notInArray(agents.slug, RECOVERED_AGENT_PROFILES.map(profile => profile.slug)));
   return db.select().from(agents).orderBy(agents.sortOrder);
 }
 
@@ -206,4 +212,67 @@ export async function appendLedgerEntry(input: typeof truthLedgerEntries.$inferI
   if (!db) throw new Error("Database unavailable");
   const result = await db.insert(truthLedgerEntries).values(input);
   return Number(result[0].insertId);
+}
+
+export async function createLicensePackage(input: typeof licensePackages.$inferInsert) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const result = await db.insert(licensePackages).values(input);
+  return Number(result[0].insertId);
+}
+
+export async function listLicensePackages() {
+  const db = await getDb();
+  return db ? db.select().from(licensePackages).orderBy(desc(licensePackages.id)) : [];
+}
+
+export async function getLicensePackage(id: number) {
+  const db = await getDb();
+  return db ? (await db.select().from(licensePackages).where(eq(licensePackages.id, id)).limit(1))[0] : undefined;
+}
+
+export async function addLicensePackageArtifact(input: typeof licensePackageArtifacts.$inferInsert) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const result = await db.insert(licensePackageArtifacts).values(input);
+  return Number(result[0].insertId);
+}
+
+export async function listLicensePackageArtifacts(packageId: number) {
+  const db = await getDb();
+  return db ? db.select().from(licensePackageArtifacts).where(eq(licensePackageArtifacts.packageId, packageId)).orderBy(licensePackageArtifacts.id) : [];
+}
+
+export async function getVaultDocument(id: number) {
+  const db = await getDb();
+  return db ? (await db.select().from(vaultDocuments).where(eq(vaultDocuments.id, id)).limit(1))[0] : undefined;
+}
+
+export async function createPrototypeEngagement(input: typeof prototypeEngagements.$inferInsert) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const result = await db.insert(prototypeEngagements).values(input);
+  return Number(result[0].insertId);
+}
+
+export async function listPrototypeEngagements() {
+  const db = await getDb();
+  return db ? db.select().from(prototypeEngagements).orderBy(desc(prototypeEngagements.id)) : [];
+}
+
+export async function getPrototypeEngagement(id: number) {
+  const db = await getDb();
+  return db ? (await db.select().from(prototypeEngagements).where(eq(prototypeEngagements.id, id)).limit(1))[0] : undefined;
+}
+
+export async function addPrototypeEvidence(input: typeof prototypeEvidence.$inferInsert) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const result = await db.insert(prototypeEvidence).values(input);
+  return Number(result[0].insertId);
+}
+
+export async function listPrototypeEvidence(prototypeEngagementId: number) {
+  const db = await getDb();
+  return db ? db.select().from(prototypeEvidence).where(eq(prototypeEvidence.prototypeEngagementId, prototypeEngagementId)).orderBy(desc(prototypeEvidence.id)) : [];
 }

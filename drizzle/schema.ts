@@ -28,7 +28,7 @@ export const agents = mysqlTable("agents", {
   slug: varchar("slug", { length: 64 }).notNull().unique(),
   name: varchar("name", { length: 128 }).notNull(),
   title: varchar("title", { length: 256 }).notNull(),
-  division: mysqlEnum("division", ["command", "assurance", "infrastructure", "engineering"]).notNull(),
+  division: mysqlEnum("division", ["command", "legal", "assurance", "infrastructure", "engineering"]).notNull(),
   specialty: text("specialty").notNull(),
   systemPrompt: text("systemPrompt").notNull(),
   accent: varchar("accent", { length: 16 }).notNull(),
@@ -320,6 +320,75 @@ export const deliveryEvents = mysqlTable("delivery_events", {
   recipientUserAgent: text("recipientUserAgent"),
   details: json("details"),
   timestamp: timestamp("timestamp").defaultNow().notNull(),
+});
+
+export const licensePackages = mysqlTable("license_packages", {
+  id: int("id").autoincrement().primaryKey(),
+  packageNumber: varchar("packageNumber", { length: 48 }).notNull().unique(),
+  title: varchar("title", { length: 256 }).notNull(),
+  purpose: mysqlEnum("licensePurpose", ["evaluation", "prototype_proof", "research", "commercial_license"]).notNull(),
+  version: varchar("version", { length: 32 }).notNull(),
+  licenseeName: varchar("licenseeName", { length: 256 }).notNull(),
+  licenseeOrganization: varchar("licenseeOrganization", { length: 256 }).notNull(),
+  licenseeEmail: varchar("licenseeEmail", { length: 320 }),
+  permittedUse: text("permittedUse").notNull(),
+  agreementReference: varchar("agreementReference", { length: 256 }),
+  agreementStatus: mysqlEnum("agreementStatus", ["unreviewed", "counsel_reviewed", "executed"]).default("unreviewed").notNull(),
+  status: mysqlEnum("licensePackageStatus", ["draft", "approved", "issued", "suspended", "revoked", "superseded"]).default("draft").notNull(),
+  packageHash: varchar("packageHash", { length: 64 }).notNull(),
+  supersedesPackageId: int("supersedesPackageId"),
+  preparedBy: int("preparedBy").notNull(),
+  approvedBy: int("approvedBy"),
+  expiresAt: timestamp("expiresAt"),
+  issuedAt: timestamp("issuedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export const licensePackageArtifacts = mysqlTable("license_package_artifacts", {
+  id: int("id").autoincrement().primaryKey(),
+  packageId: int("packageId").notNull(),
+  vaultDocumentId: int("vaultDocumentId").notNull(),
+  artifactRole: mysqlEnum("licenseArtifactRole", ["design", "specification", "drawing", "gcode", "simulation", "license_agreement", "test_protocol", "other"]).notNull(),
+  fileName: varchar("fileName", { length: 512 }).notNull(),
+  sha256Hash: varchar("sha256Hash", { length: 64 }).notNull(),
+  version: varchar("version", { length: 32 }).notNull(),
+  releaseStatus: mysqlEnum("artifactReleaseStatus", ["reference_only", "engineering_draft", "approved_for_prototype", "revoked"]).default("reference_only").notNull(),
+  machineProfileRequired: boolean("machineProfileRequired").default(false).notNull(),
+  addedBy: int("addedBy").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export const prototypeEngagements = mysqlTable("prototype_engagements", {
+  id: int("id").autoincrement().primaryKey(),
+  licensePackageId: int("licensePackageId").notNull(),
+  fabricatorOrganization: varchar("fabricatorOrganization", { length: 256 }).notNull(),
+  fabricatorContact: varchar("fabricatorContact", { length: 256 }),
+  fabricatorEmail: varchar("fabricatorEmail", { length: 320 }),
+  purpose: text("purpose").notNull(),
+  independentFabricator: boolean("independentFabricator").default(true).notNull(),
+  productionScale: boolean("productionScale").default(false).notNull(),
+  status: mysqlEnum("prototypeStatus", ["draft", "issued", "in_progress", "evidence_returned", "closed", "cancelled"]).default("draft").notNull(),
+  termsAcknowledgedAt: timestamp("termsAcknowledgedAt"),
+  createdBy: int("createdBy").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export const prototypeEvidence = mysqlTable("prototype_evidence", {
+  id: int("id").autoincrement().primaryKey(),
+  prototypeEngagementId: int("prototypeEngagementId").notNull(),
+  vaultDocumentId: int("vaultDocumentId"),
+  evidenceType: mysqlEnum("prototypeEvidenceType", ["machine_profile", "material_profile", "slicer_profile", "gcode", "build_report", "deviation_report", "photograph", "inspection", "physical_test", "simulation", "qualification", "regulatory", "other"]).notNull(),
+  originatorOrganization: varchar("originatorOrganization", { length: 256 }).notNull(),
+  fileName: varchar("fileName", { length: 512 }),
+  sha256Hash: varchar("sha256Hash", { length: 64 }),
+  summary: text("summary").notNull(),
+  status: mysqlEnum("prototypeEvidenceStatus", ["submitted", "accepted_as_received", "requires_review", "rejected"]).default("submitted").notNull(),
+  submittedBy: int("submittedBy").notNull(),
+  reviewedBy: int("reviewedBy"),
+  reviewedAt: timestamp("reviewedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
 export const agentSelectionPreferences = mysqlTable("agent_selection_preferences", {

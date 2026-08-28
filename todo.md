@@ -39,3 +39,24 @@
 - [x] Register the expanded historical screenshot archive without re-rendering it and preserve its file-level provenance.
 - [ ] Obtain a user-provided transcription or separately authorized review before extracting Boardroom interface, roster, or session metadata from screenshot content.
 - [x] Inventory the multi-agent orchestration filing receipt and `ppa3doc.docx`, preserving filing metadata as internal evidence without making legal-status conclusions.
+- [ ] Audit the supplied Sovereign Boardroom Vault GitHub repository as a read-only recovery source and inventory its agent, route, schema, engineering, and deployment artifacts.
+- [x] Compare repository artifacts with the clean Axi Sovereign rebuild and integrate only verified secure additions without executing or deploying the raw repository unchanged.
+- [x] Recover 19 complete repository-backed profiles plus the supplied Lattice Engineering profile with source metadata, operational boundaries, and transparent routing suggestions.
+- [ ] Recover direct source definitions for the remaining 21 profiles in the owner-described 41-profile environment; do not activate incomplete referral-only names.
+- [ ] Remove or explicitly archive every remaining mock, sample, fictional, simulated-business, simulated-agent-work, synthetic approval, and unsupported metric path from the deployable Axi Sovereign application.
+- [ ] Formalize an evidence-backed IP, Dynamic Root, trust, and corporate-record model that distinguishes supplied originals, owner attestations, qualified-review status, and public-release approval.
+- [ ] Permit physics simulation only through reproducible simulation records that preserve solver, model version, geometry/material inputs, boundary conditions, mesh/convergence data, outputs, uncertainty, and validation status—and never confuse simulation with physical testing.
+- [ ] Implement a real engineering artifact-job contract for STL generation/inspection, physics solvers, slicers/post-processors, and machine-specific G-code with tool version, parameters, logs, checksums, and review status.
+- [ ] Block G-code from production-ready status until a real machine profile, firmware, material, slicer/post-processor, safety envelope, dry-run evidence, and qualified approval are attached.
+- [ ] Keep databases, object storage, job records, agent configuration, audit logs, and tool adapters portable for migration to owner-controlled sovereign servers and routers.
+- [ ] Reframe engineering delivery around Axi Sovereign-controlled IP license packages rather than Axi Sovereign-operated manufacturing or prototype production.
+- [ ] Implement versioned license-package records linking approved files, specifications, permitted-use scope, recipient, agreement status, checksums, delivery receipts, expiration, revocation, and supersession.
+- [ ] Implement licensee-returned simulation, prototype, physical-test, qualification, and regulatory evidence with explicit third-party attribution to the exact licensed package version.
+- [ ] Prevent the application from claiming Axi Sovereign manufactured, tested, certified, or qualified a licensed design unless separate direct evidence is attached and approved for that statement.
+- [ ] Implement independent prototype package records linking the exact approved design/specification hashes to a named third-party fabricator and limited proof-of-concept purpose.
+- [ ] Record fabricator-returned machine, material, slicer/post-processor, build, deviation, photograph, inspection, and physical-test evidence with explicit third-party attribution.
+- [ ] Prevent an independently printed prototype from being represented as scale manufacturing, certified performance, validated patent claims, or production readiness without separate evidence and review.
+- [ ] Complete a wide, cited research pass covering real CAD/physics/slicing workflows, independent prototype evidence, technical-file licensing, cryptographic provenance, cybersecurity, and sovereign infrastructure portability.
+- [x] Register the sensitive screenshot batch with strict no-viewing, no-publication, no-secret-reuse, and personal-data exclusion controls.
+- [x] Record only non-sensitive Dynamic Root source-location leads from user-supplied visual previews; do not treat screenshots as reproducible implementation or validation evidence.
+- [ ] Maintain a credential-rotation and access-review checklist for any credentials exposed in historical screenshots without storing or reusing their values.

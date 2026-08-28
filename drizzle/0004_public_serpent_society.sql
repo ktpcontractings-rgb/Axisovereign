@@ -1,0 +1,1 @@
+ALTER TABLE `agents` MODIFY COLUMN `division` enum('command','legal','assurance','infrastructure','engineering') NOT NULL;

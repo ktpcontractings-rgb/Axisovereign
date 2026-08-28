@@ -2,25 +2,37 @@ import { TRPCError } from "@trpc/server";
 import { createHash } from "crypto";
 import { z } from "zod";
 import { RECOVERY_STATUS } from "../shared/recovery";
+import { RECOVERED_AGENT_PROFILE_LOOKUP, suggestRecoveredAgentProfiles } from "../shared/axi";
 import {
   appendForensicEvent,
   appendLedgerEntry,
   appendMessage,
+  addLicensePackageArtifact,
+  addPrototypeEvidence,
   archiveBoardroomSession,
   createBoardroomProposal,
+  createLicensePackage,
+  createPrototypeEngagement,
   createVaultDocument,
   ensureRecoveredAgents,
   getAgentBySlug,
   getAdminOverview,
+  getLicensePackage,
   getOrCreateBoardroomSession,
   getOwnedSession,
+  getPrototypeEngagement,
   getRecoveredAgents,
   getSessionMessages,
+  getVaultDocument,
   insertTranscript,
   latestForensicHash,
   latestTranscriptHash,
   listLedgerEntries,
+  listLicensePackageArtifacts,
+  listLicensePackages,
   listBoardroomProposals,
+  listPrototypeEngagements,
+  listPrototypeEvidence,
   listVaultDocuments,
   updateVaultStatus,
 } from "./db";
@@ -46,8 +58,27 @@ function requireOwnedSession(session: Awaited<ReturnType<typeof getOwnedSession>
 const agentsRouter = router({
   list: publicProcedure.query(async () => {
     const profiles = await getRecoveredAgents();
-    return profiles.map(({ systemPrompt: _systemPrompt, ...safeProfile }) => safeProfile);
+    return profiles.map(({ systemPrompt: _systemPrompt, ...safeProfile }) => {
+      const evidence = RECOVERED_AGENT_PROFILE_LOOKUP[safeProfile.slug];
+      return {
+        ...safeProfile,
+        sourceEvidence: evidence?.sourceEvidence,
+        operationalBoundary: evidence?.operationalBoundary,
+        domains: evidence?.domains ?? [],
+        routingKeywords: evidence?.routingKeywords ?? [],
+      };
+    });
   }),
+  suggest: protectedProcedure.input(z.object({ query: z.string().trim().min(2).max(6000), excludeSlugs: z.array(z.string().max(64)).max(20).default([]) })).query(({ input }) =>
+    suggestRecoveredAgentProfiles(input.query, input.excludeSlugs).map(profile => ({
+      slug: profile.slug,
+      name: profile.name,
+      title: profile.title,
+      division: profile.division,
+      domains: profile.domains,
+      operationalBoundary: profile.operationalBoundary,
+    }))
+  ),
 });
 
 const boardroomRouter = router({
@@ -193,6 +224,80 @@ const vaultRouter = router({
   }),
 });
 
+const licensingRouter = router({
+  packages: protectedProcedure.query(async () => listLicensePackages()),
+  packageArtifacts: protectedProcedure.input(z.object({ packageId: z.number().int().positive() })).query(async ({ input }) => listLicensePackageArtifacts(input.packageId)),
+  prototypeEngagements: protectedProcedure.query(async () => listPrototypeEngagements()),
+  prototypeEvidence: protectedProcedure.input(z.object({ prototypeEngagementId: z.number().int().positive() })).query(async ({ input }) => listPrototypeEvidence(input.prototypeEngagementId)),
+  createPackage: adminProcedure.input(z.object({
+    title: z.string().trim().min(3).max(256),
+    purpose: z.enum(["evaluation", "prototype_proof", "research", "commercial_license"]),
+    version: z.string().trim().min(1).max(32),
+    licenseeName: z.string().trim().min(2).max(256),
+    licenseeOrganization: z.string().trim().min(2).max(256),
+    licenseeEmail: z.string().trim().email().max(320).optional(),
+    permittedUse: z.string().trim().min(10).max(6000),
+    agreementReference: z.string().trim().max(256).optional(),
+    agreementStatus: z.enum(["unreviewed", "counsel_reviewed", "executed"]).default("unreviewed"),
+  })).mutation(async ({ ctx, input }) => {
+    const packageNumber = `AXS-LIC-${new Date().getUTCFullYear()}-${Date.now().toString(36).toUpperCase()}`;
+    const packageHash = sha256(JSON.stringify({ packageNumber, ...input, preparedBy: ctx.user.id }));
+    const packageId = await createLicensePackage({ ...input, packageNumber, packageHash, preparedBy: ctx.user.id });
+    const previousHash = await latestForensicHash();
+    const eventHash = sha256(`${previousHash ?? "GENESIS"}:LICENSE_PACKAGE_CREATED:${packageId}:${packageHash}`);
+    await appendForensicEvent({ action: "LICENSE_PACKAGE_CREATED", entityType: "license_package", entityId: packageId, hash: eventHash, previousHash, performedBy: ctx.user.id, details: { packageNumber, purpose: input.purpose, status: "draft", manufacturingByAxiSovereign: false } });
+    await appendLedgerEntry({ eventType: "custom", description: `Draft license package ${packageNumber} created for controlled technical delivery; no manufacturing or test result recorded.`, proofHash: packageHash, createdBy: ctx.user.id });
+    return { packageId, packageNumber, packageHash, status: "draft" as const };
+  }),
+  addArtifact: adminProcedure.input(z.object({
+    packageId: z.number().int().positive(),
+    vaultDocumentId: z.number().int().positive(),
+    artifactRole: z.enum(["design", "specification", "drawing", "gcode", "simulation", "license_agreement", "test_protocol", "other"]),
+    version: z.string().trim().min(1).max(32),
+    releaseStatus: z.enum(["reference_only", "engineering_draft", "approved_for_prototype"]).default("reference_only"),
+  })).mutation(async ({ ctx, input }) => {
+    const [licensePackage, document] = await Promise.all([getLicensePackage(input.packageId), getVaultDocument(input.vaultDocumentId)]);
+    if (!licensePackage) throw new TRPCError({ code: "NOT_FOUND", message: "License package not found." });
+    if (!document) throw new TRPCError({ code: "NOT_FOUND", message: "Vault document not found." });
+    if (document.status !== "verified") throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Only a verified Vault document can enter a license package." });
+    if (input.artifactRole === "gcode" && input.releaseStatus === "approved_for_prototype") throw new TRPCError({ code: "PRECONDITION_FAILED", message: "G-code requires a machine-specific review record and cannot be approved through the generic artifact route." });
+    const artifactId = await addLicensePackageArtifact({ packageId: input.packageId, vaultDocumentId: input.vaultDocumentId, artifactRole: input.artifactRole, fileName: document.fileName, sha256Hash: document.sha256Hash, version: input.version, releaseStatus: input.releaseStatus, machineProfileRequired: input.artifactRole === "gcode", addedBy: ctx.user.id });
+    await appendLedgerEntry({ eventType: "custom", description: `Verified Vault artifact ${artifactId} linked to license package ${licensePackage.packageNumber} as ${input.artifactRole}.`, proofHash: document.sha256Hash, relatedDocumentId: document.id, createdBy: ctx.user.id });
+    return { artifactId, sha256Hash: document.sha256Hash, releaseStatus: input.releaseStatus };
+  }),
+  createPrototypeEngagement: adminProcedure.input(z.object({
+    licensePackageId: z.number().int().positive(),
+    fabricatorOrganization: z.string().trim().min(2).max(256),
+    fabricatorContact: z.string().trim().max(256).optional(),
+    fabricatorEmail: z.string().trim().email().max(320).optional(),
+    purpose: z.string().trim().min(10).max(3000),
+  })).mutation(async ({ ctx, input }) => {
+    const licensePackage = await getLicensePackage(input.licensePackageId);
+    if (!licensePackage) throw new TRPCError({ code: "NOT_FOUND", message: "License package not found." });
+    if (licensePackage.purpose !== "prototype_proof") throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Independent prototype engagements require a prototype-proof license package." });
+    const prototypeEngagementId = await createPrototypeEngagement({ ...input, independentFabricator: true, productionScale: false, createdBy: ctx.user.id });
+    const evidenceHash = sha256(`${licensePackage.packageHash}:${prototypeEngagementId}:${input.fabricatorOrganization}:${input.purpose}`);
+    await appendLedgerEntry({ eventType: "custom", description: `Independent proof-of-concept engagement ${prototypeEngagementId} recorded for ${input.fabricatorOrganization}; scale manufacturing is not represented.`, proofHash: evidenceHash, createdBy: ctx.user.id });
+    return { prototypeEngagementId, status: "draft" as const, independentFabricator: true, productionScale: false };
+  }),
+  submitPrototypeEvidence: adminProcedure.input(z.object({
+    prototypeEngagementId: z.number().int().positive(),
+    vaultDocumentId: z.number().int().positive().optional(),
+    evidenceType: z.enum(["machine_profile", "material_profile", "slicer_profile", "gcode", "build_report", "deviation_report", "photograph", "inspection", "physical_test", "simulation", "qualification", "regulatory", "other"]),
+    originatorOrganization: z.string().trim().min(2).max(256),
+    summary: z.string().trim().min(10).max(6000),
+  })).mutation(async ({ ctx, input }) => {
+    const engagement = await getPrototypeEngagement(input.prototypeEngagementId);
+    if (!engagement) throw new TRPCError({ code: "NOT_FOUND", message: "Prototype engagement not found." });
+    const document = input.vaultDocumentId ? await getVaultDocument(input.vaultDocumentId) : undefined;
+    if (input.vaultDocumentId && !document) throw new TRPCError({ code: "NOT_FOUND", message: "Vault evidence document not found." });
+    const evidenceId = await addPrototypeEvidence({ prototypeEngagementId: input.prototypeEngagementId, vaultDocumentId: document?.id, evidenceType: input.evidenceType, originatorOrganization: input.originatorOrganization, fileName: document?.fileName, sha256Hash: document?.sha256Hash, summary: input.summary, status: "submitted", submittedBy: ctx.user.id });
+    const evidenceHash = sha256(`${engagement.licensePackageId}:${evidenceId}:${input.evidenceType}:${input.originatorOrganization}:${input.summary}:${document?.sha256Hash ?? "NO_FILE"}`);
+    await appendLedgerEntry({ eventType: "custom", description: `Third-party prototype evidence ${evidenceId} submitted as ${input.evidenceType}; receipt does not establish validation or Axi Sovereign manufacturing.`, proofHash: evidenceHash, relatedDocumentId: document?.id, createdBy: ctx.user.id });
+    return { evidenceId, status: "submitted" as const, attribution: input.originatorOrganization, validated: false };
+  }),
+});
+
 export const appRouter = router({
   system: systemRouter,
   auth: router({
@@ -207,6 +312,7 @@ export const appRouter = router({
   agents: agentsRouter,
   boardroom: boardroomRouter,
   vault: vaultRouter,
+  licensing: licensingRouter,
   ledger: router({ list: protectedProcedure.query(async () => listLedgerEntries()) }),
 });
 

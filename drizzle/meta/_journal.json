@@ -29,6 +29,20 @@
       "when": 1787858348187,
       "tag": "0003_fixed_lord_tyger",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1787883943699,
+      "tag": "0004_public_serpent_society",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1787886749030,
+      "tag": "0005_quiet_micromax",
+      "breakpoints": true
     }
   ]
 }
