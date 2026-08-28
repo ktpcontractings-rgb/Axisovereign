@@ -11,6 +11,7 @@ const workspaceLinks = [
   { href: "/proposals", label: "Proposal register", icon: FileKey2 },
   { href: "/licensing", label: "Licensing & POC", icon: FileKey2 },
   { href: "/provenance", label: "External provenance", icon: Fingerprint },
+  { href: "/engineering", label: "Engineering controls", icon: Atom },
   { href: "/agents", label: "Agent roster", icon: UsersRound },
   { href: "/lattice", label: "Lattice archive", icon: Atom },
   { href: "/vault", label: "Vault", icon: LockKeyhole },

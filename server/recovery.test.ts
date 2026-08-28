@@ -17,6 +17,18 @@ describe("Axi Sovereign clean recovery baseline", () => {
     expect(RECOVERED_AGENT_PROFILES.every(profile => profile.operationalBoundary.length > 40)).toBe(true);
   });
 
+  it("preserves the confirmed engineering team profiles with their exact source classes and evidence limits", () => {
+    const molecular = RECOVERED_AGENT_PROFILES.find(profile => profile.slug === "molecular-engineer");
+    const quantumMaterials = RECOVERED_AGENT_PROFILES.find(profile => profile.slug === "quantum-materials-integrator");
+    const latticeEngineering = RECOVERED_AGENT_PROFILES.find(profile => profile.slug === "lattice-engineering-agent");
+
+    expect(molecular?.sourceEvidence).toMatchObject({ kind: "repository", revision: "8563f87" });
+    expect(quantumMaterials?.sourceEvidence).toMatchObject({ kind: "repository", revision: "8563f87" });
+    expect(latticeEngineering?.sourceEvidence.kind).toBe("supplied-document");
+    expect(latticeEngineering?.sourceEvidence.reference).toBe("Lattice_Engineering_Agent__Master_Knowledge_Base.pdf");
+    expect([molecular, quantumMaterials, latticeEngineering].every(profile => profile?.operationalBoundary.includes("cannot certify"))).toBe(true);
+  });
+
   it("makes clean-data boundaries visible in the recovery status", () => {
     expect(RECOVERY_STATUS.dataStore).toMatch(/Fresh empty database/);
     expect(RECOVERY_BOUNDARIES.join(" ")).toMatch(/Historical database rows/);

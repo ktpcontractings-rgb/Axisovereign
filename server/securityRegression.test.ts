@@ -44,7 +44,8 @@ describe("clean recovery security boundaries", () => {
     ];
     const productionSource = files.map(path => readFileSync(path, "utf8")).join("\n");
     expect(productionSource).not.toMatch(/\b(mock|sample|fictional|demo|invoice)\b/i);
-    expect(productionSource).not.toMatch(/simulated[ _-]?(business|agent|work|approval|metric|engineering)|synthetic[ _-]?(approval|metric|result|business)|fake[ _-]?(metric|result|approval)|production[ _-]?ready/i);
+    expect(productionSource).not.toMatch(/simulated[ _-]?(business|agent|work|approval|metric|engineering)|synthetic[ _-]?(approval|metric|result|business)|fake[ _-]?(metric|result|approval)|production[ _-]?ready\s*[:=]\s*true/i);
+    expect(productionSource).toMatch(/productionReady:\s*false/);
     expect(productionSource).not.toMatch(/quantumSimulations|algorithmVerifications|agentTaskAssignments|taskProgressUpdates|agentPerformanceMetrics|agentPerformanceTrends|agentCollaborationMetrics|fileDeliveries|deliveryEvents|externalApiKeys|externalApiAuditLog/i);
   });
 });

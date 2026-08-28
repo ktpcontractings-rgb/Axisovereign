@@ -255,5 +255,108 @@ export const externalToolReceipts = mysqlTable("external_tool_receipts", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
+/** Planned external work contract only; the managed application does not execute a tool or create an engineering output. */
+export const engineeringJobContracts = mysqlTable("engineering_job_contracts", {
+  id: int("id").autoincrement().primaryKey(),
+  jobType: mysqlEnum("engineeringJobType", ["stl_generation", "stl_inspection", "mesh_analysis", "physics_simulation", "slicing", "post_processing", "gcode_machine_review"]).notNull(),
+  sourceVaultDocumentId: int("sourceVaultDocumentId").notNull(),
+  sourceSha256Hash: varchar("sourceSha256Hash", { length: 64 }).notNull(),
+  geometryUnits: mysqlEnum("geometryUnits", ["millimeter", "centimeter", "meter", "inch", "foot", "other_declared"]).notNull(),
+  intendedUse: text("intendedUse").notNull(),
+  inputManifest: json("inputManifest").notNull(),
+  parameterManifest: json("parameterManifest").notNull(),
+  expectedToolName: varchar("expectedToolName", { length: 256 }).notNull(),
+  expectedToolVersion: varchar("expectedToolVersion", { length: 128 }).notNull(),
+  executorOrganization: varchar("executorOrganization", { length: 256 }).notNull(),
+  status: mysqlEnum("engineeringJobStatus", ["planned", "externally_accepted", "receipt_recorded", "cancelled"]).default("planned").notNull(),
+  externalToolReceiptId: int("externalToolReceiptId"),
+  jobHash: varchar("jobHash", { length: 64 }).notNull(),
+  createdBy: int("createdBy").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+/** Reproducibility metadata only; a simulation record is never a physical-test record or performance validation. */
+export const simulationRecords = mysqlTable("simulation_records", {
+  id: int("id").autoincrement().primaryKey(),
+  engineeringJobContractId: int("engineeringJobContractId").notNull(),
+  externalToolReceiptId: int("externalToolReceiptId").notNull(),
+  geometryVaultDocumentId: int("geometryVaultDocumentId").notNull(),
+  geometrySha256Hash: varchar("geometrySha256Hash", { length: 64 }).notNull(),
+  materialVaultDocumentId: int("materialVaultDocumentId").notNull(),
+  materialSha256Hash: varchar("materialSha256Hash", { length: 64 }).notNull(),
+  solverName: varchar("solverName", { length: 256 }).notNull(),
+  solverVersion: varchar("solverVersion", { length: 128 }).notNull(),
+  modelName: varchar("modelName", { length: 256 }).notNull(),
+  modelVersion: varchar("modelVersion", { length: 128 }).notNull(),
+  modelRevision: varchar("modelRevision", { length: 128 }).notNull(),
+  analysisType: varchar("analysisType", { length: 256 }).notNull(),
+  boundaryConditionManifest: json("boundaryConditionManifest").notNull(),
+  meshManifest: json("meshManifest").notNull(),
+  convergenceManifest: json("convergenceManifest").notNull(),
+  outputVaultDocumentId: int("outputVaultDocumentId"),
+  outputSha256Hash: varchar("outputSha256Hash", { length: 64 }),
+  uncertaintyStatement: text("uncertaintyStatement").notNull(),
+  validationStatus: mysqlEnum("simulationValidationStatus", ["not_validated", "independent_review_pending", "review_recorded", "rejected"]).default("not_validated").notNull(),
+  validationReference: varchar("validationReference", { length: 256 }),
+  simulationHash: varchar("simulationHash", { length: 64 }).notNull(),
+  recordedBy: int("recordedBy").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+/** Human review metadata for non-simulation external engineering outputs; receipt does not establish technical approval. */
+export const engineeringOutputReviews = mysqlTable("engineering_output_reviews", {
+  id: int("id").autoincrement().primaryKey(),
+  engineeringJobContractId: int("engineeringJobContractId").notNull(),
+  externalToolReceiptId: int("externalToolReceiptId").notNull(),
+  jobHash: varchar("jobHash", { length: 64 }).notNull(),
+  receiptHash: varchar("receiptHash", { length: 64 }).notNull(),
+  receiptLogReference: varchar("receiptLogReference", { length: 512 }).notNull(),
+  outputVaultDocumentId: int("outputVaultDocumentId").notNull(),
+  outputSha256Hash: varchar("outputSha256Hash", { length: 64 }).notNull(),
+  reviewerRole: varchar("reviewerRole", { length: 256 }).notNull(),
+  reviewerReference: varchar("reviewerReference", { length: 256 }).notNull(),
+  disposition: mysqlEnum("engineeringOutputDisposition", ["accepted_as_received", "requires_revision", "rejected"]).notNull(),
+  caveats: text("caveats").notNull(),
+  technicalApprovalGranted: boolean("technicalApprovalGranted").default(false).notNull(),
+  reviewHash: varchar("reviewHash", { length: 64 }).notNull(),
+  recordedBy: int("recordedBy").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+/** Machine-specific human review metadata only; application code permanently records productionReady as false. */
+export const machineSpecificGcodeReviews = mysqlTable("machine_specific_gcode_reviews", {
+  id: int("id").autoincrement().primaryKey(),
+  engineeringJobContractId: int("engineeringJobContractId").notNull(),
+  licensePackageArtifactId: int("licensePackageArtifactId").notNull(),
+  gcodeVaultDocumentId: int("gcodeVaultDocumentId").notNull(),
+  gcodeSha256Hash: varchar("gcodeSha256Hash", { length: 64 }).notNull(),
+  machineProfileVaultDocumentId: int("machineProfileVaultDocumentId").notNull(),
+  machineProfileSha256Hash: varchar("machineProfileSha256Hash", { length: 64 }).notNull(),
+  materialProfileVaultDocumentId: int("materialProfileVaultDocumentId").notNull(),
+  materialProfileSha256Hash: varchar("materialProfileSha256Hash", { length: 64 }).notNull(),
+  slicerProfileVaultDocumentId: int("slicerProfileVaultDocumentId").notNull(),
+  slicerProfileSha256Hash: varchar("slicerProfileSha256Hash", { length: 64 }).notNull(),
+  safetyEnvelopeVaultDocumentId: int("safetyEnvelopeVaultDocumentId").notNull(),
+  safetyEnvelopeSha256Hash: varchar("safetyEnvelopeSha256Hash", { length: 64 }).notNull(),
+  dryRunVaultDocumentId: int("dryRunVaultDocumentId").notNull(),
+  dryRunSha256Hash: varchar("dryRunSha256Hash", { length: 64 }).notNull(),
+  machineIdentifier: varchar("machineIdentifier", { length: 256 }).notNull(),
+  firmwareVersion: varchar("firmwareVersion", { length: 256 }).notNull(),
+  toolingConfiguration: varchar("toolingConfiguration", { length: 512 }).notNull(),
+  materialProfile: varchar("materialProfile", { length: 512 }).notNull(),
+  slicerName: varchar("slicerName", { length: 256 }).notNull(),
+  slicerVersion: varchar("slicerVersion", { length: 128 }).notNull(),
+  postProcessor: varchar("postProcessor", { length: 256 }).notNull(),
+  safetyEnvelope: text("safetyEnvelope").notNull(),
+  qualifiedReviewerRole: varchar("qualifiedReviewerRole", { length: 256 }).notNull(),
+  reviewReference: varchar("reviewReference", { length: 256 }).notNull(),
+  reviewNote: text("reviewNote").notNull(),
+  status: mysqlEnum("machineSpecificGcodeReviewStatus", ["recorded", "rejected"]).default("recorded").notNull(),
+  productionReady: boolean("productionReady").default(false).notNull(),
+  reviewHash: varchar("reviewHash", { length: 64 }).notNull(),
+  recordedBy: int("recordedBy").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;

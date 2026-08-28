@@ -5,15 +5,19 @@ import {
   boardroomMessages,
   boardroomProposals,
   boardroomSessions,
+  engineeringJobContracts,
+  engineeringOutputReviews,
   externalToolReceipts,
   forensicEvents,
   InsertUser,
   licensePackageArtifacts,
   licensePackageDeliveries,
   licensePackages,
+  machineSpecificGcodeReviews,
   meetingTranscripts,
   prototypeEngagements,
   prototypeEvidence,
+  simulationRecords,
   truthLedgerEntries,
   users,
   vaultDocuments,
@@ -263,6 +267,11 @@ export async function listLicensePackageArtifacts(packageId: number) {
   return db ? db.select().from(licensePackageArtifacts).where(eq(licensePackageArtifacts.packageId, packageId)).orderBy(licensePackageArtifacts.id) : [];
 }
 
+export async function getLicensePackageArtifact(id: number) {
+  const db = await getDb();
+  return db ? (await db.select().from(licensePackageArtifacts).where(eq(licensePackageArtifacts.id, id)).limit(1))[0] : undefined;
+}
+
 export async function countVerifiedPrototypeArtifacts(packageId: number) {
   const db = await getDb();
   if (!db) return 0;
@@ -384,4 +393,73 @@ export async function createExternalToolReceipt(input: typeof externalToolReceip
 export async function listExternalToolReceipts() {
   const db = await getDb();
   return db ? db.select().from(externalToolReceipts).orderBy(desc(externalToolReceipts.id)) : [];
+}
+
+export async function getExternalToolReceipt(id: number) {
+  const db = await getDb();
+  return db ? (await db.select().from(externalToolReceipts).where(eq(externalToolReceipts.id, id)).limit(1))[0] : undefined;
+}
+
+export async function createEngineeringJobContract(input: typeof engineeringJobContracts.$inferInsert) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const result = await db.insert(engineeringJobContracts).values(input);
+  return Number(result[0].insertId);
+}
+
+export async function listEngineeringJobContracts() {
+  const db = await getDb();
+  return db ? db.select().from(engineeringJobContracts).orderBy(desc(engineeringJobContracts.id)) : [];
+}
+
+export async function createEngineeringOutputReview(input: typeof engineeringOutputReviews.$inferInsert) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const result = await db.insert(engineeringOutputReviews).values(input);
+  return Number(result[0].insertId);
+}
+
+export async function listEngineeringOutputReviews() {
+  const db = await getDb();
+  return db ? db.select().from(engineeringOutputReviews).orderBy(desc(engineeringOutputReviews.id)) : [];
+}
+
+export async function getEngineeringOutputReviewByJob(engineeringJobContractId: number) {
+  const db = await getDb();
+  return db ? (await db.select().from(engineeringOutputReviews).where(eq(engineeringOutputReviews.engineeringJobContractId, engineeringJobContractId)).limit(1))[0] : undefined;
+}
+
+export async function getEngineeringJobContract(id: number) {
+  const db = await getDb();
+  return db ? (await db.select().from(engineeringJobContracts).where(eq(engineeringJobContracts.id, id)).limit(1))[0] : undefined;
+}
+
+export async function attachEngineeringJobReceipt(input: { id: number; externalToolReceiptId: number }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  await db.update(engineeringJobContracts).set({ externalToolReceiptId: input.externalToolReceiptId, status: "receipt_recorded" }).where(eq(engineeringJobContracts.id, input.id));
+}
+
+export async function createSimulationRecord(input: typeof simulationRecords.$inferInsert) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const result = await db.insert(simulationRecords).values(input);
+  return Number(result[0].insertId);
+}
+
+export async function listSimulationRecords() {
+  const db = await getDb();
+  return db ? db.select().from(simulationRecords).orderBy(desc(simulationRecords.id)) : [];
+}
+
+export async function createMachineSpecificGcodeReview(input: typeof machineSpecificGcodeReviews.$inferInsert) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const result = await db.insert(machineSpecificGcodeReviews).values(input);
+  return Number(result[0].insertId);
+}
+
+export async function listMachineSpecificGcodeReviews() {
+  const db = await getDb();
+  return db ? db.select().from(machineSpecificGcodeReviews).orderBy(desc(machineSpecificGcodeReviews.id)) : [];
 }

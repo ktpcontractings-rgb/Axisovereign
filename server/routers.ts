@@ -11,16 +11,24 @@ import {
   addPrototypeEvidence,
   archiveBoardroomSession,
   createBoardroomProposal,
+  createEngineeringJobContract,
+  createEngineeringOutputReview,
   createExternalToolReceipt,
+  createMachineSpecificGcodeReview,
   createLicensePackage,
   createLicensePackageDelivery,
   createPrototypeEngagement,
+  createSimulationRecord,
   createVaultDocument,
   ensureRecoveredAgents,
   getAgentBySlug,
   getAdminOverview,
   getLicensePackage,
+  getLicensePackageArtifact,
   getApprovedArtifactManifest,
+  getEngineeringJobContract,
+  getEngineeringOutputReviewByJob,
+  getExternalToolReceipt,
   getOrCreateBoardroomSession,
   getOwnedSession,
   getPrototypeEngagement,
@@ -34,10 +42,14 @@ import {
   listLicensePackageArtifacts,
   listLicensePackages,
   listLicensePackageDeliveries,
+  listMachineSpecificGcodeReviews,
   listBoardroomProposals,
+  listEngineeringJobContracts,
+  listEngineeringOutputReviews,
   listExternalToolReceipts,
   listPrototypeEngagements,
   listPrototypeEvidence,
+  listSimulationRecords,
   listVaultDocuments,
   countVerifiedPrototypeArtifacts,
   countVerifiedDeliverableArtifacts,
@@ -46,6 +58,7 @@ import {
   restrictLicensePackage,
   markLicensePackageSuperseded,
   updateVaultStatus,
+  attachEngineeringJobReceipt,
 } from "./db";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { invokeLLM } from "./_core/llm";
@@ -55,6 +68,7 @@ import { storagePut } from "./storage";
 import { COOKIE_NAME } from "../shared/const";
 import { artifactEligibilityError, deliveryRecordEligibilityError, frozenManifestError, manifestFreezeEligibilityError, packageManifestMutationError, packageRestrictionError, prototypePackageEligibilityError } from "./licensingGuards";
 import { provenanceClassificationError, provenanceDocumentEligibilityError } from "./provenanceGuards";
+import { engineeringJobEligibilityError, engineeringOutputReviewEligibilityError, engineeringReceiptAttachmentError, machineSpecificGcodeReviewEligibilityError, simulationModelIdentityError, simulationRecordEligibilityError } from "./engineeringGuards";
 
 const sha256 = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
 const canonicalJson = (value: unknown): string => {
@@ -464,6 +478,155 @@ const provenanceRouter = router({
   }),
 });
 
+const engineeringRouter = router({
+  jobs: adminProcedure.query(async () => listEngineeringJobContracts()),
+  outputReviews: adminProcedure.query(async () => listEngineeringOutputReviews()),
+  simulations: adminProcedure.query(async () => listSimulationRecords()),
+  gcodeReviews: adminProcedure.query(async () => listMachineSpecificGcodeReviews()),
+  createJob: adminProcedure.input(z.object({
+    jobType: z.enum(["stl_generation", "stl_inspection", "mesh_analysis", "physics_simulation", "slicing", "post_processing", "gcode_machine_review"]),
+    sourceVaultDocumentId: z.number().int().positive(),
+    additionalInputVaultDocumentIds: z.array(z.number().int().positive()).max(40).default([]),
+    geometryUnits: z.enum(["millimeter", "centimeter", "meter", "inch", "foot", "other_declared"]),
+    intendedUse: z.string().trim().min(10).max(2000),
+    parameterManifest: z.record(z.string().min(1).max(128), z.unknown()),
+    expectedToolName: z.string().trim().min(2).max(256),
+    expectedToolVersion: z.string().trim().min(1).max(128),
+    executorOrganization: z.string().trim().min(2).max(256),
+  })).mutation(async ({ ctx, input }) => {
+    const inputIds = Array.from(new Set([input.sourceVaultDocumentId, ...input.additionalInputVaultDocumentIds]));
+    const documents = await Promise.all(inputIds.map(getVaultDocument));
+    if (documents.some(document => !document)) throw new TRPCError({ code: "NOT_FOUND", message: "A referenced engineering input document was not found." });
+    const verifiedDocuments = documents as Exclude<(typeof documents)[number], undefined>[];
+    const eligibilityError = engineeringJobEligibilityError({ sourceStatus: verifiedDocuments[0]!.status, inputStatuses: verifiedDocuments.map(document => document.status) });
+    if (eligibilityError) throw new TRPCError({ code: "PRECONDITION_FAILED", message: eligibilityError });
+    const inputManifest = verifiedDocuments.map(document => ({ vaultDocumentId: document.id, fileName: document.fileName, sha256Hash: document.sha256Hash })).sort((left, right) => left.vaultDocumentId - right.vaultDocumentId);
+    const jobBasis = { jobType: input.jobType, sourceVaultDocumentId: input.sourceVaultDocumentId, sourceSha256Hash: verifiedDocuments[0]!.sha256Hash, geometryUnits: input.geometryUnits, intendedUse: input.intendedUse, inputManifest, parameterManifest: input.parameterManifest, expectedToolName: input.expectedToolName, expectedToolVersion: input.expectedToolVersion, executorOrganization: input.executorOrganization };
+    const jobHash = sha256(canonicalJson(jobBasis));
+    const jobId = await createEngineeringJobContract({ ...jobBasis, jobHash, status: "planned", createdBy: ctx.user.id });
+    const previousHash = await latestForensicHash();
+    const eventHash = sha256(`${previousHash ?? "GENESIS"}:ENGINEERING_JOB_CONTRACT_RECORDED:${jobId}:${jobHash}`);
+    await appendForensicEvent({ action: "ENGINEERING_JOB_CONTRACT_RECORDED", entityType: "engineering_job_contract", entityId: jobId, hash: eventHash, previousHash, performedBy: ctx.user.id, details: { jobType: input.jobType, inputCount: inputManifest.length, expectedToolName: input.expectedToolName, expectedToolVersion: input.expectedToolVersion, externalExecutionRequired: true, managedApplicationExecutedTool: false, engineeringResultCreated: false } });
+    await appendLedgerEntry({ eventType: "custom", description: `Engineering job contract ${jobId} was recorded for external execution planning only. No CAD, mesh, simulation, slicing, G-code, machine action, or engineering result was generated.`, proofHash: jobHash, relatedDocumentId: verifiedDocuments[0]!.id, createdBy: ctx.user.id });
+    return { jobId, jobHash, status: "planned" as const, managedApplicationExecutedTool: false };
+  }),
+  attachReceipt: adminProcedure.input(z.object({ engineeringJobContractId: z.number().int().positive(), externalToolReceiptId: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
+    const [job, receipt] = await Promise.all([getEngineeringJobContract(input.engineeringJobContractId), getExternalToolReceipt(input.externalToolReceiptId)]);
+    if (!job) throw new TRPCError({ code: "NOT_FOUND", message: "Engineering job contract not found." });
+    if (!receipt) throw new TRPCError({ code: "NOT_FOUND", message: "External tool receipt not found." });
+    const jobInputIds = Array.isArray(job.inputManifest) ? job.inputManifest.map((entry: unknown) => Number((entry as { vaultDocumentId?: number }).vaultDocumentId)).filter(Number.isInteger) : [];
+    const receiptInputIds = Array.isArray(receipt.inputManifest) ? receipt.inputManifest.map((entry: unknown) => Number((entry as { vaultDocumentId?: number }).vaultDocumentId)).filter(Number.isInteger) : [];
+    const eligibilityError = engineeringReceiptAttachmentError({ jobType: job.jobType, expectedToolName: job.expectedToolName, expectedToolVersion: job.expectedToolVersion, jobInputVaultDocumentIds: jobInputIds, existingReceiptId: job.externalToolReceiptId, receiptId: receipt.id, receiptType: receipt.receiptType, receiptStatus: receipt.status, receiptToolName: receipt.toolName, receiptToolVersion: receipt.toolVersion, receiptInputVaultDocumentIds: receiptInputIds, receiptResultVaultDocumentId: receipt.resultVaultDocumentId });
+    if (eligibilityError) throw new TRPCError({ code: "PRECONDITION_FAILED", message: eligibilityError });
+    await attachEngineeringJobReceipt({ id: job.id, externalToolReceiptId: receipt.id });
+    const linkHash = sha256(canonicalJson({ jobHash: job.jobHash, receiptHash: receipt.receiptHash, externalToolReceiptId: receipt.id, logReference: receipt.logReference, resultSha256Hash: receipt.resultSha256Hash }));
+    const previousHash = await latestForensicHash();
+    const eventHash = sha256(`${previousHash ?? "GENESIS"}:ENGINEERING_JOB_RECEIPT_LINKED:${job.id}:${linkHash}`);
+    await appendForensicEvent({ action: "ENGINEERING_JOB_RECEIPT_LINKED", entityType: "engineering_job_contract", entityId: job.id, hash: eventHash, previousHash, performedBy: ctx.user.id, details: { externalToolReceiptId: receipt.id, receiptType: receipt.receiptType, toolName: receipt.toolName, toolVersion: receipt.toolVersion, logReference: receipt.logReference, resultSha256Hash: receipt.resultSha256Hash, managedApplicationExecutedTool: false, outputValidatedByApplication: false } });
+    await appendLedgerEntry({ eventType: "custom", description: `Engineering job ${job.id} was linked to completed external receipt ${receipt.id}, including its log reference and returned-output checksum. This does not establish that the managed application ran the tool or that the output is valid, safe, or fit for use.`, proofHash: linkHash, relatedDocumentId: receipt.resultVaultDocumentId, createdBy: ctx.user.id });
+    return { engineeringJobContractId: job.id, externalToolReceiptId: receipt.id, status: "receipt_recorded" as const, managedApplicationExecutedTool: false, outputValidatedByApplication: false };
+  }),
+  recordOutputReview: adminProcedure.input(z.object({
+    engineeringJobContractId: z.number().int().positive(),
+    reviewerRole: z.string().trim().min(3).max(256),
+    reviewerReference: z.string().trim().min(3).max(256),
+    disposition: z.enum(["accepted_as_received", "requires_revision", "rejected"]),
+    caveats: z.string().trim().min(20).max(4000),
+  })).mutation(async ({ ctx, input }) => {
+    const job = await getEngineeringJobContract(input.engineeringJobContractId);
+    if (!job) throw new TRPCError({ code: "NOT_FOUND", message: "Engineering job contract not found." });
+    if (!job.externalToolReceiptId) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The engineering job has no linked external receipt." });
+    const [receipt, existingReview] = await Promise.all([getExternalToolReceipt(job.externalToolReceiptId), getEngineeringOutputReviewByJob(job.id)]);
+    if (!receipt) throw new TRPCError({ code: "NOT_FOUND", message: "The linked external receipt was not found." });
+    const output = receipt.resultVaultDocumentId ? await getVaultDocument(receipt.resultVaultDocumentId) : undefined;
+    const eligibilityError = engineeringOutputReviewEligibilityError({ jobType: job.jobType, jobStatus: job.status, jobReceiptId: job.externalToolReceiptId, receiptId: receipt.id, receiptStatus: receipt.status, receiptResultVaultDocumentId: receipt.resultVaultDocumentId, outputStatus: output?.status ?? "missing", existingReview: Boolean(existingReview) });
+    if (eligibilityError) throw new TRPCError({ code: "PRECONDITION_FAILED", message: eligibilityError });
+    const reviewBasis = { engineeringJobContractId: job.id, externalToolReceiptId: receipt.id, jobHash: job.jobHash, receiptHash: receipt.receiptHash, receiptLogReference: receipt.logReference, outputVaultDocumentId: output!.id, outputSha256Hash: output!.sha256Hash, reviewerRole: input.reviewerRole, reviewerReference: input.reviewerReference, disposition: input.disposition, caveats: input.caveats, technicalApprovalGranted: false };
+    const reviewHash = sha256(canonicalJson(reviewBasis));
+    const reviewId = await createEngineeringOutputReview({ ...reviewBasis, reviewHash, recordedBy: ctx.user.id });
+    const previousHash = await latestForensicHash();
+    const eventHash = sha256(`${previousHash ?? "GENESIS"}:ENGINEERING_OUTPUT_REVIEW_RECORDED:${reviewId}:${reviewHash}`);
+    await appendForensicEvent({ action: "ENGINEERING_OUTPUT_REVIEW_RECORDED", entityType: "engineering_output_review", entityId: reviewId, hash: eventHash, previousHash, performedBy: ctx.user.id, details: { engineeringJobContractId: job.id, externalToolReceiptId: receipt.id, jobType: job.jobType, disposition: input.disposition, reviewerRole: input.reviewerRole, reviewerReference: input.reviewerReference, technicalApprovalGranted: false, outputValidatedByApplication: false } });
+    await appendLedgerEntry({ eventType: "custom", description: `Human engineering output review ${reviewId} recorded disposition ${input.disposition} for externally returned artifact ${output!.id}. Technical approval remains false; the record is not certification, safety approval, or proof of performance.`, proofHash: reviewHash, relatedDocumentId: output!.id, createdBy: ctx.user.id });
+    return { reviewId, reviewHash, disposition: input.disposition, technicalApprovalGranted: false as const, outputValidatedByApplication: false };
+  }),
+  recordSimulation: adminProcedure.input(z.object({
+    engineeringJobContractId: z.number().int().positive(),
+    externalToolReceiptId: z.number().int().positive(),
+    geometryVaultDocumentId: z.number().int().positive(),
+    materialVaultDocumentId: z.number().int().positive(),
+    outputVaultDocumentId: z.number().int().positive(),
+    modelName: z.string().trim().min(1).max(256),
+    modelVersion: z.string().trim().min(1).max(128),
+    modelRevision: z.string().trim().min(1).max(128),
+    analysisType: z.string().trim().min(2).max(256),
+    boundaryConditionManifest: z.record(z.string().min(1).max(128), z.unknown()),
+    meshManifest: z.record(z.string().min(1).max(128), z.unknown()),
+    convergenceManifest: z.record(z.string().min(1).max(128), z.unknown()),
+    uncertaintyStatement: z.string().trim().min(10).max(4000),
+    validationStatus: z.enum(["not_validated", "independent_review_pending"]).default("not_validated"),
+    validationReference: z.string().trim().max(256).optional(),
+  })).mutation(async ({ ctx, input }) => {
+    const [job, receipt, geometry, material, output] = await Promise.all([getEngineeringJobContract(input.engineeringJobContractId), getExternalToolReceipt(input.externalToolReceiptId), getVaultDocument(input.geometryVaultDocumentId), getVaultDocument(input.materialVaultDocumentId), getVaultDocument(input.outputVaultDocumentId)]);
+    if (!job) throw new TRPCError({ code: "NOT_FOUND", message: "Engineering job contract not found." });
+    if (!receipt) throw new TRPCError({ code: "NOT_FOUND", message: "External simulation receipt not found." });
+    if (!geometry || !material || !output) throw new TRPCError({ code: "NOT_FOUND", message: "A referenced simulation evidence document was not found." });
+    const modelIdentityError = simulationModelIdentityError({ modelName: input.modelName, modelVersion: input.modelVersion, modelRevision: input.modelRevision });
+    if (modelIdentityError) throw new TRPCError({ code: "BAD_REQUEST", message: modelIdentityError });
+    const receiptInputIds = Array.isArray(receipt.inputManifest) ? receipt.inputManifest.map(entry => Number((entry as { vaultDocumentId?: number }).vaultDocumentId)).filter(Number.isInteger) : [];
+    const eligibilityError = simulationRecordEligibilityError({ jobType: job.jobType, expectedToolName: job.expectedToolName, expectedToolVersion: job.expectedToolVersion, receipt: { receiptType: receipt.receiptType, resultClassification: receipt.resultClassification, status: receipt.status, toolName: receipt.toolName, toolVersion: receipt.toolVersion, inputVaultDocumentIds: receiptInputIds, resultVaultDocumentId: receipt.resultVaultDocumentId }, geometryVaultDocumentId: geometry.id, materialVaultDocumentId: material.id, outputVaultDocumentId: output.id, geometryStatus: geometry.status, materialStatus: material.status, outputStatus: output.status });
+    if (eligibilityError) throw new TRPCError({ code: "PRECONDITION_FAILED", message: eligibilityError });
+    const simulationBasis = { engineeringJobContractId: job.id, externalToolReceiptId: receipt.id, geometryVaultDocumentId: geometry.id, geometrySha256Hash: geometry.sha256Hash, materialVaultDocumentId: material.id, materialSha256Hash: material.sha256Hash, solverName: receipt.toolName, solverVersion: receipt.toolVersion, modelName: input.modelName, modelVersion: input.modelVersion, modelRevision: input.modelRevision, analysisType: input.analysisType, boundaryConditionManifest: input.boundaryConditionManifest, meshManifest: input.meshManifest, convergenceManifest: input.convergenceManifest, outputVaultDocumentId: output.id, outputSha256Hash: output.sha256Hash, uncertaintyStatement: input.uncertaintyStatement, validationStatus: input.validationStatus, validationReference: input.validationReference ?? null };
+    const simulationHash = sha256(canonicalJson(simulationBasis));
+    const simulationId = await createSimulationRecord({ ...simulationBasis, validationReference: input.validationReference, simulationHash, recordedBy: ctx.user.id });
+    await attachEngineeringJobReceipt({ id: job.id, externalToolReceiptId: receipt.id });
+    const previousHash = await latestForensicHash();
+    const eventHash = sha256(`${previousHash ?? "GENESIS"}:SIMULATION_RECEIPT_LINKED:${simulationId}:${simulationHash}`);
+    await appendForensicEvent({ action: "SIMULATION_RECEIPT_LINKED", entityType: "simulation_record", entityId: simulationId, hash: eventHash, previousHash, performedBy: ctx.user.id, details: { engineeringJobContractId: job.id, externalToolReceiptId: receipt.id, solverName: receipt.toolName, solverVersion: receipt.toolVersion, modelName: input.modelName, modelVersion: input.modelVersion, modelRevision: input.modelRevision, validationStatus: input.validationStatus, resultClassification: "simulation", physicalTest: false, performanceValidatedByApplication: false } });
+    await appendLedgerEntry({ eventType: "custom", description: `Simulation metadata record ${simulationId} links a completed external receipt and verified inputs/output. It is not a physical test, certification, engineering approval, safety determination, or performance validation.`, proofHash: simulationHash, relatedDocumentId: output.id, createdBy: ctx.user.id });
+    return { simulationId, simulationHash, resultClassification: "simulation" as const, physicalTest: false, performanceValidatedByApplication: false };
+  }),
+  recordGcodeReview: adminProcedure.input(z.object({
+    engineeringJobContractId: z.number().int().positive(),
+    externalToolReceiptId: z.number().int().positive(),
+    licensePackageArtifactId: z.number().int().positive(),
+    gcodeVaultDocumentId: z.number().int().positive(),
+    machineProfileVaultDocumentId: z.number().int().positive(),
+    materialProfileVaultDocumentId: z.number().int().positive(),
+    slicerProfileVaultDocumentId: z.number().int().positive(),
+    safetyEnvelopeVaultDocumentId: z.number().int().positive(),
+    dryRunVaultDocumentId: z.number().int().positive(),
+    machineIdentifier: z.string().trim().min(3).max(256),
+    firmwareVersion: z.string().trim().min(1).max(256),
+    toolingConfiguration: z.string().trim().min(3).max(512),
+    materialProfile: z.string().trim().min(3).max(512),
+    slicerName: z.string().trim().min(2).max(256),
+    slicerVersion: z.string().trim().min(1).max(128),
+    postProcessor: z.string().trim().min(2).max(256),
+    safetyEnvelope: z.string().trim().min(20).max(4000),
+    qualifiedReviewerRole: z.string().trim().min(3).max(256),
+    reviewReference: z.string().trim().min(3).max(256),
+    reviewNote: z.string().trim().min(20).max(4000),
+    status: z.enum(["recorded", "rejected"]).default("recorded"),
+  })).mutation(async ({ ctx, input }) => {
+    const [job, receipt, artifact, gcode, machine, material, slicer, safety, dryRun] = await Promise.all([getEngineeringJobContract(input.engineeringJobContractId), getExternalToolReceipt(input.externalToolReceiptId), getLicensePackageArtifact(input.licensePackageArtifactId), getVaultDocument(input.gcodeVaultDocumentId), getVaultDocument(input.machineProfileVaultDocumentId), getVaultDocument(input.materialProfileVaultDocumentId), getVaultDocument(input.slicerProfileVaultDocumentId), getVaultDocument(input.safetyEnvelopeVaultDocumentId), getVaultDocument(input.dryRunVaultDocumentId)]);
+    if (!job || !receipt || !artifact || !gcode || !machine || !material || !slicer || !safety || !dryRun) throw new TRPCError({ code: "NOT_FOUND", message: "A required machine-specific G-code review record was not found." });
+    const receiptInputIds = Array.isArray(receipt.inputManifest) ? receipt.inputManifest.map((entry: unknown) => Number((entry as { vaultDocumentId?: number }).vaultDocumentId)).filter(Number.isInteger) : [];
+    const documentIds = [gcode.id, machine.id, material.id, slicer.id, safety.id, dryRun.id];
+    const eligibilityError = machineSpecificGcodeReviewEligibilityError({ jobType: job.jobType, jobSourceVaultDocumentId: job.sourceVaultDocumentId, artifactRole: artifact.artifactRole, artifactVaultDocumentId: artifact.vaultDocumentId, artifactHash: artifact.sha256Hash, artifactReleaseStatus: artifact.releaseStatus, gcodeVaultDocumentId: gcode.id, gcodeHash: gcode.sha256Hash, documentIds, documentStatuses: [gcode.status, machine.status, material.status, slicer.status, safety.status, dryRun.status], receiptType: receipt.receiptType, receiptClassification: receipt.resultClassification, receiptStatus: receipt.status, receiptInputVaultDocumentIds: receiptInputIds, receiptResultVaultDocumentId: receipt.resultVaultDocumentId, dryRunVaultDocumentId: dryRun.id });
+    if (eligibilityError) throw new TRPCError({ code: "PRECONDITION_FAILED", message: eligibilityError });
+    const reviewBasis = { engineeringJobContractId: job.id, licensePackageArtifactId: artifact.id, gcodeVaultDocumentId: gcode.id, gcodeSha256Hash: gcode.sha256Hash, machineProfileVaultDocumentId: machine.id, machineProfileSha256Hash: machine.sha256Hash, materialProfileVaultDocumentId: material.id, materialProfileSha256Hash: material.sha256Hash, slicerProfileVaultDocumentId: slicer.id, slicerProfileSha256Hash: slicer.sha256Hash, safetyEnvelopeVaultDocumentId: safety.id, safetyEnvelopeSha256Hash: safety.sha256Hash, dryRunVaultDocumentId: dryRun.id, dryRunSha256Hash: dryRun.sha256Hash, machineIdentifier: input.machineIdentifier, firmwareVersion: input.firmwareVersion, toolingConfiguration: input.toolingConfiguration, materialProfile: input.materialProfile, slicerName: input.slicerName, slicerVersion: input.slicerVersion, postProcessor: input.postProcessor, safetyEnvelope: input.safetyEnvelope, qualifiedReviewerRole: input.qualifiedReviewerRole, reviewReference: input.reviewReference, reviewNote: input.reviewNote, status: input.status, productionReady: false };
+    const reviewHash = sha256(canonicalJson(reviewBasis));
+    const reviewId = await createMachineSpecificGcodeReview({ ...reviewBasis, reviewHash, recordedBy: ctx.user.id });
+    await attachEngineeringJobReceipt({ id: job.id, externalToolReceiptId: receipt.id });
+    const previousHash = await latestForensicHash();
+    const eventHash = sha256(`${previousHash ?? "GENESIS"}:MACHINE_SPECIFIC_GCODE_REVIEW_RECORDED:${reviewId}:${reviewHash}`);
+    await appendForensicEvent({ action: "MACHINE_SPECIFIC_GCODE_REVIEW_RECORDED", entityType: "machine_specific_gcode_review", entityId: reviewId, hash: eventHash, previousHash, performedBy: ctx.user.id, details: { engineeringJobContractId: job.id, externalToolReceiptId: receipt.id, machineIdentifier: input.machineIdentifier, gcodeSha256Hash: gcode.sha256Hash, status: input.status, productionReady: false, certification: false, managedApplicationExecutedMachine: false } });
+    await appendLedgerEntry({ eventType: "custom", description: `Machine-specific G-code review metadata ${reviewId} was recorded for one checksum-locked file and machine configuration. Production-ready remains false; this is not machine control, certification, regulatory clearance, or scale-manufacturing approval.`, proofHash: reviewHash, relatedDocumentId: gcode.id, createdBy: ctx.user.id });
+    return { reviewId, reviewHash, status: input.status, productionReady: false as const, managedApplicationExecutedMachine: false };
+  }),
+});
+
 export const appRouter = router({
   system: systemRouter,
   auth: router({
@@ -480,6 +643,7 @@ export const appRouter = router({
   vault: vaultRouter,
   licensing: licensingRouter,
   provenance: provenanceRouter,
+  engineering: engineeringRouter,
   ledger: router({ list: adminProcedure.query(async () => listLedgerEntries()) }),
 });
 

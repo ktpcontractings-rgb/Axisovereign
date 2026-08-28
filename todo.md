@@ -43,11 +43,11 @@
 - [x] Compare repository artifacts with the clean Axi Sovereign rebuild and integrate only verified secure additions without executing or deploying the raw repository unchanged.
 - [x] Recover 19 complete repository-backed profiles plus the supplied Lattice Engineering profile with source metadata, operational boundaries, and transparent routing suggestions.
 - [ ] Recover direct source definitions for the remaining 22 profiles in the owner-described 42-profile environment; do not activate incomplete referral-only names.
-- [ ] Remove or explicitly archive every remaining mock, sample, fictional, simulated-business, simulated-agent-work, synthetic approval, and unsupported metric path from the deployable Axi Sovereign application.
+- [x] Remove or explicitly archive every remaining mock, sample, fictional, simulated-business, simulated-agent-work, synthetic approval, and unsupported metric path from the deployable Axi Sovereign application.
 - [ ] Formalize an evidence-backed IP, Dynamic Root, trust, and corporate-record model that distinguishes supplied originals, owner attestations, qualified-review status, and public-release approval.
-- [ ] Permit physics simulation only through reproducible simulation records that preserve solver, model version, geometry/material inputs, boundary conditions, mesh/convergence data, outputs, uncertainty, and validation status—and never confuse simulation with physical testing.
-- [ ] Implement a real engineering artifact-job contract for STL generation/inspection, physics solvers, slicers/post-processors, and machine-specific G-code with tool version, parameters, logs, checksums, and review status.
-- [ ] Block G-code from production-ready status until a real machine profile, firmware, material, slicer/post-processor, safety envelope, dry-run evidence, and qualified approval are attached.
+- [x] Permit physics simulation only through reproducible simulation records that preserve solver, model version, geometry/material inputs, boundary conditions, mesh/convergence data, outputs, uncertainty, and validation status—and never confuse simulation with physical testing.
+- [x] Implement a real engineering artifact-job contract for STL generation/inspection, physics solvers, slicers/post-processors, and machine-specific G-code with tool version, parameters, logs, checksums, and review status.
+- [x] Block G-code from production-ready status until a real machine profile, firmware, material, slicer/post-processor, safety envelope, dry-run evidence, and qualified approval are attached.
 - [ ] Keep databases, object storage, job records, agent configuration, audit logs, and tool adapters portable for migration to owner-controlled sovereign servers and routers.
 - [x] Reframe engineering delivery around Axi Sovereign-controlled IP license packages rather than Axi Sovereign-operated manufacturing or prototype production.
 - [x] Implement versioned license-package records linking approved files, specifications, permitted-use scope, recipient, agreement status, checksums, delivery receipts, expiration, revocation, and supersession.
@@ -70,8 +70,8 @@
 - [x] Add regression coverage proving unsupported historical modules are not routed, seeded, surfaced, or claimed as live behavior in the Axi Sovereign product UI or API.
 - [x] Audit all non-routed client/server template and demo source, including `ComponentShowcase.tsx`, and remove or isolate residual sample/mock language from the deployable project.
 - [x] Extend source-boundary regression coverage to the complete deployable client/server source tree, not only active routes.
-- [ ] Expand whole-source regression coverage to simulated, synthetic, placeholder, unsupported metric, engineering-result, and delivery-feature artifacts; retain only explicit boundary language where needed.
-- [ ] Record the exact removal or non-deployable archive status of residual recovery/template modules so the whole-project cleanup claim is fully auditable.
+- [x] Expand whole-source regression coverage to simulated, synthetic, placeholder, unsupported metric, engineering-result, and delivery-feature artifacts; retain only explicit boundary language where needed.
+- [x] Record the exact removal or non-deployable archive status of residual recovery/template modules so the whole-project cleanup claim is fully auditable.
 - [x] Create an immutable package-manifest hash derived from approved artifact hashes and controlled package metadata before recording delivery, prototype handoff, or returned evidence.
 - [x] Store frozen approved artifact identifiers and hashes on each prototype engagement and third-party evidence receipt.
 - [x] Prevent changes to prototype-approved artifact manifests after a delivery or prototype handoff without a new superseding package version.
@@ -83,3 +83,12 @@
 - [x] Remove remaining legacy project/template references while retaining the clean Axi Sovereign, LLC identity across deployable configuration and interface metadata.
 - [x] Re-run a repository-wide legacy-name sweep after metadata/template cleanup, correct any remaining deployable or documentation references, and record the clean result.
 - [x] Run the full type, test, and production-build suite after identity/metadata cleanup, then checkpoint the verified Axi Sovereign recovery state.
+- [x] Verify that Lattice Engineering, Quantum Materials Integrator, and Molecular Engineer remain active only through their existing direct source-backed profile definitions and bounded engineering guardrails.
+- [x] Document the source distinction: Quantum Materials Integrator and Molecular Engineer are repository-backed at audited commit `8563f87`, while the additional Lattice Engineering Agent is backed by the supplied knowledge-base PDF.
+- [x] Re-review and apply only additive metadata tables for planned external engineering work, reproducible simulation records, and machine-specific G-code review; create no tool execution or machine-control path.
+- [x] Expose an administrator-visible required-input checklist covering geometry/units, materials, loads/boundaries, solver/mesh/convergence, machine/firmware/tooling, slicer/post-processor, safety envelope, and dry-run evidence.
+- [x] Validate the resumed engineering controls before checkpointing, without generating technical outputs, running a physical tool, or representing any G-code as production-ready.
+- [x] Add explicit model name/version/revision fields to engineering simulation records, enforce them through the protected API and UI, and apply an additive migration.
+- [x] Add an explicit STL-generation external job type with verified source inputs, declared units, tool/version, immutable parameters, external receipt/log references, and no claim that the managed application generated the STL.
+- [x] Add an immutable general engineering-output review record for STL generation/inspection, mesh analysis, slicing, and post-processing with completed external receipt/log linkage, reviewer role/reference, disposition, caveats, and no automatic technical approval.
+- [x] Add protected route, administrator UI, and regression coverage for non-simulation engineering output review states before the broad engineering artifact-job contract is marked complete.
