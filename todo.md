@@ -22,6 +22,8 @@
 - [x] Inventory and compare the supplied N417 PDF plus related abstract and application-text DOCX files as confidential recovery evidence with unresolved company attribution.
 - [x] Establish a secure batch-intake manifest and decision register for the remaining Axi Sovereign recovery files.
 - [ ] Inventory and safely represent the gyroid STL, related G-code, and supporting simulation/test evidence without making unverified engineering claims.
+- [x] Audit the Lattice Engineering Agent Master Knowledge Base and recover only verified agent scope, references, and operating boundaries.
+- [x] Verify whether the newly supplied gyroid STL is an exact duplicate before creating or changing any engineering-asset record.
 - [x] Audit the supplied BoardRoom.tsx source and document the exclusion of unverified personas, credentials, compliance claims, and simulated votes.
 - [x] Implement a safe user-authored Boardroom proposal-record workflow derived from the recovered motion concept, with no simulated votes or authoritative decision outcomes.
 - [x] Passively inventory and classify the supplied mixed DOCX/PDF batch, separating direct Axi Sovereign recovery source from unresolved-origin and unrelated materials before integration.

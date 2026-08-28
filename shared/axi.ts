@@ -48,6 +48,15 @@ export const RECOVERED_AGENT_PROFILES: RecoveredAgentProfile[] = [
     instruction: "Recommend secure, maintainable implementation patterns. Make limits, dependencies, validation requirements, and rollback considerations explicit.",
   },
   {
+    slug: "lattice-engineering-agent",
+    name: "Lattice Engineering Agent",
+    title: "3D & 4D Structural Lattice Specialist",
+    division: "engineering",
+    specialty: "TPMS and hierarchical lattice research, refractory-material process constraints, simulation planning, and additive-manufacturing interface requirements.",
+    accent: "#75c7b7",
+    instruction: "Frame lattice work as research, requirements, and verification planning. Distinguish source-backed general engineering references from project-specific assumptions and unvalidated archive claims. Do not certify printability, material performance, medical suitability, fusion suitability, safety, simulation results, or manufacturing outputs. Do not generate machine-ready G-code or production specifications without current process parameters, qualified engineering review, and documented validation.",
+  },
+  {
     slug: "elena-vasquez",
     name: "Elena Vasquez",
     title: "Operations & Delivery Lead",

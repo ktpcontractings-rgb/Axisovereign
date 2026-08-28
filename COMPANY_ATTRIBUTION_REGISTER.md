@@ -51,6 +51,7 @@ The owner has clarified that **TDAI** (associated with `atdaiservice.com`) and *
 | `TSDRDSIGNED.pdf` | Unresolved origin | Preserve unchanged; no attribution, signature, or legal-effect conclusion. |
 | `axi1⁶6666666.docx` | Unresolved origin | Preserve as historical transcript evidence; do not attribute agent/project claims. |
 | `lattice_gyroid_2mm_1785903150830.stl` | Unresolved technical-asset origin | Archive-only geometry record; no ownership, performance, or fabrication claim. |
+| `Lattice_Engineering_Agent__Master_Knowledge_Base.pdf` | Unresolved technical-source origin | Recover a bounded agent profile and research taxonomy only; no company-ownership, implementation, validation, or performance conclusion. |
 | `ppa3doc.docx` | Unresolved origin | Preserve confidentially; no attribution or public technical claim. |
 | `seimensSPO.pdf` | Unresolved origin | Preserve confidentially; no attribution of organization, engagement, licensing, or commercial claim. |
 | `thumbnail_Screenshot_20260802_131056_Chrome.jpg` | Unresolved origin | Checksum-preserve only; no content-level inference without approved review. |
