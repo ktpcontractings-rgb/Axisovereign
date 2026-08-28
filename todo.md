@@ -1,7 +1,7 @@
 # Project TODO
 
 - [x] Use only the verified sanitized Axi-Sovereign recovery archive as the source baseline; do not import or deploy the raw public repository unchanged.
-- [x] Replace all project, interface, documentation, metadata, and deployment-facing references to Hive CC with Axi Sovereign, LLC.
+- [x] Replace all project, interface, documentation, metadata, and deployment-facing legacy temporary-brand references with Axi Sovereign, LLC.
 - [x] Inventory the sanitized archive and record recovered features, schema, migrations, and intentionally excluded historical data.
 - [x] Reconstruct the recovered React/Vite frontend and Express/TypeScript backend in the clean full-stack project.
 - [x] Recreate Boardroom Vault routes and preserved Axi Sovereign functionality with secure access controls.
@@ -31,7 +31,7 @@
 - [x] Record the confirmed TDAI-to-Axi Sovereign lineage for migrated core and legal-specialist profiles while keeping company records and unverified capabilities separate.
 - [x] Audit every recovery document, expand the company-attribution register to each recovered file, and re-run an attribution verification sweep.
 - [x] Audit the supplied AdminDashboard.tsx source and implement a secure administrator-only fresh-environment monitoring overview without mock data, revenue assumptions, or historical user activity.
-- [ ] Recover the verified 41-agent roster from source evidence and replace the temporary six-profile catalog without inventing missing identities or roles.
+- [ ] Recover the verified 42-profile roster from source evidence; maintain 20 active source-backed profiles and do not invent missing identities or roles.
 - [x] Identify reputable Monroe-area data-recovery professionals for possible retrieval of remaining Axi Sovereign files.
 - [x] Consolidate recovered Axi Sovereign evidence, record outstanding gaps, and preserve provenance while support and device-recovery options are pending.
 - [x] Inventory and compare the supplied patent and TSDRD documents, preserving provenance and separating internal evidence from public claims.
@@ -39,30 +39,47 @@
 - [x] Register the expanded historical screenshot archive without re-rendering it and preserve its file-level provenance.
 - [ ] Obtain a user-provided transcription or separately authorized review before extracting Boardroom interface, roster, or session metadata from screenshot content.
 - [x] Inventory the multi-agent orchestration filing receipt and `ppa3doc.docx`, preserving filing metadata as internal evidence without making legal-status conclusions.
-- [ ] Audit the supplied Sovereign Boardroom Vault GitHub repository as a read-only recovery source and inventory its agent, route, schema, engineering, and deployment artifacts.
+- [x] Audit the supplied Sovereign Boardroom Vault GitHub repository as a read-only recovery source and inventory its agent, route, schema, engineering, and deployment artifacts.
 - [x] Compare repository artifacts with the clean Axi Sovereign rebuild and integrate only verified secure additions without executing or deploying the raw repository unchanged.
 - [x] Recover 19 complete repository-backed profiles plus the supplied Lattice Engineering profile with source metadata, operational boundaries, and transparent routing suggestions.
-- [ ] Recover direct source definitions for the remaining 21 profiles in the owner-described 41-profile environment; do not activate incomplete referral-only names.
+- [ ] Recover direct source definitions for the remaining 22 profiles in the owner-described 42-profile environment; do not activate incomplete referral-only names.
 - [ ] Remove or explicitly archive every remaining mock, sample, fictional, simulated-business, simulated-agent-work, synthetic approval, and unsupported metric path from the deployable Axi Sovereign application.
 - [ ] Formalize an evidence-backed IP, Dynamic Root, trust, and corporate-record model that distinguishes supplied originals, owner attestations, qualified-review status, and public-release approval.
 - [ ] Permit physics simulation only through reproducible simulation records that preserve solver, model version, geometry/material inputs, boundary conditions, mesh/convergence data, outputs, uncertainty, and validation status—and never confuse simulation with physical testing.
 - [ ] Implement a real engineering artifact-job contract for STL generation/inspection, physics solvers, slicers/post-processors, and machine-specific G-code with tool version, parameters, logs, checksums, and review status.
 - [ ] Block G-code from production-ready status until a real machine profile, firmware, material, slicer/post-processor, safety envelope, dry-run evidence, and qualified approval are attached.
 - [ ] Keep databases, object storage, job records, agent configuration, audit logs, and tool adapters portable for migration to owner-controlled sovereign servers and routers.
-- [ ] Reframe engineering delivery around Axi Sovereign-controlled IP license packages rather than Axi Sovereign-operated manufacturing or prototype production.
-- [ ] Implement versioned license-package records linking approved files, specifications, permitted-use scope, recipient, agreement status, checksums, delivery receipts, expiration, revocation, and supersession.
-- [ ] Implement licensee-returned simulation, prototype, physical-test, qualification, and regulatory evidence with explicit third-party attribution to the exact licensed package version.
-- [ ] Prevent the application from claiming Axi Sovereign manufactured, tested, certified, or qualified a licensed design unless separate direct evidence is attached and approved for that statement.
-- [ ] Implement independent prototype package records linking the exact approved design/specification hashes to a named third-party fabricator and limited proof-of-concept purpose.
-- [ ] Record fabricator-returned machine, material, slicer/post-processor, build, deviation, photograph, inspection, and physical-test evidence with explicit third-party attribution.
-- [ ] Prevent an independently printed prototype from being represented as scale manufacturing, certified performance, validated patent claims, or production readiness without separate evidence and review.
-- [ ] Complete a wide, cited research pass covering real CAD/physics/slicing workflows, independent prototype evidence, technical-file licensing, cryptographic provenance, cybersecurity, and sovereign infrastructure portability.
+- [x] Reframe engineering delivery around Axi Sovereign-controlled IP license packages rather than Axi Sovereign-operated manufacturing or prototype production.
+- [x] Implement versioned license-package records linking approved files, specifications, permitted-use scope, recipient, agreement status, checksums, delivery receipts, expiration, revocation, and supersession.
+- [x] Implement licensee-returned simulation, prototype, physical-test, qualification, and regulatory evidence with explicit third-party attribution to the exact licensed package version.
+- [x] Prevent the application from claiming Axi Sovereign manufactured, tested, certified, or qualified a licensed design unless separate direct evidence is attached and approved for that statement.
+- [x] Implement independent prototype package records linking the exact approved design/specification hashes to a named third-party fabricator and limited proof-of-concept purpose.
+- [x] Record fabricator-returned machine, material, slicer/post-processor, build, deviation, photograph, inspection, and physical-test evidence with explicit third-party attribution.
+- [x] Prevent an independently printed prototype from being represented as scale manufacturing, certified performance, validated patent claims, or production readiness without separate evidence and review.
+- [x] Complete a wide, cited research pass covering real CAD/physics/slicing workflows, independent prototype evidence, technical-file licensing, cryptographic provenance, cybersecurity, and sovereign infrastructure portability.
 - [x] Register the sensitive screenshot batch with strict no-viewing, no-publication, no-secret-reuse, and personal-data exclusion controls.
 - [x] Record only non-sensitive Dynamic Root source-location leads from user-supplied visual previews; do not treat screenshots as reproducible implementation or validation evidence.
-- [ ] Maintain a credential-rotation and access-review checklist for any credentials exposed in historical screenshots without storing or reusing their values.
-- [ ] Record the owner attestation that the Dynamic Root has been validated while keeping validation method, results, and reproducibility claims pending direct supporting evidence.
-- [ ] Define the evidence-linking structure for future Dynamic Root source, validation, simulation, physical-test, and qualified-review artifacts without disclosing the Root itself.
-- [ ] Consolidate the owner-supplied filing references as already-submitted application evidence without altering filings or making status, scope, or enforceability conclusions.
-- [ ] Create confidential counsel-review materials for a filing-and-evidence portfolio plus a non-binding technical licensing term-sheet framework.
+- [x] Maintain a credential-rotation and access-review checklist for any credentials exposed in historical screenshots without storing or reusing their values.
+- [x] Record the owner attestation that the Dynamic Root has been validated while keeping validation method, results, and reproducibility claims pending direct supporting evidence.
+- [x] Define the evidence-linking structure for future Dynamic Root source, validation, simulation, physical-test, and qualified-review artifacts without disclosing the Root itself.
+- [x] Consolidate the owner-supplied filing references as already-submitted application evidence without altering filings or making status, scope, or enforceability conclusions.
+- [x] Create confidential counsel-review materials for a filing-and-evidence portfolio plus a non-binding technical licensing term-sheet framework.
 - [x] Record the owner-attested 42-profile historical environment, including at least 10 TDAI-origin legal-information profiles, without inferring licensure, legal authority, or professional credentials.
 - [x] Apply explicit non-attorney, non-legal-advice, and human/counsel review gates to all recovered legal-domain profiles and future legal-agent configuration.
+- [x] Move inactive historical schema modules for invited-user passwords, invoices, external API keys, delivery portals, simulated engineering records, and agent-performance metrics out of the deployable application or into a non-deployable archive boundary.
+- [x] Add regression coverage proving unsupported historical modules are not routed, seeded, surfaced, or claimed as live behavior in the Axi Sovereign product UI or API.
+- [x] Audit all non-routed client/server template and demo source, including `ComponentShowcase.tsx`, and remove or isolate residual sample/mock language from the deployable project.
+- [x] Extend source-boundary regression coverage to the complete deployable client/server source tree, not only active routes.
+- [ ] Expand whole-source regression coverage to simulated, synthetic, placeholder, unsupported metric, engineering-result, and delivery-feature artifacts; retain only explicit boundary language where needed.
+- [ ] Record the exact removal or non-deployable archive status of residual recovery/template modules so the whole-project cleanup claim is fully auditable.
+- [x] Create an immutable package-manifest hash derived from approved artifact hashes and controlled package metadata before recording delivery, prototype handoff, or returned evidence.
+- [x] Store frozen approved artifact identifiers and hashes on each prototype engagement and third-party evidence receipt.
+- [x] Prevent changes to prototype-approved artifact manifests after a delivery or prototype handoff without a new superseding package version.
+- [x] Implement administrator-only, metadata-only external tool provenance receipts for artifact, CAD, mesh, simulation, slicing, machine-review, and physical-test work without executing tools in the managed deployment.
+- [x] Require checksum-linked verified Vault sources, immutable input/parameter manifests, external executor/tool/version/log references, and explicit simulation-versus-physical-test classification on every recorded provenance receipt.
+- [x] Prevent provenance receipt records from being presented as generated CAD, simulation results, machine-ready G-code, physical validation, certification, or performance evidence unless independently supplied, verified, and separately reviewed.
+- [x] Write a future owner-controlled infrastructure migration runbook for database, object storage, identity, secrets, reverse proxy/DNS, audit verification, retention, backups, and cutover rollback without claiming the target infrastructure exists today.
+- [x] Remove tracked secret-bearing metadata and ensure managed runtime configuration is referenced without retaining credentials, connection strings, or access tokens in the project source tree.
+- [x] Remove remaining legacy project/template references while retaining the clean Axi Sovereign, LLC identity across deployable configuration and interface metadata.
+- [x] Re-run a repository-wide legacy-name sweep after metadata/template cleanup, correct any remaining deployable or documentation references, and record the clean result.
+- [x] Run the full type, test, and production-build suite after identity/metadata cleanup, then checkpoint the verified Axi Sovereign recovery state.

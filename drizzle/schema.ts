@@ -1,7 +1,6 @@
 import {
   bigint,
   boolean,
-  decimal,
   int,
   json,
   mysqlEnum,
@@ -11,6 +10,7 @@ import {
   varchar,
 } from "drizzle-orm/mysql-core";
 
+/** Active clean-environment identity records. */
 export const users = mysqlTable("users", {
   id: int("id").autoincrement().primaryKey(),
   openId: varchar("openId", { length: 64 }).notNull().unique(),
@@ -23,6 +23,7 @@ export const users = mysqlTable("users", {
   lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
 });
 
+/** Source-backed profiles only; system prompts never leave protected server procedures. */
 export const agents = mysqlTable("agents", {
   id: int("id").autoincrement().primaryKey(),
   slug: varchar("slug", { length: 64 }).notNull().unique(),
@@ -69,6 +70,7 @@ export const boardroomProposals = mysqlTable("boardroom_proposals", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
+/** Fresh, access-controlled file metadata. Object bytes live in managed object storage. */
 export const vaultDocuments = mysqlTable("vault_documents", {
   id: int("id").autoincrement().primaryKey(),
   fileName: varchar("fileName", { length: 512 }).notNull(),
@@ -120,208 +122,7 @@ export const truthLedgerEntries = mysqlTable("truth_ledger_entries", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
-// Recreated compatibility surface from the verified sanitized source archive.
-// These tables are intentionally empty and are not seeded with prior users,
-// credentials, records, or uploads.
-export const truthTaxLedger = mysqlTable("truth_tax_ledger", {
-  id: int("id").autoincrement().primaryKey(),
-  eventType: mysqlEnum("eventType", ["vecp_savings", "vault_fee", "bridge_license", "design_license", "superbond_unit", "decryption_key", "custom"]).notNull(),
-  description: text("description").notNull(),
-  grossAmount: decimal("grossAmount", { precision: 12, scale: 2 }).notNull(),
-  royaltyRate: decimal("royaltyRate", { precision: 5, scale: 4 }),
-  royaltyAmount: decimal("royaltyAmount", { precision: 12, scale: 2 }).notNull(),
-  relatedDocumentId: int("relatedDocumentId"),
-  validatedByAgentId: int("validatedByAgentId"),
-  sha256Proof: varchar("sha256Proof", { length: 64 }).notNull(),
-  metadata: json("metadata"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-});
-
-export const forensicLog = mysqlTable("forensic_log", {
-  id: int("id").autoincrement().primaryKey(),
-  action: varchar("action", { length: 128 }).notNull(),
-  entityType: varchar("entityType", { length: 64 }).notNull(),
-  entityId: int("entityId"),
-  sha256Hash: varchar("sha256Hash", { length: 64 }).notNull(),
-  previousHash: varchar("previousHash", { length: 64 }),
-  performedBy: int("performedBy"),
-  agentId: int("agentId"),
-  details: json("details"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-});
-
-export const invitedUsers = mysqlTable("invited_users", {
-  id: int("id").autoincrement().primaryKey(),
-  email: varchar("email", { length: 320 }).notNull().unique(),
-  passwordHash: varchar("passwordHash", { length: 256 }).notNull(),
-  displayName: varchar("displayName", { length: 128 }),
-  role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(),
-  isActive: boolean("isActive").default(true).notNull(),
-  mustChangePassword: boolean("mustChangePassword").default(true).notNull(),
-  invitedBy: varchar("invitedBy", { length: 128 }),
-  lastLoginAt: timestamp("lastLoginAt"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
-
-export const contactRequests = mysqlTable("contact_requests", {
-  id: int("id").autoincrement().primaryKey(),
-  name: varchar("name", { length: 256 }).notNull(),
-  email: varchar("email", { length: 320 }).notNull(),
-  organization: varchar("organization", { length: 256 }),
-  title: varchar("title", { length: 256 }),
-  requestType: mysqlEnum("requestType", ["demo", "nda", "partnership", "sbir", "general"]).default("general").notNull(),
-  message: text("message"),
-  domain: varchar("domain", { length: 128 }),
-  isFederal: boolean("isFederal").default(false).notNull(),
-  status: mysqlEnum("status", ["new", "reviewed", "contacted", "archived"]).default("new").notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
-
-export const invoices = mysqlTable("invoices", {
-  id: int("id").autoincrement().primaryKey(),
-  invoiceNumber: varchar("invoiceNumber", { length: 32 }).notNull().unique(),
-  clientName: varchar("clientName", { length: 256 }).notNull(),
-  clientOrg: varchar("clientOrg", { length: 256 }),
-  clientEmail: varchar("clientEmail", { length: 320 }),
-  serviceType: mysqlEnum("serviceType", ["forensic_monitoring", "lattice_analysis", "vibration_audit", "vault_access", "consulting", "custom"]).notNull(),
-  description: text("description").notNull(),
-  lineItems: json("lineItems").notNull(),
-  subtotal: decimal("subtotal", { precision: 12, scale: 2 }).notNull(),
-  taxRate: decimal("taxRate", { precision: 5, scale: 4 }).default("0").notNull(),
-  taxAmount: decimal("taxAmount", { precision: 12, scale: 2 }).default("0").notNull(),
-  total: decimal("total", { precision: 12, scale: 2 }).notNull(),
-  status: mysqlEnum("invoiceStatus", ["draft", "sent", "paid", "void"]).default("draft").notNull(),
-  notes: text("notes"),
-  generatedByAgentId: int("generatedByAgentId"),
-  sha256Proof: varchar("sha256Proof", { length: 64 }).notNull(),
-  createdBy: int("createdBy"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
-
-export const externalApiKeys = mysqlTable("external_api_keys", {
-  id: int("id").autoincrement().primaryKey(),
-  keyHash: varchar("keyHash", { length: 64 }).notNull().unique(),
-  keyPrefix: varchar("keyPrefix", { length: 12 }).notNull(),
-  label: varchar("label", { length: 128 }).notNull(),
-  displayName: varchar("displayName", { length: 128 }).notNull(),
-  permissions: json("permissions"),
-  rateLimit: int("rateLimit").default(30).notNull(),
-  totalRequests: bigint("totalRequests", { mode: "number" }).default(0).notNull(),
-  lastUsedAt: timestamp("lastUsedAt"),
-  isActive: boolean("isActive").default(true).notNull(),
-  createdBy: int("createdBy").notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
-
-export const externalApiAuditLog = mysqlTable("external_api_audit_log", {
-  id: int("id").autoincrement().primaryKey(),
-  apiKeyId: int("apiKeyId").notNull(),
-  action: mysqlEnum("action", ["send_message", "read_messages", "stream_response", "list_agents"]).notNull(),
-  sessionId: int("sessionId"),
-  requestBody: json("requestBody"),
-  responseStatus: int("responseStatus").notNull(),
-  ipAddress: varchar("ipAddress", { length: 64 }),
-  userAgent: varchar("userAgent", { length: 512 }),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-});
-
-export const userFiles = mysqlTable("user_files", {
-  id: int("id").autoincrement().primaryKey(),
-  userId: int("userId").notNull(),
-  fileName: varchar("fileName", { length: 512 }).notNull(),
-  fileType: varchar("fileType", { length: 64 }).notNull(),
-  fileSizeBytes: bigint("fileSizeBytes", { mode: "number" }).notNull(),
-  sha256Hash: varchar("sha256Hash", { length: 64 }).notNull(),
-  storageUrl: text("storageUrl").notNull(),
-  storageKey: text("storageKey").notNull(),
-  description: text("description"),
-  tags: json("tags"),
-  isPublic: boolean("isPublic").default(false).notNull(),
-  downloadCount: int("downloadCount").default(0).notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
-
-export const agentDocuments = mysqlTable("agent_documents", {
-  id: int("id").autoincrement().primaryKey(),
-  userId: int("userId").notNull(),
-  agentId: int("agentId").notNull(),
-  documentTitle: varchar("documentTitle", { length: 512 }).notNull(),
-  documentType: mysqlEnum("documentType", ["report", "analysis", "invoice", "contract", "whitepaper", "proposal", "audit", "certification", "custom"]).notNull(),
-  content: text("content").notNull(),
-  contentFormat: mysqlEnum("contentFormat", ["markdown", "html", "plain", "json"]).default("markdown").notNull(),
-  storageUrl: text("storageUrl"),
-  storageKey: text("storageKey"),
-  sha256Hash: varchar("sha256Hash", { length: 64 }).notNull(),
-  metadata: json("metadata"),
-  status: mysqlEnum("docStatus", ["draft", "final", "archived"]).default("draft").notNull(),
-  downloadCount: int("downloadCount").default(0).notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
-
-export const documentTemplates = mysqlTable("document_templates", {
-  id: int("id").autoincrement().primaryKey(),
-  agentId: int("agentId").notNull(),
-  templateName: varchar("templateName", { length: 256 }).notNull(),
-  templateType: varchar("templateType", { length: 128 }).notNull(),
-  templateContent: text("templateContent").notNull(),
-  description: text("description"),
-  placeholders: json("placeholders"),
-  isActive: boolean("isActive").default(true).notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
-
-export const sessionContext = mysqlTable("session_context", {
-  id: int("id").autoincrement().primaryKey(),
-  sessionId: int("sessionId").notNull(),
-  userId: int("userId").notNull(),
-  topic: varchar("topic", { length: 512 }).notNull(),
-  context: text("context").notNull(),
-  agentIds: json("agentIds"),
-  lastMessageId: int("lastMessageId"),
-  messageCount: int("messageCount").default(0).notNull(),
-  metadata: json("metadata"),
-  isActive: boolean("isActive").default(true).notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
-
-export const fileDeliveries = mysqlTable("file_deliveries", {
-  id: int("id").autoincrement().primaryKey(),
-  userId: int("userId").notNull(),
-  fileName: varchar("fileName", { length: 512 }).notNull(),
-  fileType: varchar("fileType", { length: 64 }).notNull(),
-  sha256Hash: varchar("sha256Hash", { length: 64 }).notNull(),
-  deliveryToken: varchar("deliveryToken", { length: 256 }).notNull().unique(),
-  recipientName: varchar("recipientName", { length: 256 }),
-  recipientEmail: varchar("recipientEmail", { length: 320 }),
-  primaryAgent: varchar("primaryAgent", { length: 128 }),
-  secondaryAgent: varchar("secondaryAgent", { length: 128 }),
-  portalUrl: text("portalUrl"),
-  qrCodeUrl: text("qrCodeUrl"),
-  metadata: json("metadata"),
-  isActive: boolean("isActive").default(true).notNull(),
-  expiresAt: timestamp("expiresAt"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
-
-export const deliveryEvents = mysqlTable("delivery_events", {
-  id: int("id").autoincrement().primaryKey(),
-  deliveryId: int("deliveryId").notNull(),
-  eventType: mysqlEnum("eventType", ["file_accessed", "hash_verified", "portal_opened", "chat_initiated", "agent_joined", "question_asked", "file_downloaded", "delivery_completed"]).notNull(),
-  recipientIp: varchar("recipientIp", { length: 45 }),
-  recipientUserAgent: text("recipientUserAgent"),
-  details: json("details"),
-  timestamp: timestamp("timestamp").defaultNow().notNull(),
-});
-
+/** Draft technical packages; statuses do not themselves release artifacts or execute agreements. */
 export const licensePackages = mysqlTable("license_packages", {
   id: int("id").autoincrement().primaryKey(),
   packageNumber: varchar("packageNumber", { length: 48 }).notNull().unique(),
@@ -336,6 +137,11 @@ export const licensePackages = mysqlTable("license_packages", {
   agreementStatus: mysqlEnum("agreementStatus", ["unreviewed", "counsel_reviewed", "executed"]).default("unreviewed").notNull(),
   status: mysqlEnum("licensePackageStatus", ["draft", "approved", "issued", "suspended", "revoked", "superseded"]).default("draft").notNull(),
   packageHash: varchar("packageHash", { length: 64 }).notNull(),
+  manifestStatus: mysqlEnum("packageManifestStatus", ["open", "frozen"]).default("open").notNull(),
+  manifestHash: varchar("manifestHash", { length: 64 }),
+  manifestSnapshot: json("manifestSnapshot"),
+  manifestFrozenBy: int("manifestFrozenBy"),
+  manifestFrozenAt: timestamp("manifestFrozenAt"),
   supersedesPackageId: int("supersedesPackageId"),
   preparedBy: int("preparedBy").notNull(),
   approvedBy: int("approvedBy"),
@@ -345,6 +151,7 @@ export const licensePackages = mysqlTable("license_packages", {
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 
+/** Exact hash-linked Vault references; G-code approval requires a separate machine-specific record. */
 export const licensePackageArtifacts = mysqlTable("license_package_artifacts", {
   id: int("id").autoincrement().primaryKey(),
   packageId: int("packageId").notNull(),
@@ -359,9 +166,35 @@ export const licensePackageArtifacts = mysqlTable("license_package_artifacts", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
+/** Human-recorded transfer metadata only; no file portal, entitlement, or acceptance is created by this record. */
+export const licensePackageDeliveries = mysqlTable("license_package_deliveries", {
+  id: int("id").autoincrement().primaryKey(),
+  licensePackageId: int("licensePackageId").notNull(),
+  licensedPackageNumber: varchar("licensedPackageNumber", { length: 48 }).notNull(),
+  licensedPackageVersion: varchar("licensedPackageVersion", { length: 32 }).notNull(),
+  licensedPackageHash: varchar("licensedPackageHash", { length: 64 }).notNull(),
+  packageManifestHash: varchar("packageManifestHash", { length: 64 }).notNull(),
+  recipientName: varchar("recipientName", { length: 256 }).notNull(),
+  recipientOrganization: varchar("recipientOrganization", { length: 256 }).notNull(),
+  recipientEmail: varchar("recipientEmail", { length: 320 }),
+  deliveryMethod: mysqlEnum("licenseDeliveryMethod", ["external_secure_transfer", "encrypted_storage_link", "physical_media", "other"]).notNull(),
+  receiptReference: varchar("receiptReference", { length: 256 }).notNull(),
+  deliveryNote: text("deliveryNote").notNull(),
+  status: mysqlEnum("licenseDeliveryStatus", ["recorded", "receipt_confirmed", "cancelled"]).default("recorded").notNull(),
+  recordedBy: int("recordedBy").notNull(),
+  deliveredAt: timestamp("deliveredAt").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+/** Third-party, non-production proof-of-concept engagements only. */
 export const prototypeEngagements = mysqlTable("prototype_engagements", {
   id: int("id").autoincrement().primaryKey(),
   licensePackageId: int("licensePackageId").notNull(),
+  licensedPackageNumber: varchar("licensedPackageNumber", { length: 48 }).notNull(),
+  licensedPackageVersion: varchar("licensedPackageVersion", { length: 32 }).notNull(),
+  licensedPackageHash: varchar("licensedPackageHash", { length: 64 }).notNull(),
+  packageManifestHash: varchar("packageManifestHash", { length: 64 }).notNull(),
+  approvedArtifactManifest: json("approvedArtifactManifest").notNull(),
   fabricatorOrganization: varchar("fabricatorOrganization", { length: 256 }).notNull(),
   fabricatorContact: varchar("fabricatorContact", { length: 256 }),
   fabricatorEmail: varchar("fabricatorEmail", { length: 320 }),
@@ -375,9 +208,15 @@ export const prototypeEngagements = mysqlTable("prototype_engagements", {
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 
+/** Third-party submitted material; receipt does not establish validation or certification. */
 export const prototypeEvidence = mysqlTable("prototype_evidence", {
   id: int("id").autoincrement().primaryKey(),
   prototypeEngagementId: int("prototypeEngagementId").notNull(),
+  licensedPackageNumber: varchar("licensedPackageNumber", { length: 48 }).notNull(),
+  licensedPackageVersion: varchar("licensedPackageVersion", { length: 32 }).notNull(),
+  licensedPackageHash: varchar("licensedPackageHash", { length: 64 }).notNull(),
+  packageManifestHash: varchar("packageManifestHash", { length: 64 }).notNull(),
+  approvedArtifactManifest: json("approvedArtifactManifest").notNull(),
   vaultDocumentId: int("vaultDocumentId"),
   evidenceType: mysqlEnum("prototypeEvidenceType", ["machine_profile", "material_profile", "slicer_profile", "gcode", "build_report", "deviation_report", "photograph", "inspection", "physical_test", "simulation", "qualification", "regulatory", "other"]).notNull(),
   originatorOrganization: varchar("originatorOrganization", { length: 256 }).notNull(),
@@ -391,143 +230,29 @@ export const prototypeEvidence = mysqlTable("prototype_evidence", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
-export const agentSelectionPreferences = mysqlTable("agent_selection_preferences", {
+/** External or local work receipt only. The managed application does not execute these tools or validate their outputs. */
+export const externalToolReceipts = mysqlTable("external_tool_receipts", {
   id: int("id").autoincrement().primaryKey(),
-  userId: varchar("userId", { length: 255 }).notNull(),
-  sessionId: varchar("sessionId", { length: 255 }).notNull(),
-  selectedAgents: json("selectedAgents").notNull(),
-  selectionMode: mysqlEnum("selectionMode", ["all", "specific", "single"]).default("all").notNull(),
+  receiptType: mysqlEnum("externalToolReceiptType", ["artifact_review", "cad", "mesh", "simulation", "slicing", "machine_review", "physical_test"]).notNull(),
+  resultClassification: mysqlEnum("externalToolResultClassification", ["not_applicable", "simulation", "physical_test", "machine_review"]).notNull(),
+  sourceVaultDocumentId: int("sourceVaultDocumentId").notNull(),
+  sourceSha256Hash: varchar("sourceSha256Hash", { length: 64 }).notNull(),
+  resultVaultDocumentId: int("resultVaultDocumentId"),
+  resultSha256Hash: varchar("resultSha256Hash", { length: 64 }),
+  inputManifest: json("inputManifest").notNull(),
+  parameterManifest: json("parameterManifest").notNull(),
+  toolName: varchar("toolName", { length: 256 }).notNull(),
+  toolVendor: varchar("toolVendor", { length: 256 }).notNull(),
+  toolVersion: varchar("toolVersion", { length: 128 }).notNull(),
+  executionEnvironment: varchar("executionEnvironment", { length: 256 }).notNull(),
+  executorOrganization: varchar("executorOrganization", { length: 256 }).notNull(),
+  executorReference: varchar("executorReference", { length: 256 }).notNull(),
+  logReference: varchar("logReference", { length: 512 }).notNull(),
+  receiptHash: varchar("receiptHash", { length: 64 }).notNull(),
+  status: mysqlEnum("externalToolReceiptStatus", ["declared", "submitted", "completed", "failed", "cancelled"]).default("declared").notNull(),
+  recordedBy: int("recordedBy").notNull(),
+  completedAt: timestamp("completedAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").onUpdateNow().notNull(),
-});
-
-export const incompleteMessages = mysqlTable("incomplete_messages", {
-  id: int("id").autoincrement().primaryKey(),
-  userId: varchar("userId", { length: 255 }).notNull(),
-  sessionId: varchar("sessionId", { length: 255 }).notNull(),
-  agentSlug: varchar("agentSlug", { length: 255 }).notNull(),
-  partialMessage: text("partialMessage").notNull(),
-  fullPrompt: text("fullPrompt"),
-  status: mysqlEnum("status", ["in_progress", "interrupted", "recovered", "abandoned"]).default("interrupted").notNull(),
-  attemptCount: int("attemptCount").default(0).notNull(),
-  lastAttemptAt: timestamp("lastAttemptAt"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").onUpdateNow().notNull(),
-});
-
-export const quantumSimulations = mysqlTable("quantum_simulations", {
-  id: int("id").autoincrement().primaryKey(),
-  agentId: int("agentId").notNull(),
-  taskId: int("taskId"),
-  simulationType: mysqlEnum("simulationType", ["dft_calculation", "quantum_tunneling", "entanglement_analysis", "defect_evolution", "phase_transition", "self_healing_optimization"]).notNull(),
-  materialComposition: text("materialComposition").notNull(),
-  operandoConditions: text("operandoConditions").notNull(),
-  quantumAlgorithm: varchar("quantumAlgorithm", { length: 128 }).notNull(),
-  classicalBenchmark: decimal("classicalBenchmark", { precision: 10, scale: 6 }),
-  quantumResult: decimal("quantumResult", { precision: 10, scale: 6 }).notNull(),
-  errorMargin: decimal("errorMargin", { precision: 10, scale: 6 }),
-  convergenceCriteria: text("convergenceCriteria"),
-  simulationOutput: text("simulationOutput"),
-  verificationStatus: mysqlEnum("verificationStatus", ["pending", "verified", "failed", "inconclusive"]).default("pending").notNull(),
-  archimedesHash: varchar("archimedesHash", { length: 64 }),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").onUpdateNow().notNull(),
-});
-
-export const algorithmVerifications = mysqlTable("algorithm_verifications", {
-  id: int("id").autoincrement().primaryKey(),
-  quantumSimulationId: int("quantumSimulationId").notNull(),
-  verifiedBy: int("verifiedBy"),
-  quantumAlgorithm: varchar("quantumAlgorithm", { length: 128 }).notNull(),
-  classicalDFTResult: decimal("classicalDFTResult", { precision: 10, scale: 6 }).notNull(),
-  quantumResult: decimal("quantumResult", { precision: 10, scale: 6 }).notNull(),
-  accuracyImprovement: decimal("accuracyImprovement", { precision: 10, scale: 2 }),
-  computationalSpeedup: decimal("computationalSpeedup", { precision: 10, scale: 2 }),
-  errorBars: text("errorBars"),
-  convergenceMetrics: text("convergenceMetrics"),
-  benchmarkNotes: text("benchmarkNotes"),
-  verificationStatus: mysqlEnum("verificationStatus", ["pending", "approved", "rejected", "needs_revision"]).default("pending").notNull(),
-  cryptographicHash: varchar("cryptographicHash", { length: 64 }).notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").onUpdateNow().notNull(),
-});
-
-export const agentTaskAssignments = mysqlTable("agent_task_assignments", {
-  id: int("id").autoincrement().primaryKey(),
-  assignedBy: int("assignedBy").notNull(),
-  assignedTo: int("assignedTo").notNull(),
-  taskTitle: varchar("taskTitle", { length: 256 }).notNull(),
-  taskDescription: text("taskDescription").notNull(),
-  taskType: mysqlEnum("taskType", ["predictive_failure_analysis", "adaptive_material_design", "self_healing_optimization", "operando_diagnostics", "quantum_simulation", "research_deliverable"]).notNull(),
-  priority: mysqlEnum("priority", ["low", "medium", "high", "critical"]).default("medium").notNull(),
-  status: mysqlEnum("status", ["assigned", "in_progress", "submitted", "verified", "completed", "rejected"]).default("assigned").notNull(),
-  dueDate: timestamp("dueDate").notNull(),
-  expectedDeliverables: text("expectedDeliverables"),
-  submittedDeliverables: text("submittedDeliverables"),
-  verificationNotes: text("verificationNotes"),
-  verifiedBy: int("verifiedBy"),
-  completionPercentage: int("completionPercentage").default(0).notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").onUpdateNow().notNull(),
-});
-
-export const taskProgressUpdates = mysqlTable("task_progress_updates", {
-  id: int("id").autoincrement().primaryKey(),
-  taskAssignmentId: int("taskAssignmentId").notNull(),
-  agentId: int("agentId").notNull(),
-  progressPercentage: int("progressPercentage").notNull(),
-  statusMessage: text("statusMessage").notNull(),
-  blockers: text("blockers"),
-  nextMilestone: varchar("nextMilestone", { length: 256 }),
-  estimatedCompletionDate: timestamp("estimatedCompletionDate"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-});
-
-export const agentPerformanceMetrics = mysqlTable("agent_performance_metrics", {
-  id: int("id").autoincrement().primaryKey(),
-  agentId: int("agentId").notNull(),
-  totalTasksAssigned: int("totalTasksAssigned").default(0).notNull(),
-  totalTasksCompleted: int("totalTasksCompleted").default(0).notNull(),
-  totalTasksFailed: int("totalTasksFailed").default(0).notNull(),
-  successRate: decimal("successRate", { precision: 5, scale: 2 }).default("0").notNull(),
-  averageProcessingTime: decimal("averageProcessingTime", { precision: 10, scale: 2 }),
-  averageAccuracy: decimal("averageAccuracy", { precision: 5, scale: 2 }),
-  totalVerificationsApproved: int("totalVerificationsApproved").default(0).notNull(),
-  totalVerificationsRejected: int("totalVerificationsRejected").default(0).notNull(),
-  verificationApprovalRate: decimal("verificationApprovalRate", { precision: 5, scale: 2 }).default("0").notNull(),
-  averageQualityScore: decimal("averageQualityScore", { precision: 5, scale: 2 }),
-  specialtyFocus: varchar("specialtyFocus", { length: 256 }),
-  lastActiveAt: timestamp("lastActiveAt"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").onUpdateNow().notNull(),
-});
-
-export const agentPerformanceTrends = mysqlTable("agent_performance_trends", {
-  id: int("id").autoincrement().primaryKey(),
-  agentId: int("agentId").notNull(),
-  date: timestamp("date").notNull(),
-  tasksCompletedToday: int("tasksCompletedToday").default(0).notNull(),
-  tasksFailedToday: int("tasksFailedToday").default(0).notNull(),
-  averageAccuracyToday: decimal("averageAccuracyToday", { precision: 5, scale: 2 }),
-  averageProcessingTimeToday: decimal("averageProcessingTimeToday", { precision: 10, scale: 2 }),
-  verificationApprovalsToday: int("verificationApprovalsToday").default(0).notNull(),
-  verificationRejectionsToday: int("verificationRejectionsToday").default(0).notNull(),
-  qualityScoreToday: decimal("qualityScoreToday", { precision: 5, scale: 2 }),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-});
-
-export const agentCollaborationMetrics = mysqlTable("agent_collaboration_metrics", {
-  id: int("id").autoincrement().primaryKey(),
-  agentId1: int("agentId1").notNull(),
-  agentId2: int("agentId2").notNull(),
-  collaborationCount: int("collaborationCount").default(0).notNull(),
-  successfulCollaborations: int("successfulCollaborations").default(0).notNull(),
-  failedCollaborations: int("failedCollaborations").default(0).notNull(),
-  collaborationSuccessRate: decimal("collaborationSuccessRate", { precision: 5, scale: 2 }).default("0").notNull(),
-  averageJointQualityScore: decimal("averageJointQualityScore", { precision: 5, scale: 2 }),
-  lastCollaboratedAt: timestamp("lastCollaboratedAt"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").onUpdateNow().notNull(),
 });
 
 export type User = typeof users.$inferSelect;

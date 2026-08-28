@@ -22,18 +22,18 @@ describe("Axi Sovereign recovery routes", () => {
   it("rejects anonymous access to recovered Boardroom, Vault, and Ledger procedures", async () => {
     const caller = appRouter.createCaller(anonymousContext());
     await expect(caller.boardroom.getOrCreateSession()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
-    await expect(caller.vault.list()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
-    await expect(caller.ledger.list()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    await expect(caller.vault.list()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(caller.ledger.list()).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 
-  it("recreates every recovered table family alongside the clean recovery records", () => {
+  it("keeps only active, evidence-governed records in the deployable schema", () => {
     const requiredTables = [
-      "agents", "boardroomSessions", "boardroomMessages", "vaultDocuments", "truthTaxLedger", "forensicLog", "meetingTranscripts",
-      "invitedUsers", "contactRequests", "invoices", "externalApiKeys", "externalApiAuditLog", "userFiles", "agentDocuments",
-      "documentTemplates", "sessionContext", "fileDeliveries", "deliveryEvents", "agentSelectionPreferences", "incompleteMessages",
-      "quantumSimulations", "algorithmVerifications", "agentTaskAssignments", "taskProgressUpdates", "agentPerformanceMetrics",
-      "agentPerformanceTrends", "agentCollaborationMetrics", "forensicEvents", "truthLedgerEntries",
+      "users", "agents", "boardroomSessions", "boardroomMessages", "boardroomProposals", "vaultDocuments", "meetingTranscripts",
+      "forensicEvents", "truthLedgerEntries", "licensePackages", "licensePackageArtifacts", "prototypeEngagements", "prototypeEvidence",
     ];
     for (const tableName of requiredTables) expect(schema).toHaveProperty(tableName);
+    for (const retiredTableName of ["truthTaxLedger", "forensicLog", "invitedUsers", "invoices", "externalApiKeys", "fileDeliveries", "quantumSimulations", "agentTaskAssignments", "agentPerformanceMetrics"]) {
+      expect(schema).not.toHaveProperty(retiredTableName);
+    }
   });
 });

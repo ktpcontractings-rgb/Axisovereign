@@ -6,12 +6,16 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import "./axi.css";
 import Home from "./pages/Home";
 import { AdminPage, AgentsPage, BoardroomPage, LatticePage, LedgerPage, ProposalsPage, RecoveryPage, VaultPage } from "./pages/AxiWorkspace";
+import LicensingWorkspace from "./pages/LicensingWorkspace";
+import ProvenanceWorkspace from "./pages/ProvenanceWorkspace";
 
 function Router() {
   return <Switch>
     <Route path="/" component={Home}/>
     <Route path="/boardroom" component={BoardroomPage}/>
     <Route path="/proposals" component={ProposalsPage}/>
+    <Route path="/licensing" component={LicensingWorkspace}/>
+    <Route path="/provenance" component={ProvenanceWorkspace}/>
     <Route path="/agents" component={AgentsPage}/>
     <Route path="/lattice" component={LatticePage}/>
     <Route path="/vault" component={VaultPage}/>

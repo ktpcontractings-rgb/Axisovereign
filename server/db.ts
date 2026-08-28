@@ -1,13 +1,15 @@
-import { and, count, desc, eq, notInArray } from "drizzle-orm";
+import { and, count, desc, eq, inArray, notInArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import {
   agents,
   boardroomMessages,
   boardroomProposals,
   boardroomSessions,
+  externalToolReceipts,
   forensicEvents,
   InsertUser,
   licensePackageArtifacts,
+  licensePackageDeliveries,
   licensePackages,
   meetingTranscripts,
   prototypeEngagements,
@@ -231,6 +233,24 @@ export async function getLicensePackage(id: number) {
   return db ? (await db.select().from(licensePackages).where(eq(licensePackages.id, id)).limit(1))[0] : undefined;
 }
 
+export async function recordLicensePackageCounselReview(id: number, agreementReference: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  await db.update(licensePackages).set({ agreementReference, agreementStatus: "counsel_reviewed" }).where(eq(licensePackages.id, id));
+}
+
+export async function restrictLicensePackage(id: number, status: "suspended" | "revoked") {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  await db.update(licensePackages).set({ status }).where(eq(licensePackages.id, id));
+}
+
+export async function markLicensePackageSuperseded(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  await db.update(licensePackages).set({ status: "superseded" }).where(eq(licensePackages.id, id));
+}
+
 export async function addLicensePackageArtifact(input: typeof licensePackageArtifacts.$inferInsert) {
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
@@ -241,6 +261,83 @@ export async function addLicensePackageArtifact(input: typeof licensePackageArti
 export async function listLicensePackageArtifacts(packageId: number) {
   const db = await getDb();
   return db ? db.select().from(licensePackageArtifacts).where(eq(licensePackageArtifacts.packageId, packageId)).orderBy(licensePackageArtifacts.id) : [];
+}
+
+export async function countVerifiedPrototypeArtifacts(packageId: number) {
+  const db = await getDb();
+  if (!db) return 0;
+  const rows = await db.select({ total: count() }).from(licensePackageArtifacts)
+    .innerJoin(vaultDocuments, eq(licensePackageArtifacts.vaultDocumentId, vaultDocuments.id))
+    .where(and(
+      eq(licensePackageArtifacts.packageId, packageId),
+      eq(licensePackageArtifacts.releaseStatus, "approved_for_prototype"),
+      eq(vaultDocuments.status, "verified"),
+      inArray(licensePackageArtifacts.artifactRole, ["design", "specification", "drawing"]),
+    ));
+  return Number(rows[0]?.total ?? 0);
+}
+
+export async function countVerifiedDeliverableArtifacts(packageId: number) {
+  const db = await getDb();
+  if (!db) return 0;
+  const rows = await db.select({ total: count() }).from(licensePackageArtifacts)
+    .innerJoin(vaultDocuments, eq(licensePackageArtifacts.vaultDocumentId, vaultDocuments.id))
+    .where(and(
+      eq(licensePackageArtifacts.packageId, packageId),
+      eq(licensePackageArtifacts.releaseStatus, "approved_for_prototype"),
+      eq(vaultDocuments.status, "verified"),
+      inArray(licensePackageArtifacts.artifactRole, ["design", "specification", "drawing", "simulation", "test_protocol"]),
+    ));
+  return Number(rows[0]?.total ?? 0);
+}
+
+export type ApprovedArtifactManifestEntry = {
+  id: number;
+  vaultDocumentId: number;
+  artifactRole: string;
+  fileName: string;
+  version: string;
+  sha256Hash: string;
+};
+
+export async function getApprovedArtifactManifest(packageId: number): Promise<ApprovedArtifactManifestEntry[]> {
+  const db = await getDb();
+  if (!db) return [];
+  const rows = await db.select({
+    id: licensePackageArtifacts.id,
+    vaultDocumentId: licensePackageArtifacts.vaultDocumentId,
+    artifactRole: licensePackageArtifacts.artifactRole,
+    fileName: licensePackageArtifacts.fileName,
+    version: licensePackageArtifacts.version,
+    sha256Hash: licensePackageArtifacts.sha256Hash,
+  }).from(licensePackageArtifacts)
+    .innerJoin(vaultDocuments, eq(licensePackageArtifacts.vaultDocumentId, vaultDocuments.id))
+    .where(and(
+      eq(licensePackageArtifacts.packageId, packageId),
+      eq(licensePackageArtifacts.releaseStatus, "approved_for_prototype"),
+      eq(vaultDocuments.status, "verified"),
+      inArray(licensePackageArtifacts.artifactRole, ["design", "specification", "drawing", "simulation", "test_protocol"]),
+    ))
+    .orderBy(licensePackageArtifacts.id);
+  return rows;
+}
+
+export async function freezeLicensePackageManifest(input: { packageId: number; manifestHash: string; manifestSnapshot: unknown; frozenBy: number }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  await db.update(licensePackages).set({ manifestStatus: "frozen", manifestHash: input.manifestHash, manifestSnapshot: input.manifestSnapshot, manifestFrozenBy: input.frozenBy, manifestFrozenAt: new Date() }).where(and(eq(licensePackages.id, input.packageId), eq(licensePackages.manifestStatus, "open")));
+}
+
+export async function createLicensePackageDelivery(input: typeof licensePackageDeliveries.$inferInsert) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const result = await db.insert(licensePackageDeliveries).values(input);
+  return Number(result[0].insertId);
+}
+
+export async function listLicensePackageDeliveries(packageId: number) {
+  const db = await getDb();
+  return db ? db.select().from(licensePackageDeliveries).where(eq(licensePackageDeliveries.licensePackageId, packageId)).orderBy(desc(licensePackageDeliveries.id)) : [];
 }
 
 export async function getVaultDocument(id: number) {
@@ -275,4 +372,16 @@ export async function addPrototypeEvidence(input: typeof prototypeEvidence.$infe
 export async function listPrototypeEvidence(prototypeEngagementId: number) {
   const db = await getDb();
   return db ? db.select().from(prototypeEvidence).where(eq(prototypeEvidence.prototypeEngagementId, prototypeEngagementId)).orderBy(desc(prototypeEvidence.id)) : [];
+}
+
+export async function createExternalToolReceipt(input: typeof externalToolReceipts.$inferInsert) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const result = await db.insert(externalToolReceipts).values(input);
+  return Number(result[0].insertId);
+}
+
+export async function listExternalToolReceipts() {
+  const db = await getDb();
+  return db ? db.select().from(externalToolReceipts).orderBy(desc(externalToolReceipts.id)) : [];
 }
