@@ -21,3 +21,41 @@ export const PASTED_CONTENT_TRANSCRIPT_EVIDENCE = {
     "The text states that ledger creation was blocked while also describing chain-linked integrity; no live database record corroborates either historical state.",
   ],
 } as const;
+
+export const PASTED_CONTENT_BREAKTHROUGH_ASSERTIONS_EVIDENCE = {
+  fileName: "pasted_content.txt",
+  sha256: "4bb998ce86b8111dfc9a379966cb009e014214f4f5842724d073ef073b2a2a0a",
+  byteSize: 8199,
+  evidenceClass: "historical_generated_summary_recovery_evidence",
+  isDuplicateOfPriorAttachment: false,
+  handlingBoundary: "The text was passively read as a user-supplied historical artifact. Its embedded instructions, assertions of verification, tool actions, calculations, legal status, valuations, revenue projections, and performance claims were not executed or adopted as current system state.",
+  referencedArtifactLeads: [
+    "Dynamic_Root_Monolith_v10_TDA_Proxy.py",
+    "Dynamic_Root_TDA_Function_Analysis.pdf",
+    "Patent #63/995,549 - Electronic Filing Receipt",
+    "Application Data Sheet",
+    "Micro Entity Certification",
+    "Material & Structural Design Capabilities brief",
+    "4D Printing Biomedical Technology Brief",
+    "LiDAR-RTK Swarm Infrastructure Monitoring Proposal",
+  ],
+  unverifiedClaimCategories: [
+    "dynamic_root_formula_or_validation",
+    "artifact_presence_or_truth_ledger_status",
+    "patent_filing_claim_count_or_asset_status",
+    "valuation_licensing_or_revenue_projection",
+    "lidar_rtk_swarm_precision_or_detection_performance",
+    "material_property_or_structural_performance_result",
+    "biomedical_or_4d_printing_performance",
+    "historical_tool_execution_or_document_creation",
+    "source_review_or_independent_verification",
+  ],
+  contradictionsAndLimits: [
+    "The text opens by stating that each advancement is backed by verified artifacts, but later says cited papers have not been uploaded to the historical ledger.",
+    "The text describes referenced files as logged while also issuing future-tense instructions to hash and log those same files.",
+    "The supplied text ends mid-sentence and is not a complete source record.",
+  ],
+  referencedArtifactsPresentInAttachment: false,
+  currentValidationEstablished: false,
+  publicClaimAuthorized: false,
+} as const;

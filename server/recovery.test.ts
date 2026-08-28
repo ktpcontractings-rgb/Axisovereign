@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { AXI_SYSTEM_GUARDRAILS, RECOVERED_AGENT_PROFILES } from "../shared/axi";
 import { COMPANY_NAME, RECOVERY_BOUNDARIES, RECOVERY_STATUS } from "../shared/recovery";
 import { VISIBLE_ROSTER_SCREENSHOT_EVIDENCE } from "../shared/rosterEvidence";
-import { PASTED_CONTENT_TRANSCRIPT_EVIDENCE } from "../shared/transcriptEvidence";
+import { PASTED_CONTENT_BREAKTHROUGH_ASSERTIONS_EVIDENCE, PASTED_CONTENT_TRANSCRIPT_EVIDENCE } from "../shared/transcriptEvidence";
 
 describe("Axi Sovereign clean recovery baseline", () => {
   it("uses the required company identity and never references the retired project name", () => {
@@ -60,5 +60,19 @@ describe("Axi Sovereign clean recovery baseline", () => {
     expect(PASTED_CONTENT_TRANSCRIPT_EVIDENCE.unverifiedClaimCategories).toContain("licensing_value_or_revenue_opportunity");
     expect(PASTED_CONTENT_TRANSCRIPT_EVIDENCE.contradictions).toHaveLength(2);
     expect(PASTED_CONTENT_TRANSCRIPT_EVIDENCE.sha256).toMatch(/^[a-f0-9]{64}$/);
+  });
+
+  it("quarantines the non-duplicate breakthrough-summary attachment and treats filenames only as recovery leads", () => {
+    const evidence = PASTED_CONTENT_BREAKTHROUGH_ASSERTIONS_EVIDENCE;
+    expect(evidence.sha256).toBe("4bb998ce86b8111dfc9a379966cb009e014214f4f5842724d073ef073b2a2a0a");
+    expect(evidence.byteSize).toBe(8199);
+    expect(evidence.isDuplicateOfPriorAttachment).toBe(false);
+    expect(evidence.referencedArtifactLeads).toContain("Dynamic_Root_Monolith_v10_TDA_Proxy.py");
+    expect(evidence.unverifiedClaimCategories).toContain("valuation_licensing_or_revenue_projection");
+    expect(evidence.unverifiedClaimCategories).toContain("biomedical_or_4d_printing_performance");
+    expect(evidence.contradictionsAndLimits).toHaveLength(3);
+    expect(evidence.referencedArtifactsPresentInAttachment).toBe(false);
+    expect(evidence.currentValidationEstablished).toBe(false);
+    expect(evidence.publicClaimAuthorized).toBe(false);
   });
 });

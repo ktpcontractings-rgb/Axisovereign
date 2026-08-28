@@ -114,3 +114,6 @@
 - [x] Register the newly supplied `TSDRD.PDF` by checksum and metadata, compare it with previously inventoried TSDRD evidence, and avoid duplicating an identical file.
 - [x] Preserve `TSDRD.PDF` as confidential recovery evidence with direct/shared/unresolved attribution and no patent, trust, ownership, filing-status, scope, validity, or enforceability conclusion.
 - [x] Publish an internal external-dependency register covering the managed-response HTTP 412, 22 missing direct profile definitions, remaining protected-screenshot transcription, and absent G-code/simulation/physical-test source package before final cutover.
+- [x] Register the new 8,199-byte `pasted_content.txt` revision with SHA-256 `4bb998ce86b8111dfc9a379966cb009e014214f4f5842724d073ef073b2a2a0a` as distinct from the earlier transcript artifact.
+- [x] Inventory its referenced Dynamic Root script/analysis, filing documents, technology domains, and named methods as source-location leads only; do not claim the referenced files are present or verified.
+- [x] Quarantine its validation, material-performance, drone-accuracy, biomedical, patent-claim-count, valuation, licensing, revenue, and historical tool-execution assertions from live product behavior and public claims.
