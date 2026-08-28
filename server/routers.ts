@@ -15,6 +15,8 @@ import {
   createEngineeringJobContract,
   createEngineeringOutputReview,
   createExternalToolReceipt,
+  createIpEvidenceRecord,
+  createIpReleaseAuthorization,
   createMachineSpecificGcodeReview,
   createLicensePackage,
   createLicensePackageDelivery,
@@ -30,6 +32,7 @@ import {
   getEngineeringJobContract,
   getEngineeringOutputReviewByJob,
   getExternalToolReceipt,
+  getIpEvidenceRecord,
   getOrCreateBoardroomSession,
   getOwnedSession,
   getPrototypeEngagement,
@@ -48,13 +51,17 @@ import {
   listEngineeringJobContracts,
   listEngineeringOutputReviews,
   listExternalToolReceipts,
+  listIpEvidenceRecords,
+  listIpReleaseAuthorizations,
   listPrototypeEngagements,
   listPrototypeEvidence,
   listSimulationRecords,
   listVaultDocuments,
+  markIpEvidenceLimitedRelease,
   countVerifiedPrototypeArtifacts,
   countVerifiedDeliverableArtifacts,
   freezeLicensePackageManifest,
+  recordIpEvidenceQualifiedReview,
   recordLicensePackageCounselReview,
   restrictLicensePackage,
   markLicensePackageSuperseded,
@@ -70,6 +77,7 @@ import { COOKIE_NAME } from "../shared/const";
 import { artifactEligibilityError, deliveryRecordEligibilityError, frozenManifestError, manifestFreezeEligibilityError, packageManifestMutationError, packageRestrictionError, prototypePackageEligibilityError } from "./licensingGuards";
 import { provenanceClassificationError, provenanceDocumentEligibilityError } from "./provenanceGuards";
 import { engineeringJobEligibilityError, engineeringOutputReviewEligibilityError, engineeringReceiptAttachmentError, machineSpecificGcodeReviewEligibilityError, simulationModelIdentityError, simulationRecordEligibilityError } from "./engineeringGuards";
+import { ipEvidenceCreationError, ipInitialEvidenceStatus, ipQualifiedReviewError, ipReleaseAuthorizationError } from "./ipEvidenceGuards";
 
 const sha256 = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
 const canonicalJson = (value: unknown): string => {
@@ -628,6 +636,75 @@ const engineeringRouter = router({
   }),
 });
 
+const ipEvidenceRouter = router({
+  records: adminProcedure.query(async () => listIpEvidenceRecords()),
+  authorizations: adminProcedure.query(async () => listIpReleaseAuthorizations()),
+  create: adminProcedure.input(z.object({
+    subjectCategory: z.enum(["dynamic_root", "filing_reference", "corporate_or_trust_record", "technical_ip", "other"]),
+    recordType: z.enum(["supplied_original", "owner_attestation", "corporate_record", "qualified_review", "other"]),
+    title: z.string().trim().min(3).max(256),
+    opaqueReference: z.string().trim().min(3).max(256),
+    sourceOrganization: z.string().trim().min(2).max(256),
+    vaultDocumentId: z.number().int().positive().optional(),
+    classification: z.enum(["confidential", "restricted"]).default("confidential"),
+    scopeStatement: z.string().trim().min(20).max(4000),
+  })).mutation(async ({ ctx, input }) => {
+    const vaultDocument = input.vaultDocumentId ? await getVaultDocument(input.vaultDocumentId) : undefined;
+    if (input.vaultDocumentId && !vaultDocument) throw new TRPCError({ code: "NOT_FOUND", message: "Linked Vault document not found." });
+    const eligibilityError = ipEvidenceCreationError({ recordType: input.recordType, vaultDocumentId: input.vaultDocumentId, vaultStatus: vaultDocument?.status });
+    if (eligibilityError) throw new TRPCError({ code: "PRECONDITION_FAILED", message: eligibilityError });
+    const status = ipInitialEvidenceStatus(input.recordType);
+    const recordBasis = { subjectCategory: input.subjectCategory, recordType: input.recordType, title: input.title, opaqueReference: input.opaqueReference, sourceOrganization: input.sourceOrganization, vaultDocumentId: vaultDocument?.id ?? null, sha256Hash: vaultDocument?.sha256Hash ?? null, classification: input.classification, status, publicReleaseStatus: "not_authorized" as const, scopeStatement: input.scopeStatement };
+    const recordHash = sha256(canonicalJson(recordBasis));
+    const recordId = await createIpEvidenceRecord({ ...recordBasis, vaultDocumentId: vaultDocument?.id, sha256Hash: vaultDocument?.sha256Hash, recordHash, recordedBy: ctx.user.id });
+    const previousHash = await latestForensicHash();
+    const eventHash = sha256(`${previousHash ?? "GENESIS"}:IP_EVIDENCE_RECORDED:${recordId}:${recordHash}`);
+    await appendForensicEvent({ action: "IP_EVIDENCE_RECORDED", entityType: "ip_evidence_record", entityId: recordId, hash: eventHash, previousHash, performedBy: ctx.user.id, details: { subjectCategory: input.subjectCategory, recordType: input.recordType, sourceOrganization: input.sourceOrganization, classification: input.classification, status, linkedVerifiedVaultDocument: Boolean(vaultDocument), publicReleaseAuthorized: false, legalValidityDetermined: false } });
+    await appendLedgerEntry({ eventType: "custom", description: `Confidential IP evidence metadata ${recordId} was recorded with status ${status}. This does not establish patent status, trade-secret validity, trust ownership, enforceability, technical validation, or public-release authority.`, proofHash: recordHash, relatedDocumentId: vaultDocument?.id, createdBy: ctx.user.id });
+    return { recordId, recordHash, status, publicReleaseAuthorized: false as const, legalValidityDetermined: false as const };
+  }),
+  recordQualifiedReview: adminProcedure.input(z.object({
+    ipEvidenceRecordId: z.number().int().positive(),
+    disposition: z.enum(["qualified_review_recorded", "rejected"]),
+    reviewerRole: z.string().trim().min(3).max(256),
+    reviewReference: z.string().trim().min(3).max(256),
+    reviewNote: z.string().trim().min(20).max(4000),
+  })).mutation(async ({ ctx, input }) => {
+    const record = await getIpEvidenceRecord(input.ipEvidenceRecordId);
+    if (!record) throw new TRPCError({ code: "NOT_FOUND", message: "IP evidence record not found." });
+    const eligibilityError = ipQualifiedReviewError({ currentStatus: record.status, reviewerRole: input.reviewerRole, reviewReference: input.reviewReference, reviewNote: input.reviewNote });
+    if (eligibilityError) throw new TRPCError({ code: "PRECONDITION_FAILED", message: eligibilityError });
+    await recordIpEvidenceQualifiedReview({ id: record.id, status: input.disposition, reviewerRole: input.reviewerRole, reviewReference: input.reviewReference, reviewNote: input.reviewNote, reviewedBy: ctx.user.id });
+    const reviewHash = sha256(canonicalJson({ recordHash: record.recordHash, disposition: input.disposition, reviewerRole: input.reviewerRole, reviewReference: input.reviewReference, reviewNote: input.reviewNote }));
+    const previousHash = await latestForensicHash();
+    const eventHash = sha256(`${previousHash ?? "GENESIS"}:IP_EVIDENCE_QUALIFIED_REVIEW:${record.id}:${reviewHash}`);
+    await appendForensicEvent({ action: "IP_EVIDENCE_QUALIFIED_REVIEW", entityType: "ip_evidence_record", entityId: record.id, hash: eventHash, previousHash, performedBy: ctx.user.id, details: { disposition: input.disposition, reviewerRole: input.reviewerRole, reviewReference: input.reviewReference, publicReleaseAuthorized: false, legalValidityDeterminedByApplication: false } });
+    return { recordId: record.id, disposition: input.disposition, reviewHash, publicReleaseAuthorized: false as const, legalValidityDeterminedByApplication: false as const };
+  }),
+  authorizeLimitedRelease: adminProcedure.input(z.object({
+    ipEvidenceRecordId: z.number().int().positive(),
+    audience: z.enum(["internal", "named_recipient", "public_statement"]),
+    audienceDetail: z.string().trim().min(3).max(512),
+    permittedStatement: z.string().trim().min(20).max(4000),
+    authorizationReference: z.string().trim().min(3).max(512),
+    expiresAt: z.coerce.date().optional(),
+  })).mutation(async ({ ctx, input }) => {
+    const record = await getIpEvidenceRecord(input.ipEvidenceRecordId);
+    if (!record) throw new TRPCError({ code: "NOT_FOUND", message: "IP evidence record not found." });
+    const eligibilityError = ipReleaseAuthorizationError({ evidenceStatus: record.status, qualifiedReviewReference: record.qualifiedReviewReference, audienceDetail: input.audienceDetail, authorizationReference: input.authorizationReference, permittedStatement: input.permittedStatement, expiresAt: input.expiresAt });
+    if (eligibilityError) throw new TRPCError({ code: "PRECONDITION_FAILED", message: eligibilityError });
+    const authorizationBasis = { ipEvidenceRecordId: record.id, recordHash: record.recordHash, audience: input.audience, audienceDetail: input.audienceDetail, permittedStatement: input.permittedStatement, authorizationReference: input.authorizationReference, qualifiedReviewReference: record.qualifiedReviewReference, expiresAt: input.expiresAt?.toISOString() ?? null };
+    const authorizationHash = sha256(canonicalJson(authorizationBasis));
+    const authorizationId = await createIpReleaseAuthorization({ ipEvidenceRecordId: record.id, audience: input.audience, audienceDetail: input.audienceDetail, permittedStatement: input.permittedStatement, authorizationReference: input.authorizationReference, expiresAt: input.expiresAt, authorizationHash, authorizedBy: ctx.user.id });
+    await markIpEvidenceLimitedRelease(record.id);
+    const previousHash = await latestForensicHash();
+    const eventHash = sha256(`${previousHash ?? "GENESIS"}:IP_LIMITED_RELEASE_AUTHORIZED:${authorizationId}:${authorizationHash}`);
+    await appendForensicEvent({ action: "IP_LIMITED_RELEASE_AUTHORIZED", entityType: "ip_release_authorization", entityId: authorizationId, hash: eventHash, previousHash, performedBy: ctx.user.id, details: { ipEvidenceRecordId: record.id, audience: input.audience, audienceDetail: input.audienceDetail, authorizationReference: input.authorizationReference, qualifiedReviewReference: record.qualifiedReviewReference, expiresAt: input.expiresAt?.toISOString() ?? null, recordPublicReleaseStatus: "limited_authorization_recorded", filesPublished: false, entitlementGranted: false, legalValidityDetermined: false } });
+    await appendLedgerEntry({ eventType: "custom", description: `Limited IP metadata statement authorization ${authorizationId} was recorded for evidence record ${record.id}. No file was published, no entitlement was granted, and no legal or technical validity was determined.`, proofHash: authorizationHash, relatedDocumentId: record.vaultDocumentId ?? undefined, createdBy: ctx.user.id });
+    return { authorizationId, authorizationHash, audience: input.audience, filesPublished: false as const, entitlementGranted: false as const, legalValidityDetermined: false as const };
+  }),
+});
+
 export const appRouter = router({
   system: systemRouter,
   auth: router({
@@ -648,6 +725,7 @@ export const appRouter = router({
   licensing: licensingRouter,
   provenance: provenanceRouter,
   engineering: engineeringRouter,
+  ipEvidence: ipEvidenceRouter,
   ledger: router({ list: adminProcedure.query(async () => listLedgerEntries()) }),
 });
 

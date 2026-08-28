@@ -9,6 +9,8 @@ import {
   engineeringOutputReviews,
   externalToolReceipts,
   forensicEvents,
+  ipEvidenceRecords,
+  ipReleaseAuthorizations,
   InsertUser,
   licensePackageArtifacts,
   licensePackageDeliveries,
@@ -427,6 +429,53 @@ export async function listEngineeringOutputReviews() {
 export async function getEngineeringOutputReviewByJob(engineeringJobContractId: number) {
   const db = await getDb();
   return db ? (await db.select().from(engineeringOutputReviews).where(eq(engineeringOutputReviews.engineeringJobContractId, engineeringJobContractId)).limit(1))[0] : undefined;
+}
+
+export async function createIpEvidenceRecord(input: typeof ipEvidenceRecords.$inferInsert) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const result = await db.insert(ipEvidenceRecords).values(input);
+  return Number(result[0].insertId);
+}
+
+export async function listIpEvidenceRecords() {
+  const db = await getDb();
+  return db ? db.select().from(ipEvidenceRecords).orderBy(desc(ipEvidenceRecords.id)) : [];
+}
+
+export async function getIpEvidenceRecord(id: number) {
+  const db = await getDb();
+  return db ? (await db.select().from(ipEvidenceRecords).where(eq(ipEvidenceRecords.id, id)).limit(1))[0] : undefined;
+}
+
+export async function recordIpEvidenceQualifiedReview(input: { id: number; status: "qualified_review_recorded" | "rejected"; reviewerRole: string; reviewReference: string; reviewNote: string; reviewedBy: number }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  await db.update(ipEvidenceRecords).set({ status: input.status, qualifiedReviewerRole: input.reviewerRole, qualifiedReviewReference: input.reviewReference, qualifiedReviewNote: input.reviewNote, reviewedBy: input.reviewedBy, reviewedAt: new Date() }).where(eq(ipEvidenceRecords.id, input.id));
+}
+
+export async function createIpReleaseAuthorization(input: typeof ipReleaseAuthorizations.$inferInsert) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const result = await db.insert(ipReleaseAuthorizations).values(input);
+  return Number(result[0].insertId);
+}
+
+export async function markIpEvidenceLimitedRelease(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  await db.update(ipEvidenceRecords).set({ publicReleaseStatus: "limited_authorization_recorded" }).where(eq(ipEvidenceRecords.id, id));
+}
+
+export async function listIpReleaseAuthorizations() {
+  const db = await getDb();
+  return db ? db.select().from(ipReleaseAuthorizations).orderBy(desc(ipReleaseAuthorizations.id)) : [];
+}
+
+export async function revokeIpReleaseAuthorization(id: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  await db.update(ipReleaseAuthorizations).set({ status: "revoked", revokedAt: new Date() }).where(eq(ipReleaseAuthorizations.id, id));
 }
 
 export async function getEngineeringJobContract(id: number) {

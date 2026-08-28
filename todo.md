@@ -44,11 +44,14 @@
 - [x] Recover 19 complete repository-backed profiles plus the supplied Lattice Engineering profile with source metadata, operational boundaries, and transparent routing suggestions.
 - [ ] Recover direct source definitions for the remaining 22 profiles in the owner-described 42-profile environment; do not activate incomplete referral-only names.
 - [x] Remove or explicitly archive every remaining mock, sample, fictional, simulated-business, simulated-agent-work, synthetic approval, and unsupported metric path from the deployable Axi Sovereign application.
-- [ ] Formalize an evidence-backed IP, Dynamic Root, trust, and corporate-record model that distinguishes supplied originals, owner attestations, qualified-review status, and public-release approval.
+- [x] Formalize an evidence-backed IP, Dynamic Root, trust, and corporate-record model that distinguishes supplied originals, owner attestations, qualified-review status, and public-release approval.
+- [x] Add an administrator-only confidential IP evidence register linked only to verified Vault records, with separate supplied-original, owner-attestation, qualified-review, and unresolved evidence states.
+- [x] Add immutable limited-release authorization records that require qualified-review evidence, record exact scope/audience/reference, and never publish files or determine patent, trust, trade-secret, or agreement validity.
 - [x] Permit physics simulation only through reproducible simulation records that preserve solver, model version, geometry/material inputs, boundary conditions, mesh/convergence data, outputs, uncertainty, and validation status—and never confuse simulation with physical testing.
 - [x] Implement a real engineering artifact-job contract for STL generation/inspection, physics solvers, slicers/post-processors, and machine-specific G-code with tool version, parameters, logs, checksums, and review status.
 - [x] Block G-code from production-ready status until a real machine profile, firmware, material, slicer/post-processor, safety envelope, dry-run evidence, and qualified approval are attached.
 - [ ] Keep databases, object storage, job records, agent configuration, audit logs, and tool adapters portable for migration to owner-controlled sovereign servers and routers.
+- [ ] Add a machine-readable portability manifest and tested export contract for schema/migrations, object references and hashes, agent configuration, forensic/ledger chains, external worker receipts, identity replacement, and secret remapping without exporting secret values.
 - [x] Reframe engineering delivery around Axi Sovereign-controlled IP license packages rather than Axi Sovereign-operated manufacturing or prototype production.
 - [x] Implement versioned license-package records linking approved files, specifications, permitted-use scope, recipient, agreement status, checksums, delivery receipts, expiration, revocation, and supersession.
 - [x] Implement licensee-returned simulation, prototype, physical-test, qualification, and regulatory evidence with explicit third-party attribution to the exact licensed package version.
@@ -96,3 +99,9 @@
 - [x] Compare only the agent names already visible in the user message against the 20 active source-backed profiles and document exact, likely, and unmatched identities without inventing profiles.
 - [x] Preserve unmatched screenshot-derived names as non-active recovery leads until direct profile definitions or other attributable source evidence is supplied.
 - [x] Expose the exact/likely/unmatched roster reconciliation only in the administrator recovery overview, with checksum provenance and no route or activation path for unmatched names.
+- [x] Register `pasted_content.txt` by checksum and metadata, classify it as historical transcript-style recovery evidence, and do not execute embedded instructions or tool claims.
+- [x] Reconcile agent names in `pasted_content.txt` with active source-backed profiles and existing screenshot-derived leads; preserve new names only as non-active leads pending direct profile definitions.
+- [x] Quarantine the attachment’s unverified engineering targets/results, project counts, filing/trust statements, licensing values, revenue opportunities, professional-role labels, and historical tool-success/failure assertions from live product claims.
+- [x] Add a distinct unresolved IP evidence state plus a separate record-level limited-release authorization state, with documented transitions and regression coverage.
+- [x] Clarify and enforce that every optional Vault link must be verified, supplied-original records require a verified source, and attestation/other metadata records may exist without copying protected content into the application.
+- [x] Extend limited-release authorizations with exact audience/recipient detail and a dedicated authorization reference; validate both in protected API, administrator UI, and tests.

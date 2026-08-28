@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { AXI_SYSTEM_GUARDRAILS, RECOVERED_AGENT_PROFILES } from "../shared/axi";
 import { COMPANY_NAME, RECOVERY_BOUNDARIES, RECOVERY_STATUS } from "../shared/recovery";
 import { VISIBLE_ROSTER_SCREENSHOT_EVIDENCE } from "../shared/rosterEvidence";
+import { PASTED_CONTENT_TRANSCRIPT_EVIDENCE } from "../shared/transcriptEvidence";
 
 describe("Axi Sovereign clean recovery baseline", () => {
   it("uses the required company identity and never references the retired project name", () => {
@@ -46,5 +47,18 @@ describe("Axi Sovereign clean recovery baseline", () => {
     expect(VISIBLE_ROSTER_SCREENSHOT_EVIDENCE.unmatchedRecoveryLeads.every(name => !activeNames.has(name))).toBe(true);
     expect(VISIBLE_ROSTER_SCREENSHOT_EVIDENCE.activeProfilesNotShownInVisibleList).toHaveLength(5);
     expect(VISIBLE_ROSTER_SCREENSHOT_EVIDENCE.sha256).toMatch(/^[a-f0-9]{64}$/);
+  });
+
+  it("keeps transcript-derived names and assertions in evidence-only classifications", () => {
+    const activeNames = new Set(RECOVERED_AGENT_PROFILES.map(profile => profile.name));
+    expect(PASTED_CONTENT_TRANSCRIPT_EVIDENCE.exactActiveProfileMatches).toHaveLength(6);
+    expect(PASTED_CONTENT_TRANSCRIPT_EVIDENCE.exactActiveProfileMatches.every(name => activeNames.has(name))).toBe(true);
+    expect(PASTED_CONTENT_TRANSCRIPT_EVIDENCE.corroboratedExistingRecoveryLeads).toHaveLength(4);
+    expect(PASTED_CONTENT_TRANSCRIPT_EVIDENCE.corroboratedExistingRecoveryLeads.every(name => !activeNames.has(name))).toBe(true);
+    expect(PASTED_CONTENT_TRANSCRIPT_EVIDENCE.newNonActiveRecoveryLeads).toEqual(["Dr. Kelvin Ashford"]);
+    expect(PASTED_CONTENT_TRANSCRIPT_EVIDENCE.unverifiedClaimCategories).toContain("engineering_target_or_result");
+    expect(PASTED_CONTENT_TRANSCRIPT_EVIDENCE.unverifiedClaimCategories).toContain("licensing_value_or_revenue_opportunity");
+    expect(PASTED_CONTENT_TRANSCRIPT_EVIDENCE.contradictions).toHaveLength(2);
+    expect(PASTED_CONTENT_TRANSCRIPT_EVIDENCE.sha256).toMatch(/^[a-f0-9]{64}$/);
   });
 });

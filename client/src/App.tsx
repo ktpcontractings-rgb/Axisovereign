@@ -9,6 +9,7 @@ import { AdminPage, AgentsPage, BoardroomPage, LatticePage, LedgerPage, Proposal
 import LicensingWorkspace from "./pages/LicensingWorkspace";
 import ProvenanceWorkspace from "./pages/ProvenanceWorkspace";
 import EngineeringWorkspace from "./pages/EngineeringWorkspace";
+import IpEvidenceWorkspace from "./pages/IpEvidenceWorkspace";
 
 function Router() {
   return <Switch>
@@ -18,6 +19,7 @@ function Router() {
     <Route path="/licensing" component={LicensingWorkspace}/>
     <Route path="/provenance" component={ProvenanceWorkspace}/>
     <Route path="/engineering" component={EngineeringWorkspace}/>
+    <Route path="/ip-evidence" component={IpEvidenceWorkspace}/>
     <Route path="/agents" component={AgentsPage}/>
     <Route path="/lattice" component={LatticePage}/>
     <Route path="/vault" component={VaultPage}/>

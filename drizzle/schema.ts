@@ -323,6 +323,46 @@ export const engineeringOutputReviews = mysqlTable("engineering_output_reviews",
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
+/** Confidential metadata-only register; protected IP substance remains in managed object storage and is never made public by this table. */
+export const ipEvidenceRecords = mysqlTable("ip_evidence_records", {
+  id: int("id").autoincrement().primaryKey(),
+  subjectCategory: mysqlEnum("ipEvidenceSubjectCategory", ["dynamic_root", "filing_reference", "corporate_or_trust_record", "technical_ip", "other"]).notNull(),
+  recordType: mysqlEnum("ipEvidenceRecordType", ["supplied_original", "owner_attestation", "corporate_record", "qualified_review", "other"]).notNull(),
+  title: varchar("title", { length: 256 }).notNull(),
+  opaqueReference: varchar("opaqueReference", { length: 256 }).notNull(),
+  sourceOrganization: varchar("sourceOrganization", { length: 256 }).notNull(),
+  vaultDocumentId: int("vaultDocumentId"),
+  sha256Hash: varchar("sha256Hash", { length: 64 }),
+  classification: mysqlEnum("ipEvidenceClassification", ["confidential", "restricted"]).default("confidential").notNull(),
+  status: mysqlEnum("ipEvidenceStatus", ["recorded", "review_pending", "unresolved", "qualified_review_recorded", "rejected"]).default("recorded").notNull(),
+  publicReleaseStatus: mysqlEnum("ipEvidencePublicReleaseStatus", ["not_authorized", "limited_authorization_recorded"]).default("not_authorized").notNull(),
+  scopeStatement: text("scopeStatement").notNull(),
+  qualifiedReviewerRole: varchar("qualifiedReviewerRole", { length: 256 }),
+  qualifiedReviewReference: varchar("qualifiedReviewReference", { length: 256 }),
+  qualifiedReviewNote: text("qualifiedReviewNote"),
+  reviewedBy: int("reviewedBy"),
+  reviewedAt: timestamp("reviewedAt"),
+  recordHash: varchar("recordHash", { length: 64 }).notNull(),
+  recordedBy: int("recordedBy").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+/** Authorization receipt only; no file transfer, publication, entitlement, or legal-effect mechanism is implemented. */
+export const ipReleaseAuthorizations = mysqlTable("ip_release_authorizations", {
+  id: int("id").autoincrement().primaryKey(),
+  ipEvidenceRecordId: int("ipEvidenceRecordId").notNull(),
+  audience: mysqlEnum("ipReleaseAudience", ["internal", "named_recipient", "public_statement"]).notNull(),
+  audienceDetail: varchar("audienceDetail", { length: 512 }).notNull(),
+  permittedStatement: text("permittedStatement").notNull(),
+  authorizationReference: varchar("authorizationReference", { length: 512 }).notNull(),
+  expiresAt: timestamp("expiresAt"),
+  status: mysqlEnum("ipReleaseAuthorizationStatus", ["recorded", "revoked"]).default("recorded").notNull(),
+  authorizationHash: varchar("authorizationHash", { length: 64 }).notNull(),
+  authorizedBy: int("authorizedBy").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  revokedAt: timestamp("revokedAt"),
+});
+
 /** Machine-specific human review metadata only; application code permanently records productionReady as false. */
 export const machineSpecificGcodeReviews = mysqlTable("machine_specific_gcode_reviews", {
   id: int("id").autoincrement().primaryKey(),
