@@ -14,5 +14,6 @@ describe("Axi Sovereign administration overview", () => {
   it("prevents anonymous access to fresh operational aggregate counts", async () => {
     const caller = appRouter.createCaller(anonymousContext());
     await expect(caller.admin.overview()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(caller.admin.rosterEvidence()).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 });

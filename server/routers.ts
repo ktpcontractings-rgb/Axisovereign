@@ -3,6 +3,7 @@ import { createHash } from "crypto";
 import { z } from "zod";
 import { RECOVERY_STATUS } from "../shared/recovery";
 import { RECOVERED_AGENT_PROFILE_LOOKUP, suggestRecoveredAgentProfiles } from "../shared/axi";
+import { VISIBLE_ROSTER_SCREENSHOT_EVIDENCE } from "../shared/rosterEvidence";
 import {
   appendForensicEvent,
   appendLedgerEntry,
@@ -637,7 +638,10 @@ export const appRouter = router({
     }),
   }),
   recovery: router({ status: publicProcedure.query(() => RECOVERY_STATUS) }),
-  admin: router({ overview: adminProcedure.query(async () => getAdminOverview()) }),
+  admin: router({
+    overview: adminProcedure.query(async () => getAdminOverview()),
+    rosterEvidence: adminProcedure.query(() => VISIBLE_ROSTER_SCREENSHOT_EVIDENCE),
+  }),
   agents: agentsRouter,
   boardroom: boardroomRouter,
   vault: vaultRouter,

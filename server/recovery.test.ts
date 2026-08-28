@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AXI_SYSTEM_GUARDRAILS, RECOVERED_AGENT_PROFILES } from "../shared/axi";
 import { COMPANY_NAME, RECOVERY_BOUNDARIES, RECOVERY_STATUS } from "../shared/recovery";
+import { VISIBLE_ROSTER_SCREENSHOT_EVIDENCE } from "../shared/rosterEvidence";
 
 describe("Axi Sovereign clean recovery baseline", () => {
   it("uses the required company identity and never references the retired project name", () => {
@@ -32,5 +33,18 @@ describe("Axi Sovereign clean recovery baseline", () => {
   it("makes clean-data boundaries visible in the recovery status", () => {
     expect(RECOVERY_STATUS.dataStore).toMatch(/Fresh empty database/);
     expect(RECOVERY_BOUNDARIES.join(" ")).toMatch(/Historical database rows/);
+  });
+
+  it("keeps screenshot-derived roster leads separate from active source-backed profiles", () => {
+    const activeNames = new Set(RECOVERED_AGENT_PROFILES.map(profile => profile.name));
+    expect(VISIBLE_ROSTER_SCREENSHOT_EVIDENCE.visibleNames).toHaveLength(28);
+    expect(new Set(VISIBLE_ROSTER_SCREENSHOT_EVIDENCE.visibleNames).size).toBe(28);
+    expect(VISIBLE_ROSTER_SCREENSHOT_EVIDENCE.exactSourceBackedMatches).toHaveLength(15);
+    expect(VISIBLE_ROSTER_SCREENSHOT_EVIDENCE.exactSourceBackedMatches.every(name => activeNames.has(name))).toBe(true);
+    expect(VISIBLE_ROSTER_SCREENSHOT_EVIDENCE.likelyUnconfirmedMatches).toHaveLength(0);
+    expect(VISIBLE_ROSTER_SCREENSHOT_EVIDENCE.unmatchedRecoveryLeads).toHaveLength(13);
+    expect(VISIBLE_ROSTER_SCREENSHOT_EVIDENCE.unmatchedRecoveryLeads.every(name => !activeNames.has(name))).toBe(true);
+    expect(VISIBLE_ROSTER_SCREENSHOT_EVIDENCE.activeProfilesNotShownInVisibleList).toHaveLength(5);
+    expect(VISIBLE_ROSTER_SCREENSHOT_EVIDENCE.sha256).toMatch(/^[a-f0-9]{64}$/);
   });
 });

@@ -92,3 +92,7 @@
 - [x] Add an explicit STL-generation external job type with verified source inputs, declared units, tool/version, immutable parameters, external receipt/log references, and no claim that the managed application generated the STL.
 - [x] Add an immutable general engineering-output review record for STL generation/inspection, mesh analysis, slicing, and post-processing with completed external receipt/log linkage, reviewer role/reference, disposition, caveats, and no automatic technical approval.
 - [x] Add protected route, administrator UI, and regression coverage for non-simulation engineering output review states before the broad engineering artifact-job contract is marked complete.
+- [x] Register `Screenshot_20260828_072747_Gallery.jpg` by filename and checksum only, without reopening, rendering, OCR, or further image inspection.
+- [x] Compare only the agent names already visible in the user message against the 20 active source-backed profiles and document exact, likely, and unmatched identities without inventing profiles.
+- [x] Preserve unmatched screenshot-derived names as non-active recovery leads until direct profile definitions or other attributable source evidence is supplied.
+- [x] Expose the exact/likely/unmatched roster reconciliation only in the administrator recovery overview, with checksum provenance and no route or activation path for unmatched names.
