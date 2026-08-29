@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AXI_SYSTEM_GUARDRAILS, RECOVERED_AGENT_PROFILES } from "../shared/axi";
 import { COMPANY_NAME, RECOVERY_BOUNDARIES, RECOVERY_STATUS } from "../shared/recovery";
-import { ARCHIMEDES_ORIGIN_ATTESTATION, FOUNDATIONAL_DOCX_EVIDENCE, FOUNDATIONAL_THIRD_PARTY_ATTESTATION } from "../shared/foundationalEvidence";
+import { ARCHIMEDES_ORIGIN_ATTESTATION, FOUNDATIONAL_DOCX_EVIDENCE, FOUNDATIONAL_NO_THIRD_PARTY_CORRECTION } from "../shared/foundationalEvidence";
 import { LAB_TSX_RECOVERY_EVIDENCE } from "../shared/labSourceEvidence";
 import { VISIBLE_ROSTER_SCREENSHOT_EVIDENCE } from "../shared/rosterEvidence";
 import { PASTED_CONTENT_BREAKTHROUGH_ASSERTIONS_EVIDENCE, PASTED_CONTENT_TRANSCRIPT_EVIDENCE } from "../shared/transcriptEvidence";
@@ -111,7 +111,8 @@ describe("Axi Sovereign clean recovery baseline", () => {
     expect(ARCHIMEDES_ORIGIN_ATTESTATION.performanceVerificationStatus).toBe("unverified_pending_reproducible_benchmark");
     expect(archimedes?.title).toBe(ARCHIMEDES_ORIGIN_ATTESTATION.currentSourceBackedRole);
 
-    expect(FOUNDATIONAL_THIRD_PARTY_ATTESTATION.thirdPartyIdentity).toBe("unresolved");
-    expect(FOUNDATIONAL_THIRD_PARTY_ATTESTATION.ipOwnershipEffect).toBe("unresolved");
+    expect(FOUNDATIONAL_NO_THIRD_PARTY_CORRECTION.thirdPartyInvolved).toBe(false);
+    expect(FOUNDATIONAL_NO_THIRD_PARTY_CORRECTION.ipRightsInferencePermitted).toBe(false);
+    expect(FOUNDATIONAL_NO_THIRD_PARTY_CORRECTION.supersedesPriorRelationshipInterpretation).toBe(true);
   });
 });

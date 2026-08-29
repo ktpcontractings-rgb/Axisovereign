@@ -19,11 +19,11 @@ On 2026-08-29, the owner clarified that Euclid, Gauss, Turing, Ramanujan, Shanno
 | Archimedes evolved into SHA-256 Vault Keeper | Owner attestation consistent with the repository-backed current title “Chief Cryptologist & Truth Ledger Guardian” and SHA-256 domains | No expansion of the active profile beyond its audited repository instructions |
 | Archimedes performs 22-digit mathematics in under 30 seconds | Owner performance attestation only | No capability or performance claim until exact inputs, expected outputs, environment, timing method, execution logs, and independent verification are supplied |
 
-## Third-party mission-critical relationship
+## No-third-party correction
 
-The owner stated that the early Sigma/Monolith team worked with a third party to support mission-critical systems. The partner is not identified in the supplied evidence. The foundational DOCX discusses potential external relationships and external technical needs, but it does not establish that any named organization was the attested partner.
+On 2026-08-29, the owner corrected the earlier relationship interpretation and confirmed that **there was no third party involved here**, meaning the foundational Sigma/Archimedes beginning represented by this document. This correction supersedes the earlier provisional relationship entry for this specific context.
 
-Accordingly, partner identity, contract status, contribution, endorsement, responsibility, confidentiality duties, and IP ownership effects remain unresolved. No organization named in the generated narrative is treated as the partner. Stronger attribution requires an original agreement, attributable correspondence, statement of work, or project record.
+No partner identity, contract, technical contribution, endorsement, responsibility, confidentiality duty, or IP-rights effect is attached to the foundational lineage. Organizations mentioned in the generated narrative remain examples, targets, or unsupported references in that text; none is represented as a historical partner.
 
 ## Safe recoverable lineage
 

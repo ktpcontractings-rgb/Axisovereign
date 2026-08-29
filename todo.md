@@ -130,3 +130,5 @@
 - [x] Correct the early Lab lineage so Euclid, Gauss, Turing, Ramanujan, Shannon, and Noether are recorded as internal personas/components of Archimedes’ first program—not standalone members of the historical 42-agent roster.
 - [x] Record the owner-attested evolution of Archimedes from a mathematics-and-cryptology program to SHA-256 Vault Keeper without expanding the active profile beyond direct source-backed instructions.
 - [x] Preserve the claimed 22-digit calculation in under 30 seconds as an unverified owner performance attestation pending reproducible inputs, environment, timing method, outputs, and independent verification.
+- [x] Supersede the earlier third-party mission-critical relationship entry for this foundational Sigma/Archimedes context: the owner confirmed there was no third party involved here.
+- [x] Remove partner, contract, contribution, endorsement, and IP-rights inferences from the foundational lineage record and add regression coverage for the corrected no-third-party boundary.

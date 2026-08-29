@@ -54,12 +54,14 @@ export const ARCHIMEDES_ORIGIN_ATTESTATION = {
   requiredBenchmarkEvidence: ["exact inputs", "expected outputs", "runtime environment", "timing method", "execution log", "independent verification"],
 } as const;
 
-export const FOUNDATIONAL_THIRD_PARTY_ATTESTATION = {
-  ownerAttestedRelationship: "The early Sigma/Monolith team worked with a third party to support mission-critical systems.",
-  thirdPartyIdentity: "unresolved",
-  contractStatus: "unresolved",
-  technicalContribution: "unresolved",
-  endorsementStatus: "unresolved",
-  ipOwnershipEffect: "unresolved",
-  requiredCorroboration: ["original agreement", "attributable correspondence", "statement of work", "project record"],
+export const FOUNDATIONAL_NO_THIRD_PARTY_CORRECTION = {
+  ownerCorrectionDate: "2026-08-29",
+  scope: "foundational Sigma/Archimedes beginning represented by the supplied DOCX",
+  thirdPartyInvolved: false,
+  partnerIdentityApplicable: false,
+  contractStatusApplicable: false,
+  technicalContributionApplicable: false,
+  endorsementApplicable: false,
+  ipRightsInferencePermitted: false,
+  supersedesPriorRelationshipInterpretation: true,
 } as const;
