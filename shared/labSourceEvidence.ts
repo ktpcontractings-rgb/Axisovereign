@@ -1,0 +1,26 @@
+export const LAB_TSX_RECOVERY_EVIDENCE = {
+  fileName: "Lab.tsx",
+  sha256: "6d0c43ed28fdec1cf037c2d102b37005555dfeb5058c80fafa21b4c87ee8e45a",
+  byteSize: 9746,
+  evidenceClass: "historical_frontend_source_evidence",
+  historicalPersonaLabels: ["Euclid", "Gauss", "Turing", "Ramanujan", "Shannon", "Noether"],
+  safeConceptsAlreadyImplemented: [
+    "authenticated_workspace_boundary",
+    "bounded_session_history",
+    "role_labeled_message_archive",
+    "research_prompt_entry",
+  ],
+  excludedRuntimeElements: [
+    "unimplemented_trpc_lab_router",
+    "automatic_session_creation",
+    "six_persona_parallel_response_claim",
+    "analyzing_status_without_verified_execution",
+    "nonfunctional_upload_button",
+    "render_time_login_url_generation",
+    "untyped_message_state",
+  ],
+  literalSecretDetected: false,
+  externalEndpointDetected: false,
+  activeProfilesRecovered: 0,
+  runtimeIntegrationApproved: false,
+} as const;

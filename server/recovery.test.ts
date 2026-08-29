@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AXI_SYSTEM_GUARDRAILS, RECOVERED_AGENT_PROFILES } from "../shared/axi";
 import { COMPANY_NAME, RECOVERY_BOUNDARIES, RECOVERY_STATUS } from "../shared/recovery";
+import { LAB_TSX_RECOVERY_EVIDENCE } from "../shared/labSourceEvidence";
 import { VISIBLE_ROSTER_SCREENSHOT_EVIDENCE } from "../shared/rosterEvidence";
 import { PASTED_CONTENT_BREAKTHROUGH_ASSERTIONS_EVIDENCE, PASTED_CONTENT_TRANSCRIPT_EVIDENCE } from "../shared/transcriptEvidence";
 
@@ -74,5 +75,17 @@ describe("Axi Sovereign clean recovery baseline", () => {
     expect(evidence.referencedArtifactsPresentInAttachment).toBe(false);
     expect(evidence.currentValidationEstablished).toBe(false);
     expect(evidence.publicClaimAuthorized).toBe(false);
+  });
+
+  it("keeps the historical Lab.tsx personas and unimplemented workflow outside the active application", () => {
+    const activeNames = new Set(RECOVERED_AGENT_PROFILES.map(profile => profile.name));
+    expect(LAB_TSX_RECOVERY_EVIDENCE.sha256).toBe("6d0c43ed28fdec1cf037c2d102b37005555dfeb5058c80fafa21b4c87ee8e45a");
+    expect(LAB_TSX_RECOVERY_EVIDENCE.historicalPersonaLabels).toHaveLength(6);
+    expect(LAB_TSX_RECOVERY_EVIDENCE.historicalPersonaLabels.every(name => !activeNames.has(name))).toBe(true);
+    expect(LAB_TSX_RECOVERY_EVIDENCE.activeProfilesRecovered).toBe(0);
+    expect(LAB_TSX_RECOVERY_EVIDENCE.literalSecretDetected).toBe(false);
+    expect(LAB_TSX_RECOVERY_EVIDENCE.externalEndpointDetected).toBe(false);
+    expect(LAB_TSX_RECOVERY_EVIDENCE.excludedRuntimeElements).toContain("six_persona_parallel_response_claim");
+    expect(LAB_TSX_RECOVERY_EVIDENCE.runtimeIntegrationApproved).toBe(false);
   });
 });

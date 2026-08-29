@@ -117,3 +117,6 @@
 - [x] Register the new 8,199-byte `pasted_content.txt` revision with SHA-256 `4bb998ce86b8111dfc9a379966cb009e014214f4f5842724d073ef073b2a2a0a` as distinct from the earlier transcript artifact.
 - [x] Inventory its referenced Dynamic Root script/analysis, filing documents, technology domains, and named methods as source-location leads only; do not claim the referenced files are present or verified.
 - [x] Quarantine its validation, material-performance, drone-accuracy, biomedical, patent-claim-count, valuation, licensing, revenue, and historical tool-execution assertions from live product behavior and public claims.
+- [x] Register `Lab.tsx` by checksum and metadata, inspect it statically without execution, and scan for embedded secrets, external endpoints, unsafe browser behavior, and historical configuration.
+- [x] Compare `Lab.tsx` components, routes, data models, profiles, metrics, and engineering claims against the clean Axi Sovereign baseline; classify each element as safe recovery evidence, already implemented, unsupported, or excluded.
+- [x] Integrate only source-backed safe Lab functionality, if any, and add regression coverage preventing mock data, fabricated engineering output, synthetic approvals, credential paths, or unsupported operational claims from entering the deployable application.
