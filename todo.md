@@ -132,3 +132,5 @@
 - [x] Preserve the claimed 22-digit calculation in under 30 seconds as an unverified owner performance attestation pending reproducible inputs, environment, timing method, outputs, and independent verification.
 - [x] Supersede the earlier third-party mission-critical relationship entry for this foundational Sigma/Archimedes context: the owner confirmed there was no third party involved here.
 - [x] Remove partner, contract, contribution, endorsement, and IP-rights inferences from the foundational lineage record and add regression coverage for the corrected no-third-party boundary.
+- [x] Checksum the newly supplied `lattice_gyroid_2mm_1785903150830.stl`, compare it with the existing registered gyroid artifact, and deduplicate an identical file by reference.
+- [x] Preserve the re-supplied STL as archive-only geometry evidence and do not infer printability, simulation, physical testing, material performance, safety, manufacturing readiness, or machine-ready G-code.
