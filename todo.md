@@ -137,3 +137,9 @@
 - [x] Register the 5,728-byte `pasted_content.txt` revision with SHA-256 `292e4b66e3e8b65c01eb60e5a5b017ffeef4a20760bb42cb786849fe9c1709a8` as distinct from the earlier 8,008-byte and 8,199-byte transcript artifacts.
 - [x] Determine whether this revision is a truncated subset or adds new attributable source leads; preserve only new evidence and do not duplicate prior claim records.
 - [x] Quarantine all unsupported Dynamic Root, filing, drone, materials, biomedical, revenue, partnership, validation, and historical tool-execution assertions in this revision.
+
+- [x] Register `Axi-Sovereign__A_Sovereign_Autonomous_Research_&_D.pdf` by checksum and package metadata as confidential document evidence; keep the original and extracted text outside the deployable project.
+- [x] Classify the PDF’s 25-agent roster and three filing references as document-sourced leads, preserving the distinction between document assertions, source-backed active profiles, and the owner-described 42-profile historical environment.
+- [x] Quarantine the PDF’s Dynamic Root formula, QRLS/AMIL performance targets, autonomous-operation claims, patent/legal assertions, revenue/valuation model, compliance/security claims, and sovereign-infrastructure target as unverified or future-design content.
+- [x] Add a confidential PDF audit and regression coverage proving that no PDF-only claims or unsupported roster entries become active routing, engineering validation, legal conclusions, commercial metrics, or public product claims.
+- [x] Re-run type, regression, and production-build validation before checkpointing the foundational PDF intake.

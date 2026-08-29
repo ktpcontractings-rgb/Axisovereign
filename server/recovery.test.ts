@@ -5,6 +5,7 @@ import { ARCHIMEDES_ORIGIN_ATTESTATION, FOUNDATIONAL_DOCX_EVIDENCE, FOUNDATIONAL
 import { LAB_TSX_RECOVERY_EVIDENCE } from "../shared/labSourceEvidence";
 import { VISIBLE_ROSTER_SCREENSHOT_EVIDENCE } from "../shared/rosterEvidence";
 import { PASTED_CONTENT_BREAKTHROUGH_ASSERTIONS_EVIDENCE, PASTED_CONTENT_TRANSCRIPT_EVIDENCE, TRUNCATED_BREAKTHROUGH_TRANSCRIPT_EVIDENCE } from "../shared/transcriptEvidence";
+import { AXI_SOVEREIGN_WHITEPAPER_EVIDENCE } from "../shared/pdfWhitepaperEvidence";
 
 describe("Axi Sovereign clean recovery baseline", () => {
   it("uses the required company identity and never references the retired project name", () => {
@@ -103,6 +104,27 @@ describe("Axi Sovereign clean recovery baseline", () => {
     expect(LAB_TSX_RECOVERY_EVIDENCE.externalEndpointDetected).toBe(false);
     expect(LAB_TSX_RECOVERY_EVIDENCE.excludedRuntimeElements).toContain("six_persona_parallel_response_claim");
     expect(LAB_TSX_RECOVERY_EVIDENCE.runtimeIntegrationApproved).toBe(false);
+  });
+
+  it("quarantines the supplied white paper as document evidence without activating its roster or claims", () => {
+    const evidence = AXI_SOVEREIGN_WHITEPAPER_EVIDENCE;
+    expect(evidence.sha256).toBe("9d1aca39a50f8b55f0ca909bb7d6e296f6ff06084feab9f9831678c90a1b04de");
+    expect(evidence.pageCount).toBe(20);
+    expect(evidence.documentOrganization).toBe("Axiomatic Dynamic Sovereignty LLC");
+    expect(evidence.attributionStatus).toContain("unresolved");
+    expect(evidence.rosterClaims.documentClaimedCount).toBe(25);
+    expect(evidence.rosterClaims.recoveredActiveCount).toBe(20);
+    expect(evidence.rosterClaims.historicalOwnerDescribedCount).toBe(42);
+    expect(evidence.rosterClaims.documentRosterIsActivationSource).toBe(false);
+    expect(evidence.sourceBackedActiveProfileCount).toBe(0);
+    expect(evidence.activeCapabilitiesAuthorized).toBe(false);
+    expect(evidence.publicReleaseAuthorized).toBe(false);
+    expect(evidence.legalConclusionsAuthorized).toBe(false);
+    expect(evidence.engineeringValidationAuthorized).toBe(false);
+    expect(evidence.quarantinedClaimCategories).toContain("dynamic-root-formula-and-validation");
+    expect(evidence.quarantinedClaimCategories).toContain("qrls-and-amil-performance-targets");
+    expect(evidence.quarantinedClaimCategories).toContain("revenue-valuation-and-market-opportunity");
+    expect(evidence.noRuntimeIntegration).toBe(true);
   });
 
   it("preserves the foundational DOCX and Archimedes lineage without converting attestations into capabilities", () => {
