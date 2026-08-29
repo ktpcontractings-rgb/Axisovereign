@@ -125,8 +125,8 @@
 - [x] Extract and preserve its internal chronology, early personas, system concepts, and referenced artifacts with page/section context, distinguishing direct document evidence from owner interpretation and later corroboration.
 - [x] Compare the DOCX with `Lab.tsx`, the 20 active source-backed profiles, screenshot/transcript-derived leads, and later Boardroom architecture; activate nothing from names or claims alone.
 - [x] Publish a confidential foundational-lineage audit that records safe recoverable concepts and quarantines unsupported engineering, business, legal, credential, performance, or autonomous-agent claims.
-- [x] Record the owner attestation that the early Sigma/Monolith team worked with an unidentified third party on mission-critical systems, while leaving partner identity, contract status, contribution, endorsement, and IP ownership unresolved.
-- [x] Require an original agreement, attributable correspondence, statement of work, or project record before assigning any foundational document, technical contribution, or system capability to that third party.
+- [x] Record the provisional third-party interpretation with unresolved attribution; this entry was later superseded by the owner’s explicit no-third-party correction for the foundational Sigma/Archimedes context.
+- [x] Apply the provisional corroboration gate before attribution; the owner’s later correction made third-party attribution inapplicable to this foundational context.
 - [x] Correct the early Lab lineage so Euclid, Gauss, Turing, Ramanujan, Shannon, and Noether are recorded as internal personas/components of Archimedes’ first program—not standalone members of the historical 42-agent roster.
 - [x] Record the owner-attested evolution of Archimedes from a mathematics-and-cryptology program to SHA-256 Vault Keeper without expanding the active profile beyond direct source-backed instructions.
 - [x] Preserve the claimed 22-digit calculation in under 30 seconds as an unverified owner performance attestation pending reproducible inputs, environment, timing method, outputs, and independent verification.
