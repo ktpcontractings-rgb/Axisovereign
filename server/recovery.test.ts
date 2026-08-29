@@ -4,7 +4,7 @@ import { COMPANY_NAME, RECOVERY_BOUNDARIES, RECOVERY_STATUS } from "../shared/re
 import { ARCHIMEDES_ORIGIN_ATTESTATION, FOUNDATIONAL_DOCX_EVIDENCE, FOUNDATIONAL_NO_THIRD_PARTY_CORRECTION } from "../shared/foundationalEvidence";
 import { LAB_TSX_RECOVERY_EVIDENCE } from "../shared/labSourceEvidence";
 import { VISIBLE_ROSTER_SCREENSHOT_EVIDENCE } from "../shared/rosterEvidence";
-import { PASTED_CONTENT_BREAKTHROUGH_ASSERTIONS_EVIDENCE, PASTED_CONTENT_TRANSCRIPT_EVIDENCE } from "../shared/transcriptEvidence";
+import { PASTED_CONTENT_BREAKTHROUGH_ASSERTIONS_EVIDENCE, PASTED_CONTENT_TRANSCRIPT_EVIDENCE, TRUNCATED_BREAKTHROUGH_TRANSCRIPT_EVIDENCE } from "../shared/transcriptEvidence";
 
 describe("Axi Sovereign clean recovery baseline", () => {
   it("uses the required company identity and never references the retired project name", () => {
@@ -75,6 +75,17 @@ describe("Axi Sovereign clean recovery baseline", () => {
     expect(evidence.contradictionsAndLimits).toHaveLength(3);
     expect(evidence.referencedArtifactsPresentInAttachment).toBe(false);
     expect(evidence.currentValidationEstablished).toBe(false);
+    expect(evidence.publicClaimAuthorized).toBe(false);
+  });
+
+  it("deduplicates the shorter truncated breakthrough-summary revision without creating new source leads", () => {
+    const evidence = TRUNCATED_BREAKTHROUGH_TRANSCRIPT_EVIDENCE;
+    expect(evidence.sha256).toBe("292e4b66e3e8b65c01eb60e5a5b017ffeef4a20760bb42cb786849fe9c1709a8");
+    expect(evidence.byteSize).toBe(5728);
+    expect(evidence.newSourceLeads).toHaveLength(0);
+    expect(evidence.duplicatedLeadCategories).toContain("dynamic_root_script_and_analysis");
+    expect(evidence.unsupportedClaimCategories).toContain("historical_tool_or_ledger_execution");
+    expect(evidence.runtimeIntegrationApproved).toBe(false);
     expect(evidence.publicClaimAuthorized).toBe(false);
   });
 

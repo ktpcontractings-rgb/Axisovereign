@@ -59,3 +59,31 @@ export const PASTED_CONTENT_BREAKTHROUGH_ASSERTIONS_EVIDENCE = {
   currentValidationEstablished: false,
   publicClaimAuthorized: false,
 } as const;
+
+export const TRUNCATED_BREAKTHROUGH_TRANSCRIPT_EVIDENCE = {
+  fileName: "pasted_content.txt",
+  sha256: "292e4b66e3e8b65c01eb60e5a5b017ffeef4a20760bb42cb786849fe9c1709a8",
+  byteSize: 5728,
+  evidenceClass: "shorter_truncated_generated_summary_recovery_evidence",
+  relationshipToPriorArtifact: "Substantively overlaps the opening of the 8,199-byte breakthrough-assertions artifact and ends mid-sentence; the prior raw upload was replaced under the same filename, so no exact byte-prefix assertion is made.",
+  newSourceLeads: [],
+  duplicatedLeadCategories: [
+    "dynamic_root_script_and_analysis",
+    "filing_records",
+    "lidar_rtk_swarm",
+    "materials_and_structural_analysis",
+    "biomedical_4d_printing",
+  ],
+  unsupportedClaimCategories: [
+    "dynamic_root_validation",
+    "filing_status_scope_or_claim_count",
+    "drone_accuracy_or_detection_performance",
+    "materials_or_lattice_performance",
+    "biomedical_performance_or_safety",
+    "valuation_revenue_or_licensing",
+    "partnership_or_market_readiness",
+    "historical_tool_or_ledger_execution",
+  ],
+  runtimeIntegrationApproved: false,
+  publicClaimAuthorized: false,
+} as const;
