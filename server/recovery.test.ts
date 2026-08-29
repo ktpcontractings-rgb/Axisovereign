@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AXI_SYSTEM_GUARDRAILS, RECOVERED_AGENT_PROFILES } from "../shared/axi";
 import { COMPANY_NAME, RECOVERY_BOUNDARIES, RECOVERY_STATUS } from "../shared/recovery";
+import { ARCHIMEDES_ORIGIN_ATTESTATION, FOUNDATIONAL_DOCX_EVIDENCE, FOUNDATIONAL_THIRD_PARTY_ATTESTATION } from "../shared/foundationalEvidence";
 import { LAB_TSX_RECOVERY_EVIDENCE } from "../shared/labSourceEvidence";
 import { VISIBLE_ROSTER_SCREENSHOT_EVIDENCE } from "../shared/rosterEvidence";
 import { PASTED_CONTENT_BREAKTHROUGH_ASSERTIONS_EVIDENCE, PASTED_CONTENT_TRANSCRIPT_EVIDENCE } from "../shared/transcriptEvidence";
@@ -82,10 +83,35 @@ describe("Axi Sovereign clean recovery baseline", () => {
     expect(LAB_TSX_RECOVERY_EVIDENCE.sha256).toBe("6d0c43ed28fdec1cf037c2d102b37005555dfeb5058c80fafa21b4c87ee8e45a");
     expect(LAB_TSX_RECOVERY_EVIDENCE.historicalPersonaLabels).toHaveLength(6);
     expect(LAB_TSX_RECOVERY_EVIDENCE.historicalPersonaLabels.every(name => !activeNames.has(name))).toBe(true);
+    expect(LAB_TSX_RECOVERY_EVIDENCE.ownerConfirmedNotInHistorical42).toBe(true);
+    expect(LAB_TSX_RECOVERY_EVIDENCE.ownerConfirmedAsInternalArchimedesProgramPersonas).toBe(true);
+    expect(LAB_TSX_RECOVERY_EVIDENCE.standaloneAgentStatus).toBe(false);
     expect(LAB_TSX_RECOVERY_EVIDENCE.activeProfilesRecovered).toBe(0);
+    expect(LAB_TSX_RECOVERY_EVIDENCE.eligibleForRosterCountOrRouting).toBe(false);
     expect(LAB_TSX_RECOVERY_EVIDENCE.literalSecretDetected).toBe(false);
     expect(LAB_TSX_RECOVERY_EVIDENCE.externalEndpointDetected).toBe(false);
     expect(LAB_TSX_RECOVERY_EVIDENCE.excludedRuntimeElements).toContain("six_persona_parallel_response_claim");
     expect(LAB_TSX_RECOVERY_EVIDENCE.runtimeIntegrationApproved).toBe(false);
+  });
+
+  it("preserves the foundational DOCX and Archimedes lineage without converting attestations into capabilities", () => {
+    const archimedes = RECOVERED_AGENT_PROFILES.find(profile => profile.slug === "archimedes");
+    const activeNames = new Set(RECOVERED_AGENT_PROFILES.map(profile => profile.name));
+
+    expect(FOUNDATIONAL_DOCX_EVIDENCE.sha256).toBe("e005c85ca74fc570412ae510ba972d45a63102e51369e8d51dd842802572f15e");
+    expect(FOUNDATIONAL_DOCX_EVIDENCE.packageRiskMarkers).toEqual({ macros: false, embeddedObjects: false, externalLinks: false });
+    expect(FOUNDATIONAL_DOCX_EVIDENCE.documentNature).toBe("generated_summary_of_source_images_not_original_pitch_deck");
+    expect(FOUNDATIONAL_DOCX_EVIDENCE.currentTechnicalValidationEstablished).toBe(false);
+    expect(FOUNDATIONAL_DOCX_EVIDENCE.publicReleaseAuthorized).toBe(false);
+
+    expect(ARCHIMEDES_ORIGIN_ATTESTATION.ownerAttestedInternalPersonas).toHaveLength(6);
+    expect(ARCHIMEDES_ORIGIN_ATTESTATION.ownerAttestedInternalPersonas.every(name => !activeNames.has(name))).toBe(true);
+    expect(ARCHIMEDES_ORIGIN_ATTESTATION.historical42RosterContribution).toBe(0);
+    expect(ARCHIMEDES_ORIGIN_ATTESTATION.currentProfileExpandedByAttestation).toBe(false);
+    expect(ARCHIMEDES_ORIGIN_ATTESTATION.performanceVerificationStatus).toBe("unverified_pending_reproducible_benchmark");
+    expect(archimedes?.title).toBe(ARCHIMEDES_ORIGIN_ATTESTATION.currentSourceBackedRole);
+
+    expect(FOUNDATIONAL_THIRD_PARTY_ATTESTATION.thirdPartyIdentity).toBe("unresolved");
+    expect(FOUNDATIONAL_THIRD_PARTY_ATTESTATION.ipOwnershipEffect).toBe("unresolved");
   });
 });

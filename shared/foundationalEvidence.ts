@@ -1,0 +1,65 @@
+export const FOUNDATIONAL_DOCX_EVIDENCE = {
+  fileName: "b832a420-f446-11f0-b5c6-f553725a5a6e.docx",
+  sha256: "e005c85ca74fc570412ae510ba972d45a63102e51369e8d51dd842802572f15e",
+  byteSize: 25287,
+  packageMetadata: {
+    creator: "Ted Pridemore",
+    lastModifiedBy: "Ted Pridemore",
+    createdAt: "2025-12-31T15:08:00Z",
+    modifiedAt: "2025-12-31T15:17:00Z",
+    revision: 7,
+  },
+  packageRiskMarkers: {
+    macros: false,
+    embeddedObjects: false,
+    externalLinks: false,
+  },
+  evidenceClass: "owner_identified_foundational_origin_record",
+  chronologyStatus: "owner_attested_near_beginning",
+  documentNature: "generated_summary_of_source_images_not_original_pitch_deck",
+  safeLineageConcepts: [
+    "Sigma System and Monolith naming",
+    "mathematics and cryptology origin",
+    "licensing blueprints rather than operating manufacturing",
+    "cross-domain research framing",
+    "need for external simulation, testing, and qualified review",
+  ],
+  unsupportedClaimCategories: [
+    "dynamic_root_or_awm_validation",
+    "mathematical_metric_result",
+    "space_or_fusion_performance",
+    "post_quantum_security",
+    "material_or_thermal_performance",
+    "business_valuation_revenue_or_market_comparable",
+    "patent_strategy_status_scope_or_cost",
+    "third_party_partnership_or_endorsement",
+  ],
+  currentTechnicalValidationEstablished: false,
+  currentCommercialValidationEstablished: false,
+  currentLegalConclusionEstablished: false,
+  publicReleaseAuthorized: false,
+} as const;
+
+export const ARCHIMEDES_ORIGIN_ATTESTATION = {
+  currentActiveProfileSlug: "archimedes",
+  ownerAttestedOriginalProgramDomain: "mathematics_and_cryptology",
+  ownerAttestedInternalPersonas: ["Euclid", "Gauss", "Turing", "Ramanujan", "Shannon", "Noether"],
+  internalPersonasWereStandaloneHistoricalAgents: false,
+  historical42RosterContribution: 0,
+  ownerAttestedLaterRole: "SHA-256 Vault Keeper",
+  currentSourceBackedRole: "Chief Cryptologist & Truth Ledger Guardian",
+  currentProfileExpandedByAttestation: false,
+  ownerAttestedPerformanceClaim: "22-digit mathematics in under 30 seconds",
+  performanceVerificationStatus: "unverified_pending_reproducible_benchmark",
+  requiredBenchmarkEvidence: ["exact inputs", "expected outputs", "runtime environment", "timing method", "execution log", "independent verification"],
+} as const;
+
+export const FOUNDATIONAL_THIRD_PARTY_ATTESTATION = {
+  ownerAttestedRelationship: "The early Sigma/Monolith team worked with a third party to support mission-critical systems.",
+  thirdPartyIdentity: "unresolved",
+  contractStatus: "unresolved",
+  technicalContribution: "unresolved",
+  endorsementStatus: "unresolved",
+  ipOwnershipEffect: "unresolved",
+  requiredCorroboration: ["original agreement", "attributable correspondence", "statement of work", "project record"],
+} as const;

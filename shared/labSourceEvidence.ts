@@ -4,6 +4,11 @@ export const LAB_TSX_RECOVERY_EVIDENCE = {
   byteSize: 9746,
   evidenceClass: "historical_frontend_source_evidence",
   historicalPersonaLabels: ["Euclid", "Gauss", "Turing", "Ramanujan", "Shannon", "Noether"],
+  ownerConfirmedNotInHistorical42: true,
+  ownerConfirmedAsInternalArchimedesProgramPersonas: true,
+  standaloneAgentStatus: false,
+  parentProgram: "Archimedes first mathematics-and-cryptology program",
+  ownerConfirmationDate: "2026-08-29",
   safeConceptsAlreadyImplemented: [
     "authenticated_workspace_boundary",
     "bounded_session_history",
@@ -22,5 +27,6 @@ export const LAB_TSX_RECOVERY_EVIDENCE = {
   literalSecretDetected: false,
   externalEndpointDetected: false,
   activeProfilesRecovered: 0,
+  eligibleForRosterCountOrRouting: false,
   runtimeIntegrationApproved: false,
 } as const;
