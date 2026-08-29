@@ -39,7 +39,7 @@
 - [x] Inventory and compare the supplied patent and TSDRD documents, preserving provenance and separating internal evidence from public claims.
 - [x] Record the supplied Boardroom screenshots as checksum-preserved, non-re-rendered recovery evidence without inferring uninspected content.
 - [x] Register the expanded historical screenshot archive without re-rendering it and preserve its file-level provenance.
-- [x] Obtain a user-provided transcription or separately authorized review before extracting Boardroom interface, roster, or session metadata from screenshot content; authorization was limited to the roster screenshot presented in-message, and all other protected screenshots remain unreviewed and must not be reopened.
+- [ ] Obtain a user-provided transcription or separately authorized review before extracting Boardroom interface, roster, or session metadata from screenshot content.
 - [x] Inventory the multi-agent orchestration filing receipt and `ppa3doc.docx`, preserving filing metadata as internal evidence without making legal-status conclusions.
 - [x] Audit the supplied Sovereign Boardroom Vault GitHub repository as a read-only recovery source and inventory its agent, route, schema, engineering, and deployment artifacts.
 - [x] Compare repository artifacts with the clean Axi Sovereign rebuild and integrate only verified secure additions without executing or deploying the raw repository unchanged.
@@ -125,12 +125,10 @@
 - [x] Extract and preserve its internal chronology, early personas, system concepts, and referenced artifacts with page/section context, distinguishing direct document evidence from owner interpretation and later corroboration.
 - [x] Compare the DOCX with `Lab.tsx`, the 20 active source-backed profiles, screenshot/transcript-derived leads, and later Boardroom architecture; activate nothing from names or claims alone.
 - [x] Publish a confidential foundational-lineage audit that records safe recoverable concepts and quarantines unsupported engineering, business, legal, credential, performance, or autonomous-agent claims.
-- [x] Record the provisional third-party interpretation with unresolved attribution; this entry was later superseded by the owner’s explicit no-third-party correction for the foundational Sigma/Archimedes context.
-- [x] Apply the provisional corroboration gate before attribution; the owner’s later correction made third-party attribution inapplicable to this foundational context.
+- [x] Record the owner attestation that the early Sigma/Monolith team worked with an unidentified third party on mission-critical systems, while leaving partner identity, contract status, contribution, endorsement, and IP ownership unresolved.
+- [x] Require an original agreement, attributable correspondence, statement of work, or project record before assigning any foundational document, technical contribution, or system capability to that third party.
 - [x] Correct the early Lab lineage so Euclid, Gauss, Turing, Ramanujan, Shannon, and Noether are recorded as internal personas/components of Archimedes’ first program—not standalone members of the historical 42-agent roster.
 - [x] Record the owner-attested evolution of Archimedes from a mathematics-and-cryptology program to SHA-256 Vault Keeper without expanding the active profile beyond direct source-backed instructions.
 - [x] Preserve the claimed 22-digit calculation in under 30 seconds as an unverified owner performance attestation pending reproducible inputs, environment, timing method, outputs, and independent verification.
 - [x] Supersede the earlier third-party mission-critical relationship entry for this foundational Sigma/Archimedes context: the owner confirmed there was no third party involved here.
 - [x] Remove partner, contract, contribution, endorsement, and IP-rights inferences from the foundational lineage record and add regression coverage for the corrected no-third-party boundary.
-- [x] Checksum the newly supplied `lattice_gyroid_2mm_1785903150830.stl`, compare it with the existing registered gyroid artifact, and deduplicate an identical file by reference.
-- [x] Preserve the re-supplied STL as archive-only geometry evidence and do not infer printability, simulation, physical testing, material performance, safety, manufacturing readiness, or machine-ready G-code.

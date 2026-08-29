@@ -18,7 +18,7 @@
 | `225818_64077647_05-29-2026_APP.TEXT.docx` | Documentation / IP evidence | Unresolved origin | Requires owner review | Passive extraction identifies an AMIL provisional-application draft, substantively aligned at a high level with the separate AMIL PDF and abstract. Preserve as a distinct original; do not merge, replace, attribute, or publish its technical statements as validated claims. |
 | `MIXED_BATCH_CLASSIFICATION.md` | Intake decision register | Cross-company classification record | Current | Records filename, checksum, and recovery-relevance decisions for the nine-file mixed batch. Original user files remain outside the deployed project and are not incorporated as public assets. |
 | `ORGANIZATIONAL_LINEAGE.md` | Owner-confirmed lineage record | Shared lineage | Current | Distinguishes migrated TDAI core/legal-specialist profiles from separate TDAI company records and records the source-evidence threshold for individual Axi Sovereign profile activation. |
-| Re-submitted `lattice_gyroid_2mm_1785903150830.stl` | Duplicate receipt | Unresolved technical-asset origin | Deduplicated | Re-supplied again on 2026-08-29; exact SHA-256 `5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1` match to the previously preserved STL. No second asset or geometry record was created. |
+| Re-submitted `lattice_gyroid_2mm_1785903150830.stl` | Duplicate receipt | Unresolved technical-asset origin | Deduplicated | Exact SHA-256 match to the previously preserved STL; no second asset or geometry record created. |
 
 ## Decision log format
 
