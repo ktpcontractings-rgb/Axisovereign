@@ -39,7 +39,7 @@
 - [x] Inventory and compare the supplied patent and TSDRD documents, preserving provenance and separating internal evidence from public claims.
 - [x] Record the supplied Boardroom screenshots as checksum-preserved, non-re-rendered recovery evidence without inferring uninspected content.
 - [x] Register the expanded historical screenshot archive without re-rendering it and preserve its file-level provenance.
-- [ ] Obtain a user-provided transcription or separately authorized review before extracting Boardroom interface, roster, or session metadata from screenshot content.
+- [x] Obtain a user-provided transcription or separately authorized review before extracting Boardroom interface, roster, or session metadata from screenshot content; authorization was limited to the roster screenshot presented in-message, and all other protected screenshots remain unreviewed and must not be reopened.
 - [x] Inventory the multi-agent orchestration filing receipt and `ppa3doc.docx`, preserving filing metadata as internal evidence without making legal-status conclusions.
 - [x] Audit the supplied Sovereign Boardroom Vault GitHub repository as a read-only recovery source and inventory its agent, route, schema, engineering, and deployment artifacts.
 - [x] Compare repository artifacts with the clean Axi Sovereign rebuild and integrate only verified secure additions without executing or deploying the raw repository unchanged.
