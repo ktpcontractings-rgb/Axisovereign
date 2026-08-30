@@ -214,6 +214,31 @@ const boardroomRouter = router({
     await appendMessage({ sessionId: input.sessionId, agentId: selectedAgent.id, role: "assistant", content: response });
     return { agent: { slug: selectedAgent.slug, name: selectedAgent.name, accent: selectedAgent.accent }, content: response };
   }),
+  roundtable: protectedProcedure.input(z.object({
+    sessionId: z.number().int().positive(),
+    content: z.string().trim().min(1).max(6000),
+    agentSlugs: z.array(z.string().min(1).max(64)).min(1).max(8),
+  })).mutation(async ({ ctx, input }) => {
+    requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
+    await ensureRecoveredAgents();
+    const selectedAgents = (await Promise.all(Array.from(new Set(input.agentSlugs)).map(slug => getAgentBySlug(slug)))).filter((agent): agent is NonNullable<typeof agent> => Boolean(agent && agent.status === "active"));
+    if (!selectedAgents.length) throw new TRPCError({ code: "BAD_REQUEST", message: "At least one active source-backed profile is required." });
+    await appendMessage({ sessionId: input.sessionId, userId: ctx.user.id, role: "user", content: input.content });
+    const history = (await getSessionMessages(input.sessionId)).slice(-12).map(message => ({ role: message.role === "assistant" ? "assistant" as const : "user" as const, content: message.content }));
+    const responses = await Promise.all(selectedAgents.map(async agent => {
+      let content = continuityResponse(agent.name, agent.title, input.content);
+      try {
+        const result = await invokeLLM({ model: "claude-haiku-4-5", maxTokens: 500, messages: [{ role: "system", content: agent.systemPrompt }, ...history] });
+        const generated = result.choices[0]?.message?.content;
+        if (typeof generated === "string" && generated.trim()) content = generated.trim();
+      } catch (error) {
+        console.error("[Boardroom] roundtable agent unavailable", { agent: agent.slug, error });
+      }
+      await appendMessage({ sessionId: input.sessionId, agentId: agent.id, role: "assistant", content });
+      return { agent: { slug: agent.slug, name: agent.name, accent: agent.accent }, content };
+    }));
+    return { responses };
+  }),
   archiveSession: protectedProcedure.input(z.object({ sessionId: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
     requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
     const messages = await getSessionMessages(input.sessionId);

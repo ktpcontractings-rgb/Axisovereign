@@ -160,3 +160,35 @@
 
 - [x] Treat the Dynamic Root as confidential Axi Sovereign, LLC trade-secret subject matter in all recovery and rebuild records, with no disclosure, public rendering, external-model transmission, or secret-bearing portability export.
 - [x] Add regression coverage proving Dynamic Root handling preserves restricted metadata and custody references without asserting legal validity, ownership, enforceability, or reproducibility.
+
+- [ ] Make the shared Boardroom—not administrative forms—the primary Axi Sovereign, LLC interaction: one room, persistent strategy sessions, visible participants, and a continuous dialogue record.
+- [ ] Allow the Chairman to address any active source-backed agent at any time and switch participants without leaving the shared session.
+- [ ] Add human-approved cross-agent referral and multi-agent dialogue orchestration with transparent participant attribution and no fabricated responses when the managed provider is unavailable.
+- [ ] Validate the shared-room experience across authenticated desktop and mobile layouts with regression coverage for session ownership, participant access, and safe fallback behavior.
+
+- [ ] Rebuild the primary Boardroom as a shared room with persistent strategy sessions, visible active participants, and one continuous Chairman dialogue.
+- [ ] Enable direct conversation with any active source-backed agent and on-demand participant selection without leaving the shared session.
+- [ ] Add transparent multi-agent dialogue and cross-domain referral records, using real managed responses when available and explicit non-generative fallback when unavailable.
+- [ ] Connect Boardroom ideas to human-governed research work without fabricating findings, agent credentials, engineering results, or autonomous external actions.
+- [ ] Validate the shared-room product behavior on authenticated desktop and mobile layouts with regression coverage and a new checkpoint.
+
+- [ ] Make the Hive agent-led rather than form-led: agents initiate approved research tasks, exchange findings in a shared room, hand work across specialties, and return owner-facing decisions or evidence gaps.
+- [ ] Implement persistent strategy sessions with multi-agent participation, dialogue attribution, on-demand agent inclusion, and resumable work state.
+- [ ] Implement autonomous-but-bounded research task execution with explicit task budgets, evidence requirements, approval gates, retries, and safe stop conditions.
+- [ ] Connect agent findings to research sprint records and evaluation history without fabricating findings, continuous learning, credentials, metrics, or completed external actions.
+- [ ] Validate the agent-led Hive loop and preserve a rollback checkpoint before any domain cutover.
+
+- [ ] Make revenue-focused autonomous R&D and IP licensing the primary product narrative and workspace, with evidence controls presented as trust infrastructure rather than the main product.
+- [ ] Restore a shared commercial Boardroom where agents develop ideas, identify licensable opportunities, and hand approved concepts into technical package and licensing workflows.
+- [ ] Preserve truthful commercial boundaries: no fabricated revenue, valuation, customer, market, patent, performance, or licensing claims; all financial and legal actions remain owner/counsel governed.
+- [ ] Validate the revenue-focused Boardroom and licensing path before creating a new checkpoint; do not change axisovereign.com or www.axisovereign.com.
+
+- [x] Treat the supplied Axi Sovereign, LLC white paper as the authoritative product specification for the Hive operating model, not merely as quarantined historical evidence.
+- [ ] Rebuild the visible product around an agent-led shared Boardroom, autonomous research cycles, idea development, and revenue-focused IP licensing rather than recovery administration forms.
+- [ ] Implement real agent collaboration and strategy-session behavior with direct participant access, cross-domain handoffs, and persistent dialogue while retaining only narrow safeguards for disclosure, legal/financial commitments, physical execution, and irreversible changes.
+- [ ] Validate the white-paper-directed product behavior and document the exact remaining provider, evidence, and infrastructure prerequisites without claiming unsupported historical recovery.
+
+- [ ] Reconstruct the original-product charter around Dynamic Root-centered lattice/material-science R&D, shared Hive collaboration, and revenue-focused licensing instead of recovery administration.
+- [ ] Make lattice engineering, quantum materials, molecular engineering, and related source-backed workstreams first-class participants in the shared R&D Boardroom.
+- [ ] Connect agent-led research ideas to licensable technical-package candidates without exposing Dynamic Root substance or claiming unverified performance, patent scope, or revenue.
+- [ ] Validate the original-product reconstruction against the white paper, available visual/source evidence, and the current project while preserving rollback and domain safety.

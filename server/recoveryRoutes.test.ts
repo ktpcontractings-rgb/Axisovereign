@@ -21,7 +21,9 @@ describe("Axi Sovereign recovery routes", () => {
 
   it("rejects anonymous access to recovered Boardroom, Vault, and Ledger procedures", async () => {
     const caller = appRouter.createCaller(anonymousContext());
-    await expect(caller.boardroom.getOrCreateSession()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+          await expect(caller.boardroom.getOrCreateSession()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+      await expect(caller.boardroom.roundtable({ sessionId: 1, content: "Research lattice licensing opportunities", agentSlugs: ["sigma"] })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+
     await expect(caller.vault.list()).rejects.toMatchObject({ code: "FORBIDDEN" });
     await expect(caller.ledger.list()).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
