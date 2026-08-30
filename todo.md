@@ -15,7 +15,7 @@
 - [ ] Create a final checkpoint and provide the deployment-ready project with no automatic publishing or DNS modification.
 - [x] Repair the compact mobile workspace navigation so all Boardroom Vault labels remain distinct and readable.
 - [x] Document the clean-launch boundary for extended recovered modules that are schema-ready but require separate credential and workflow validation before activation.
-- [x] Resolve the managed Boardroom response-service availability and rerun a successful fresh agent-response validation before production cutover.
+- [ ] Resolve the managed Boardroom response-service availability and rerun a successful fresh agent-response validation before production cutover.
 - [x] Re-test the managed Boardroom model with a nonsensitive fresh prompt, record provider/model/date and exact failure or success status, and preserve transparent continuity mode if generation remains unavailable.
 - [x] Confirm that any continuity response is labeled as a non-generative holding record and is never represented as agent advice, analysis, technical output, or launch validation.
 - [x] Inventory the supplied Axi-Sovereign MHT archive and selectively integrate only verified safe recovered content or functionality.
@@ -155,7 +155,7 @@
 
 - [x] Define a real-R&D operating model for Axi Sovereign, LLC with agent roles, task decomposition, evidence retrieval, cross-domain referral, accountable ownership, and human approval gates.
 - [x] Add an agent evaluation and improvement framework with reproducible test cases, source-grounded scoring, latency/error measurements, regression history, and no fabricated performance claims.
-- [x] Prioritize response speed through deterministic routing, bounded context retrieval, parallel-safe independent work, caching where appropriate, and explicit fallbacks without bypassing evidence or safety controls.
+- [ ] Prioritize response speed through deterministic routing, bounded context retrieval, parallel-safe independent work, caching where appropriate, and explicit fallbacks without bypassing evidence or safety controls.
 - [x] Implement the next real-R&D orchestration increment only after defining its security, external-tool, data-sovereignty, and non-autonomous-action boundaries.
 
 - [x] Treat the Dynamic Root as confidential Axi Sovereign, LLC trade-secret subject matter in all recovery and rebuild records, with no disclosure, public rendering, external-model transmission, or secret-bearing portability export.
