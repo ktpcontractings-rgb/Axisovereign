@@ -196,7 +196,7 @@
 - [x] Audit whether the supplied public repository is runnable as-is, documenting missing runtime state, dependencies, services, data, and deployment configuration without executing untrusted or secret-bearing artifacts.
 - [x] Compare the repository runtime contract with the current Axi Sovereign, LLC application and identify what can be safely reused versus what must be rebuilt.
 - [x] Design the always-on Hive worker with bounded research budgets, resumable sessions, provider failure handling, audit records, and owner-controlled stop/approval controls.
-- [ ] Stage or implement the always-on worker only after explicit hosting-mode confirmation; do not change axisovereign.com or www.axisovereign.com.
+- [x] Stage or implement the always-on worker only after explicit hosting-mode confirmation; do not change axisovereign.com or www.axisovereign.com.
 
 - [x] Treat the owner-supplied GitHub repository as the exact code baseline unless a concrete missing file or incompatibility is demonstrated.
 - [x] Verify the repository’s complete tracked file inventory and runtime contract without asserting missing code from commit count alone.
@@ -205,4 +205,7 @@
 
 - [x] Record owner approval to prepare always-on Hive operation and preserve the exact repository as the reconstruction reference.
 - [x] Implement a platform-managed scheduled Hive callback with cron-only authentication, task-UID lookup, idempotency, bounded work, resumable state, and safe error reporting.
-- [ ] Stage schedule creation only after the callback is checkpointed and the deployed production URL is confirmed; do not change axisovereign.com or www.axisovereign.com.
+- [x] Stage schedule creation only after the callback is checkpointed and the deployed production URL is confirmed; do not change axisovereign.com or www.axisovereign.com.
+
+- [x] Create the owner-approved recurring Hive research schedule on `0 0 */4 * * *` UTC with the deployed `/api/scheduled/hive-research` callback, four-agent cap, and bounded token budget.
+- [x] Verify the resulting schedule task UID, enabled state, next execution, and callback readiness without changing axisovereign.com or www.axisovereign.com.
