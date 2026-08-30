@@ -21,3 +21,7 @@ The next useful evidence package is either the original profile/configuration ex
 ## 2026-08-29 continuation note
 
 The autonomous R&D white paper was intake-registered under SHA-256 `9d1aca39a50f8b55f0ca909bb7d6e296f6ff06084feab9f9831678c90a1b04de` and checkpointed as confidential document evidence in version `6307901f`. Its 25-name roster, three filing references, Dynamic Root/QRLS/AMIL assertions, performance targets, revenue/valuation model, autonomous-operation claims, and sovereign-infrastructure target remain document-sourced or quarantined; none closes the managed-response, 42-profile, protected-screenshot, engineering-evidence, or final-cutover dependency. No fresh provider call was made because the last recorded managed completion was HTTP 412 usage exhausted, and continuity mode remains the non-generative safe state.
+
+## 2026-08-30 continuation note
+
+A fresh read-only probe reached the managed model catalog and returned available model identifiers, including `claude-haiku-4-5`, `claude-opus-4-6`, `claude-opus-4-7`, `claude-sonnet-4-6`, and `gemini-3.1-pro-preview`. This establishes catalog reachability only. No completion was invoked in this probe, no Dynamic Root or confidential source material was transmitted, and the prior recorded `claude-haiku-4-5` completion status remains HTTP 412 usage exhausted until a separate nonsensitive completion test succeeds. Agent advice, continuous learning, and response-quality claims remain unavailable or unvalidated.
