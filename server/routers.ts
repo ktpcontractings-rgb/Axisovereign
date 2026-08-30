@@ -239,6 +239,31 @@ const boardroomRouter = router({
     }));
     return { responses };
   }),
+  autonomousCycle: protectedProcedure.input(z.object({
+    sessionId: z.number().int().positive(),
+    objective: z.string().trim().min(1).max(6000),
+  })).mutation(async ({ ctx, input }) => {
+    requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
+    await ensureRecoveredAgents();
+    const routed = suggestRecoveredAgentProfilesFast(input.objective, []).slice(0, 4);
+    const selectedAgents = (await Promise.all(routed.map(profile => getAgentBySlug(profile.slug)))).filter((agent): agent is NonNullable<typeof agent> => Boolean(agent && agent.status === "active"));
+    if (!selectedAgents.length) throw new TRPCError({ code: "BAD_REQUEST", message: "No active source-backed participant matched this research objective." });
+    await appendMessage({ sessionId: input.sessionId, userId: ctx.user.id, role: "user", content: `[Hive research cycle] ${input.objective}` });
+    const history = (await getSessionMessages(input.sessionId)).slice(-12).map(message => ({ role: message.role === "assistant" ? "assistant" as const : "user" as const, content: message.content }));
+    const responses = await Promise.all(selectedAgents.map(async agent => {
+      let content = continuityResponse(agent.name, agent.title, input.objective);
+      try {
+        const result = await invokeLLM({ model: "claude-haiku-4-5", maxTokens: 650, messages: [{ role: "system", content: `${agent.systemPrompt}\n\nYou are participating in an Axi Sovereign, LLC Hive research cycle. Work independently on the objective, identify evidence needs, propose next research actions, and state uncertainty. Do not claim physical tests, legal conclusions, revenue, or confidential Root substance.` }, ...history] });
+        const generated = result.choices[0]?.message?.content;
+        if (typeof generated === "string" && generated.trim()) content = generated.trim();
+      } catch (error) {
+        console.error("[Boardroom] autonomous cycle agent unavailable", { agent: agent.slug, error });
+      }
+      await appendMessage({ sessionId: input.sessionId, agentId: agent.id, role: "assistant", content });
+      return { agent: { slug: agent.slug, name: agent.name, accent: agent.accent }, content };
+    }));
+    return { routedAgents: selectedAgents.map(agent => ({ slug: agent.slug, name: agent.name })), responses };
+  }),
   archiveSession: protectedProcedure.input(z.object({ sessionId: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
     requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
     const messages = await getSessionMessages(input.sessionId);
