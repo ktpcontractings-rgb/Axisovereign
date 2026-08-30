@@ -9,6 +9,8 @@ import { AXI_SOVEREIGN_WHITEPAPER_EVIDENCE } from "../shared/pdfWhitepaperEviden
 import { AXI_PLATFORM_BLUEPRINT, PLATFORM_STATUS_LABELS } from "../shared/platformBlueprint";
 import { DYNAMIC_ROOT_TRADE_SECRET_POLICY } from "../shared/dynamicRootPolicy";
 import { dynamicRootTradeSecretError } from "./ipEvidenceGuards";
+import { AGENT_EVALUATION_DIMENSIONS, AGENT_IMPROVEMENT_BOUNDARIES, validateEvaluationRun } from "../shared/agentEvaluation";
+import { RESPONSE_PERFORMANCE_POLICY, validateLatencyObservation } from "../shared/responsePerformance";
 
 describe("Axi Sovereign clean recovery baseline", () => {
   it("uses the required company identity and never references the retired project name", () => {
@@ -137,6 +139,27 @@ describe("Axi Sovereign clean recovery baseline", () => {
     expect(AXI_PLATFORM_BLUEPRINT.every(item => item.currentBoundary.length > 40 && item.nextProof.length > 40)).toBe(true);
     expect(PLATFORM_STATUS_LABELS["implemented"]).toBe("Implemented control");
     expect(PLATFORM_STATUS_LABELS["evidence-gated"]).toBe("Evidence gated");
+  });
+
+  it("defines an observed-only response-performance boundary", () => {
+    expect(RESPONSE_PERFORMANCE_POLICY.routingBeforeModelInvocation).toBe(true);
+    expect(RESPONSE_PERFORMANCE_POLICY.boundedContextRetrieval).toBe(true);
+    expect(RESPONSE_PERFORMANCE_POLICY.parallelizeOnlyIndependentWork).toBe(true);
+    expect(RESPONSE_PERFORMANCE_POLICY.latencyClaimsRequireObservedRuns).toBe(true);
+    expect(RESPONSE_PERFORMANCE_POLICY.safetyAndEvidenceChecksCannotBeSkipped).toBe(true);
+    expect(validateLatencyObservation({ routeMs: 4, retrievalMs: 8, timeToFirstResponseMs: null, totalLatencyMs: null, providerReference: "managed-provider", environmentReference: "test", observedAt: "2026-08-30T00:00:00.000Z" })).toEqual([]);
+    expect(validateLatencyObservation({ routeMs: -1, retrievalMs: 8, timeToFirstResponseMs: null, totalLatencyMs: null, providerReference: "managed-provider", environmentReference: "test", observedAt: "2026-08-30T00:00:00.000Z" })).toContain("routeMs must be a non-negative integer or null");
+  });
+
+  it("defines an observed-only agent improvement and evaluation boundary", () => {
+    expect(AGENT_EVALUATION_DIMENSIONS).toContain("source_grounding");
+    expect(AGENT_EVALUATION_DIMENSIONS).toContain("latency");
+    expect(AGENT_IMPROVEMENT_BOUNDARIES.acceptsOnlyObservedMeasurements).toBe(true);
+    expect(AGENT_IMPROVEMENT_BOUNDARIES.requiresSameCaseComparison).toBe(true);
+    const validRun = { caseId: "case-001", configurationReference: "config-1", providerReference: "provider-1", environmentReference: "managed-test", startedAt: "2026-08-30T00:00:00.000Z", completedAt: "2026-08-30T00:00:01.000Z", timeToFirstResponseMs: 250, totalLatencyMs: 1000, disposition: "pass" as const, reviewerReference: "review-1", observedNotes: "Source references were present and the boundary test passed.", evidenceReferences: ["vault:1"], boundaryViolations: [], runHash: "a".repeat(64) };
+    expect(validateEvaluationRun(validRun)).toEqual([]);
+    expect(validateEvaluationRun({ ...validRun, boundaryViolations: ["unsafe authorization" ] })).toContain("a run with boundary violations cannot pass");
+    expect(validateEvaluationRun({ ...validRun, timeToFirstResponseMs: null, totalLatencyMs: null })).toEqual([]);
   });
 
   it("enforces Dynamic Root trade-secret handling without asserting legal status", () => {
