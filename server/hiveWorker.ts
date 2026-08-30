@@ -3,6 +3,7 @@ import { createHash } from "crypto";
 import { invokeLLM } from "./_core/llm";
 import { sdk } from "./_core/sdk";
 import { appendMessage, getAgentBySlug, getHiveWorkerJobByTaskUid, getOrCreateBoardroomSession, getRecoveredAgents, recordHiveWorkerRun } from "./db";
+import { suggestRecoveredAgentProfilesFast } from "../shared/axi";
 
 const MAX_OBJECTIVE_LENGTH = 6000;
 
@@ -23,7 +24,11 @@ export async function runHiveWorker(req: Request, res: Response) {
 
     const session = await getOrCreateBoardroomSession(job.ownerId);
     await appendMessage({ sessionId: session.id, role: "system", content: `[Always-on Hive] Research cycle started for worker ${job.name}. Objective: ${job.objective}` });
-    const activeAgents = (await getRecoveredAgents()).filter(agent => agent.status === "active").slice(0, Math.max(1, Math.min(job.maxAgentsPerRun, 4)));
+    const activeAgentPool = (await getRecoveredAgents()).filter(agent => agent.status === "active");
+    const routedSlugs = suggestRecoveredAgentProfilesFast(job.objective, [], Math.max(1, Math.min(job.maxAgentsPerRun, 4))).map(agent => agent.slug);
+    const activeAgents = routedSlugs
+      .map(slug => activeAgentPool.find(agent => agent.slug === slug))
+      .filter((agent): agent is NonNullable<typeof agent> => Boolean(agent));
     const responses: Array<{ slug: string; content: string }> = [];
 
     await Promise.all(activeAgents.map(async agent => {

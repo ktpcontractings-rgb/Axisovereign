@@ -209,3 +209,5 @@
 
 - [x] Create the owner-approved recurring Hive research schedule on `0 0 */4 * * *` UTC with the deployed `/api/scheduled/hive-research` callback, four-agent cap, and bounded token budget.
 - [x] Verify the resulting schedule task UID, enabled state, next execution, and callback readiness without changing axisovereign.com or www.axisovereign.com.
+
+- [x] Route each scheduled Hive objective to the most relevant active source-backed specialists instead of selecting the first four profiles, while preserving the four-agent cap and transparent fallback.
