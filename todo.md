@@ -198,7 +198,7 @@
 - [ ] Design the always-on Hive worker with bounded research budgets, resumable sessions, provider failure handling, audit records, and owner-controlled stop/approval controls.
 - [ ] Stage or implement the always-on worker only after explicit hosting-mode confirmation; do not change axisovereign.com or www.axisovereign.com.
 
-- [ ] Treat the owner-supplied GitHub repository as the exact code baseline unless a concrete missing file or incompatibility is demonstrated.
-- [ ] Verify the repository’s complete tracked file inventory and runtime contract without asserting missing code from commit count alone.
-- [ ] Run the exact repository in an isolated environment and record concrete dependency, environment, database, storage, authentication, provider, or deployment blockers only.
-- [ ] Compare exact-repository behavior with the current Axi Sovereign, LLC deployment before selecting any always-on hosting or replacement implementation.
+- [x] Treat the owner-supplied GitHub repository as the exact code baseline unless a concrete missing file or incompatibility is demonstrated.
+- [x] Verify the repository’s complete tracked file inventory and runtime contract without asserting missing code from commit count alone.
+- [x] Run the exact repository in an isolated environment and record concrete dependency, environment, database, storage, authentication, provider, or deployment blockers only.
+- [x] Compare exact-repository behavior with the current Axi Sovereign, LLC deployment before selecting any always-on hosting or replacement implementation.
