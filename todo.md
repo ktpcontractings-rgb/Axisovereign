@@ -193,8 +193,8 @@
 - [ ] Connect agent-led research ideas to licensable technical-package candidates without exposing Dynamic Root substance or claiming unverified performance, patent scope, or revenue.
 - [ ] Validate the original-product reconstruction against the white paper, available visual/source evidence, and the current project while preserving rollback and domain safety.
 
-- [ ] Audit whether the supplied public repository is runnable as-is, documenting missing runtime state, dependencies, services, data, and deployment configuration without executing untrusted or secret-bearing artifacts.
-- [ ] Compare the repository runtime contract with the current Axi Sovereign, LLC application and identify what can be safely reused versus what must be rebuilt.
+- [x] Audit whether the supplied public repository is runnable as-is, documenting missing runtime state, dependencies, services, data, and deployment configuration without executing untrusted or secret-bearing artifacts.
+- [x] Compare the repository runtime contract with the current Axi Sovereign, LLC application and identify what can be safely reused versus what must be rebuilt.
 - [ ] Design the always-on Hive worker with bounded research budgets, resumable sessions, provider failure handling, audit records, and owner-controlled stop/approval controls.
 - [ ] Stage or implement the always-on worker only after explicit hosting-mode confirmation; do not change axisovereign.com or www.axisovereign.com.
 
