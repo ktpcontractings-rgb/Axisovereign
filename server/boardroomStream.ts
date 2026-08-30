@@ -1,0 +1,101 @@
+import type { Request, Response } from "express";
+import { invokeLLM } from "./_core/llm";
+import { appendMessage, getAgentBySlug, getOwnedSession, getRecoveredAgents, getSessionMessages } from "./db";
+
+const MAX_AGENTS = 5;
+const MAX_HISTORY = 40;
+
+function sendEvent(res: Response, event: string, data: unknown) {
+  res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+}
+
+function continuityResponse(agentName: string, title: string, objective: string) {
+  return `[Continuity mode — non-generative holding record] ${agentName} (${title}) is standing by. The managed response path did not return a usable answer for this objective: “${objective.slice(0, 240)}”. No agent advice, engineering result, legal conclusion, or completed research is being claimed.`;
+}
+
+export async function handleBoardroomStream(req: Request, res: Response) {
+  res.status(200);
+  res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+  res.setHeader("Cache-Control", "no-cache, no-transform");
+  res.setHeader("Connection", "keep-alive");
+  res.flushHeaders?.();
+
+  let finished = false;
+  const finish = () => { finished = true; };
+  res.on("close", finish);
+
+  try {
+    const user = await (await import("./_core/sdk")).sdk.authenticateRequest(req);
+    const body = typeof req.body === "object" && req.body !== null ? req.body as Record<string, unknown> : {};
+    const sessionId = Number(body.sessionId);
+    const content = typeof body.content === "string" ? body.content.trim() : "";
+    const requested = Array.isArray(body.targetAgentSlugs) ? body.targetAgentSlugs.filter((slug): slug is string => typeof slug === "string") : [];
+
+    if (!Number.isInteger(sessionId) || sessionId <= 0 || !content || content.length > 6000) {
+      sendEvent(res, "error", { message: "A valid sessionId and content are required." });
+      res.end();
+      return;
+    }
+    if (!await getOwnedSession(sessionId, user.id)) {
+      sendEvent(res, "error", { message: "Boardroom session access denied." });
+      res.end();
+      return;
+    }
+
+    const activeAgents = (await getRecoveredAgents()).filter(agent => agent.status === "active");
+    let selected = requested.length
+      ? activeAgents.filter(agent => requested.includes(agent.slug))
+      : activeAgents;
+    if (!selected.length) selected = activeAgents.filter(agent => agent.slug === "sigma");
+    selected = selected.slice(0, MAX_AGENTS);
+    if (!selected.length) {
+      sendEvent(res, "error", { message: "No active source-backed Boardroom profiles are available." });
+      res.end();
+      return;
+    }
+
+    await appendMessage({ sessionId, userId: user.id, role: "user", content });
+    const history = (await getSessionMessages(sessionId)).slice(-MAX_HISTORY).map(message => ({
+      role: message.role === "assistant" ? "assistant" as const : "user" as const,
+      content: message.content,
+    }));
+
+    sendEvent(res, "agents_responding", { agents: selected.map(agent => ({ slug: agent.slug, name: agent.name, color: agent.accent })) });
+
+    await Promise.all(selected.map(async agent => {
+      if (finished) return;
+      sendEvent(res, "agent_stream_start", { agentSlug: agent.slug, agentName: agent.name, agentColor: agent.accent });
+      let response = continuityResponse(agent.name, agent.title, content);
+      try {
+        const result = await invokeLLM({
+          model: "claude-haiku-4-5",
+          maxTokens: 650,
+          messages: [
+            { role: "system", content: `${agent.systemPrompt}\n\nYou are participating in an Axi Sovereign, LLC Boardroom strategy session. Address the Chairman directly, build on prior dialogue, identify evidence needs, and separate hypotheses from verified results. Do not disclose Dynamic Root substance or claim legal, financial, engineering, physical-test, or licensing outcomes without current evidence.` },
+            ...history,
+            { role: "user", content },
+          ],
+        });
+        const generated = result.choices[0]?.message?.content;
+        if (typeof generated === "string" && generated.trim()) response = generated.trim();
+      } catch (error) {
+        console.error("[Boardroom SSE] managed response unavailable", { agent: agent.slug, error });
+      }
+      if (finished) return;
+      await appendMessage({ sessionId, agentId: agent.id, role: "assistant", content: `[${agent.name}]: ${response}` });
+      sendEvent(res, "agent_stream_chunk", { agentSlug: agent.slug, chunk: response });
+      sendEvent(res, "agent_stream_end", { agentSlug: agent.slug, agentName: agent.name });
+    }));
+
+    if (!finished) {
+      sendEvent(res, "all_agents_complete", {});
+      res.end();
+    }
+  } catch (error) {
+    console.error("[Boardroom SSE] request failed", error);
+    if (!finished) {
+      sendEvent(res, "error", { message: "Boardroom stream unavailable." });
+      res.end();
+    }
+  }
+}

@@ -44,3 +44,7 @@ A static scan of the exact repository references these environment variables: `B
 ## Exact Boardroom port attempt and concrete adapter gaps
 
 A non-routed staging copy of the original Boardroom and its support modules was compiled against the current recovery project and then removed after inspection. The original UI expects `trpc.agent.list`, `trpc.boardroom.newSession`, `trpc.boardroom.transcripts`, `trpc.session.getActiveSession`, `trpc.session.getContextForPrompt`, and `trpc.voice.*` contracts that the current router does not expose. The original Boardroom also expects a richer archive mutation response and a real `/api/boardroom/stream` SSE endpoint. These are concrete adapter gaps, not proof of missing original source. The unintegrated copy was removed so the validated current application remains buildable; original source remains in `/home/ubuntu/exact-repo-audit` for controlled porting.
+
+## Controlled Boardroom stream adapter
+
+The current Axi Sovereign, LLC runtime now exposes an authenticated `POST /api/boardroom/stream` SSE-compatible endpoint and `/api/boardroom/ping`. It preserves owned-session checks, active source-backed profiles, a five-agent stream cap, bounded recent history, participant attribution, persistence, and explicit continuity fallback. The current Boardroom client renders response-level agent stream events. This is a controlled compatibility layer rather than a claim that the original repository’s entire live-meeting, voice, transcript, or background-worker stack has been restored.
