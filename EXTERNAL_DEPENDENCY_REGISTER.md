@@ -16,3 +16,8 @@
 | Final production cutover | Temporary Manus deployment and recovery controls are validated. `axisovereign.com` and `www.axisovereign.com` remain untouched. | Resolution or explicit owner acceptance of the managed-response gate, final security/permission QA, and explicit cutover authorization using platform-supplied DNS records. | Final checkpoint, recorded owner authorization, exact DNS records, preserved mail records, apex/`www` HTTPS tests, auth/permission tests, and rollback readiness. | Guessing DNS targets, changing registrar records from historical URLs, or treating a checkpoint as domain authorization. |
 
 The next useful evidence package is either the original profile/configuration export for one or more missing agents, or the complete machine-specific G-code/simulation package described above. Files should retain original names and folder hierarchy. Passwords, tokens, private keys, and connection strings must not be sent in chat or included in general recovery archives.
+
+
+## 2026-08-29 continuation note
+
+The autonomous R&D white paper was intake-registered under SHA-256 `9d1aca39a50f8b55f0ca909bb7d6e296f6ff06084feab9f9831678c90a1b04de` and checkpointed as confidential document evidence in version `6307901f`. Its 25-name roster, three filing references, Dynamic Root/QRLS/AMIL assertions, performance targets, revenue/valuation model, autonomous-operation claims, and sovereign-infrastructure target remain document-sourced or quarantined; none closes the managed-response, 42-profile, protected-screenshot, engineering-evidence, or final-cutover dependency. No fresh provider call was made because the last recorded managed completion was HTTP 412 usage exhausted, and continuity mode remains the non-generative safe state.

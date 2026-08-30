@@ -6,6 +6,7 @@ import { LAB_TSX_RECOVERY_EVIDENCE } from "../shared/labSourceEvidence";
 import { VISIBLE_ROSTER_SCREENSHOT_EVIDENCE } from "../shared/rosterEvidence";
 import { PASTED_CONTENT_BREAKTHROUGH_ASSERTIONS_EVIDENCE, PASTED_CONTENT_TRANSCRIPT_EVIDENCE, TRUNCATED_BREAKTHROUGH_TRANSCRIPT_EVIDENCE } from "../shared/transcriptEvidence";
 import { AXI_SOVEREIGN_WHITEPAPER_EVIDENCE } from "../shared/pdfWhitepaperEvidence";
+import { AXI_PLATFORM_BLUEPRINT, PLATFORM_STATUS_LABELS } from "../shared/platformBlueprint";
 
 describe("Axi Sovereign clean recovery baseline", () => {
   it("uses the required company identity and never references the retired project name", () => {
@@ -125,6 +126,15 @@ describe("Axi Sovereign clean recovery baseline", () => {
     expect(evidence.quarantinedClaimCategories).toContain("qrls-and-amil-performance-targets");
     expect(evidence.quarantinedClaimCategories).toContain("revenue-valuation-and-market-opportunity");
     expect(evidence.noRuntimeIntegration).toBe(true);
+  });
+
+  it("keeps the rebuilt platform blueprint explicit about implementation and proof boundaries", () => {
+    expect(AXI_PLATFORM_BLUEPRINT).toHaveLength(7);
+    expect(AXI_PLATFORM_BLUEPRINT.some(item => item.status === "implemented")).toBe(true);
+    expect(AXI_PLATFORM_BLUEPRINT.some(item => item.status === "evidence-gated")).toBe(true);
+    expect(AXI_PLATFORM_BLUEPRINT.every(item => item.currentBoundary.length > 40 && item.nextProof.length > 40)).toBe(true);
+    expect(PLATFORM_STATUS_LABELS["implemented"]).toBe("Implemented control");
+    expect(PLATFORM_STATUS_LABELS["evidence-gated"]).toBe("Evidence gated");
   });
 
   it("preserves the foundational DOCX and Archimedes lineage without converting attestations into capabilities", () => {

@@ -143,3 +143,9 @@
 - [x] Quarantine the PDF’s Dynamic Root formula, QRLS/AMIL performance targets, autonomous-operation claims, patent/legal assertions, revenue/valuation model, compliance/security claims, and sovereign-infrastructure target as unverified or future-design content.
 - [x] Add a confidential PDF audit and regression coverage proving that no PDF-only claims or unsupported roster entries become active routing, engineering validation, legal conclusions, commercial metrics, or public product claims.
 - [x] Re-run type, regression, and production-build validation before checkpointing the foundational PDF intake.
+
+- [x] Compare the public GitHub snapshot at commit `8563f87` against the Axi Sovereign, LLC recovery baseline and document visibly absent or unverifiable code, configuration, historical data, credentials, external-service state, engineering evidence, and deployment/domain state without executing or importing the repository unchanged.
+
+- [x] Re-scope Axi Sovereign, LLC from recovery-first to a new evidence-governed sovereign autonomous R&D platform inspired by the supplied white paper, documenting implemented capabilities, future integrations, and explicit non-claims.
+- [x] Define a white-paper-to-implementation matrix covering multi-agent orchestration, research sprints, knowledge/evidence graph, cryptographic ledger, IP workflow, engineering provenance, and owner-controlled infrastructure migration.
+- [x] Implement the next safe platform increment without fabricating metrics, engineering results, legal conclusions, agent credentials, or historical data.
