@@ -10,8 +10,8 @@ function nonAdminContext(): TrpcContext {
 
 describe("Axi Sovereign portability manifest", () => {
   it("is versioned, complete, and contains secret names but no secret values", () => {
-    expect(PORTABILITY_MANIFEST.activeTables).toHaveLength(21);
-    expect(PORTABILITY_MANIFEST.migrationTags.at(-1)).toBe("0015_harsh_namor");
+    expect(PORTABILITY_MANIFEST.activeTables).toHaveLength(23);
+    expect(PORTABILITY_MANIFEST.migrationTags.at(-1)).toBe("0017_thankful_lifeguard");
     expect(PORTABILITY_MANIFEST.secretRemapping.valuesIncluded).toBe(false);
     expect(PORTABILITY_MANIFEST.secretRemapping.requiredEnvironmentVariables).toContain("DATABASE_URL");
     const serialized = JSON.stringify(PORTABILITY_MANIFEST);

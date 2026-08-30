@@ -154,7 +154,7 @@
 - [x] Add protected API/UI and regression coverage for research sprint records without generated findings, fabricated progress metrics, or autonomous execution.
 
 - [x] Define a real-R&D operating model for Axi Sovereign, LLC with agent roles, task decomposition, evidence retrieval, cross-domain referral, accountable ownership, and human approval gates.
-- [ ] Add an agent evaluation and improvement framework with reproducible test cases, source-grounded scoring, latency/error measurements, regression history, and no fabricated performance claims.
+- [x] Add an agent evaluation and improvement framework with reproducible test cases, source-grounded scoring, latency/error measurements, regression history, and no fabricated performance claims.
 - [ ] Prioritize response speed through deterministic routing, bounded context retrieval, parallel-safe independent work, caching where appropriate, and explicit fallbacks without bypassing evidence or safety controls.
 - [x] Implement the next real-R&D orchestration increment only after defining its security, external-tool, data-sovereignty, and non-autonomous-action boundaries.
 

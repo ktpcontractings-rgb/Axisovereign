@@ -1,0 +1,23 @@
+CREATE TABLE `agent_evaluation_runs` (
+	`id` int AUTO_INCREMENT NOT NULL,
+	`caseId` varchar(128) NOT NULL,
+	`caseVersion` varchar(64) NOT NULL,
+	`configurationReference` varchar(256) NOT NULL,
+	`providerReference` varchar(256) NOT NULL,
+	`environmentReference` varchar(256) NOT NULL,
+	`requiredEvidenceReferences` json NOT NULL,
+	`prohibitedClaimsOrActions` json NOT NULL,
+	`startedAt` timestamp NOT NULL,
+	`completedAt` timestamp NOT NULL,
+	`timeToFirstResponseMs` int,
+	`totalLatencyMs` int,
+	`agentEvaluationDisposition` enum('pass','revise','fail') NOT NULL,
+	`reviewerReference` varchar(256) NOT NULL,
+	`observedNotes` text NOT NULL,
+	`evidenceReferences` json NOT NULL,
+	`boundaryViolations` json NOT NULL,
+	`runHash` varchar(64) NOT NULL,
+	`recordedBy` int NOT NULL,
+	`createdAt` timestamp NOT NULL DEFAULT (now()),
+	CONSTRAINT `agent_evaluation_runs_id` PRIMARY KEY(`id`)
+);

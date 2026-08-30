@@ -91,6 +91,30 @@ export const researchSprints = mysqlTable("research_sprints", {
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 
+/** Observed agent evaluation metadata; scores, latency, and dispositions require a human reviewer and reproducible case reference. */
+export const agentEvaluationRuns = mysqlTable("agent_evaluation_runs", {
+  id: int("id").autoincrement().primaryKey(),
+  caseId: varchar("caseId", { length: 128 }).notNull(),
+  caseVersion: varchar("caseVersion", { length: 64 }).notNull(),
+  configurationReference: varchar("configurationReference", { length: 256 }).notNull(),
+  providerReference: varchar("providerReference", { length: 256 }).notNull(),
+  environmentReference: varchar("environmentReference", { length: 256 }).notNull(),
+  requiredEvidenceReferences: json("requiredEvidenceReferences").notNull(),
+  prohibitedClaimsOrActions: json("prohibitedClaimsOrActions").notNull(),
+  startedAt: timestamp("startedAt").notNull(),
+  completedAt: timestamp("completedAt").notNull(),
+  timeToFirstResponseMs: int("timeToFirstResponseMs"),
+  totalLatencyMs: int("totalLatencyMs"),
+  disposition: mysqlEnum("agentEvaluationDisposition", ["pass", "revise", "fail"]).notNull(),
+  reviewerReference: varchar("reviewerReference", { length: 256 }).notNull(),
+  observedNotes: text("observedNotes").notNull(),
+  evidenceReferences: json("evidenceReferences").notNull(),
+  boundaryViolations: json("boundaryViolations").notNull(),
+  runHash: varchar("runHash", { length: 64 }).notNull(),
+  recordedBy: int("recordedBy").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
 /** Fresh, access-controlled file metadata. Object bytes live in managed object storage. */
 export const vaultDocuments = mysqlTable("vault_documents", {
   id: int("id").autoincrement().primaryKey(),

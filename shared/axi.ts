@@ -304,6 +304,8 @@ export const RECOVERED_AGENT_PROFILE_LOOKUP = Object.fromEntries(
   RECOVERED_AGENT_PROFILES.map(profile => [profile.slug, profile])
 ) as Record<string, RecoveredAgentProfile>;
 
+const routingCache = new Map<string, RecoveredAgentProfile[]>();
+
 export function suggestRecoveredAgentProfiles(query: string, excludeSlugs: string[] = [], limit = 3) {
   const normalized = query.toLowerCase();
   return RECOVERED_AGENT_PROFILES
@@ -316,6 +318,16 @@ export function suggestRecoveredAgentProfiles(query: string, excludeSlugs: strin
     .sort((a, b) => b.score - a.score || a.profile.name.localeCompare(b.profile.name))
     .slice(0, Math.max(0, limit))
     .map(item => item.profile);
+}
+
+export function suggestRecoveredAgentProfilesFast(query: string, excludeSlugs: string[] = [], limit = 3) {
+  const key = `${query.toLowerCase()}|${[...excludeSlugs].sort().join(",")}|${limit}`;
+  const cached = routingCache.get(key);
+  if (cached) return cached;
+  const result = suggestRecoveredAgentProfiles(query, excludeSlugs, limit);
+  if (routingCache.size >= 256) routingCache.delete(routingCache.keys().next().value!);
+  routingCache.set(key, result);
+  return result;
 }
 
 export const AXI_SYSTEM_GUARDRAILS = [

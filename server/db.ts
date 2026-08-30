@@ -1,6 +1,7 @@
 import { and, count, desc, eq, inArray, notInArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import {
+  agentEvaluationRuns,
   agents,
   boardroomMessages,
   boardroomProposals,
@@ -63,8 +64,9 @@ export async function getUserByOpenId(openId: string) {
 export async function getPortabilityRecordFamilies() {
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
-  const [userRows, agentRows, sessionRows, messageRows, transcriptRows, proposalRows, sprintRows, vaultRows, forensicRows, ledgerRows, packageRows, packageArtifactRows, deliveryRows, engagementRows, prototypeEvidenceRows, externalReceiptRows, engineeringJobRows, simulationRows, gcodeReviewRows, outputReviewRows, ipEvidenceRows, releaseRows] = await Promise.all([
+  const [userRows, agentEvaluationRows, agentRows, sessionRows, messageRows, transcriptRows, proposalRows, sprintRows, vaultRows, forensicRows, ledgerRows, packageRows, packageArtifactRows, deliveryRows, engagementRows, prototypeEvidenceRows, externalReceiptRows, engineeringJobRows, simulationRows, gcodeReviewRows, outputReviewRows, ipEvidenceRows, releaseRows] = await Promise.all([
     db.select().from(users).orderBy(users.id),
+    db.select().from(agentEvaluationRuns).orderBy(agentEvaluationRuns.id),
     db.select().from(agents).orderBy(agents.id),
     db.select().from(boardroomSessions).orderBy(boardroomSessions.id),
     db.select().from(boardroomMessages).orderBy(boardroomMessages.id),
@@ -87,7 +89,7 @@ export async function getPortabilityRecordFamilies() {
     db.select().from(ipEvidenceRecords).orderBy(ipEvidenceRecords.id),
     db.select().from(ipReleaseAuthorizations).orderBy(ipReleaseAuthorizations.id),
   ]);
-  return { users: userRows, agents: agentRows, boardroom_sessions: sessionRows, boardroom_messages: messageRows, meeting_transcripts: transcriptRows, boardroom_proposals: proposalRows, research_sprints: sprintRows, vault_documents: vaultRows, forensic_events: forensicRows, truth_ledger_entries: ledgerRows, license_packages: packageRows, license_package_artifacts: packageArtifactRows, license_package_deliveries: deliveryRows, prototype_engagements: engagementRows, prototype_evidence: prototypeEvidenceRows, external_tool_receipts: externalReceiptRows, engineering_job_contracts: engineeringJobRows, simulation_records: simulationRows, machine_specific_gcode_reviews: gcodeReviewRows, engineering_output_reviews: outputReviewRows, ip_evidence_records: ipEvidenceRows, ip_release_authorizations: releaseRows };
+  return { users: userRows, agent_evaluation_runs: agentEvaluationRows, agents: agentRows, boardroom_sessions: sessionRows, boardroom_messages: messageRows, meeting_transcripts: transcriptRows, boardroom_proposals: proposalRows, research_sprints: sprintRows, vault_documents: vaultRows, forensic_events: forensicRows, truth_ledger_entries: ledgerRows, license_packages: packageRows, license_package_artifacts: packageArtifactRows, license_package_deliveries: deliveryRows, prototype_engagements: engagementRows, prototype_evidence: prototypeEvidenceRows, external_tool_receipts: externalReceiptRows, engineering_job_contracts: engineeringJobRows, simulation_records: simulationRows, machine_specific_gcode_reviews: gcodeReviewRows, engineering_output_reviews: outputReviewRows, ip_evidence_records: ipEvidenceRows, ip_release_authorizations: releaseRows };
 }
 
 export async function ensureRecoveredAgents() {
@@ -191,6 +193,18 @@ export async function updateResearchSprintState(input: { id: number; reviewState
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
   await db.update(researchSprints).set({ reviewState: input.reviewState, startedAt: input.startedAt, reviewedAt: input.reviewedAt, completedAt: input.completedAt }).where(eq(researchSprints.id, input.id));
+}
+
+export async function createAgentEvaluationRun(input: typeof agentEvaluationRuns.$inferInsert) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const result = await db.insert(agentEvaluationRuns).values(input);
+  return Number(result[0].insertId);
+}
+
+export async function listAgentEvaluationRuns() {
+  const db = await getDb();
+  return db ? db.select().from(agentEvaluationRuns).orderBy(desc(agentEvaluationRuns.id)) : [];
 }
 
 export async function getAdminOverview() {

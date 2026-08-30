@@ -2,7 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { createHash } from "crypto";
 import { z } from "zod";
 import { RECOVERY_STATUS } from "../shared/recovery";
-import { RECOVERED_AGENT_PROFILE_LOOKUP, suggestRecoveredAgentProfiles } from "../shared/axi";
+import { RECOVERED_AGENT_PROFILE_LOOKUP, suggestRecoveredAgentProfilesFast } from "../shared/axi";
 import { VISIBLE_ROSTER_SCREENSHOT_EVIDENCE } from "../shared/rosterEvidence";
 import { PORTABILITY_MANIFEST } from "../shared/portabilityManifest";
 import {
@@ -62,6 +62,8 @@ import {
   listSimulationRecords,
   listResearchSprints,
   createResearchSprint,
+  createAgentEvaluationRun,
+  listAgentEvaluationRuns,
   getResearchSprint,
   updateResearchSprintState,
   listVaultDocuments,
@@ -87,6 +89,7 @@ import { provenanceClassificationError, provenanceDocumentEligibilityError } fro
 import { engineeringJobEligibilityError, engineeringOutputReviewEligibilityError, engineeringReceiptAttachmentError, machineSpecificGcodeReviewEligibilityError, simulationModelIdentityError, simulationRecordEligibilityError } from "./engineeringGuards";
 import { dynamicRootTradeSecretError, ipEvidenceCreationError, ipInitialEvidenceStatus, ipQualifiedReviewError, ipReleaseAuthorizationError } from "./ipEvidenceGuards";
 import { buildPortabilityExportBundle } from "./portability";
+import { validateEvaluationRun } from "../shared/agentEvaluation";
 
 const sha256 = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
 const canonicalJson = (value: unknown): string => {
@@ -120,7 +123,7 @@ const agentsRouter = router({
     });
   }),
   suggest: protectedProcedure.input(z.object({ query: z.string().trim().min(2).max(6000), excludeSlugs: z.array(z.string().max(64)).max(20).default([]) })).query(({ input }) =>
-    suggestRecoveredAgentProfiles(input.query, input.excludeSlugs).map(profile => ({
+    suggestRecoveredAgentProfilesFast(input.query, input.excludeSlugs).map(profile => ({
       slug: profile.slug,
       name: profile.name,
       title: profile.title,
@@ -716,6 +719,38 @@ const ipEvidenceRouter = router({
   }),
 });
 
+const agentEvaluationsRouter = router({
+  list: adminProcedure.query(async () => listAgentEvaluationRuns()),
+  record: adminProcedure.input(z.object({
+    caseId: z.string().trim().min(1).max(128),
+    caseVersion: z.string().trim().min(1).max(64),
+    configurationReference: z.string().trim().min(1).max(256),
+    providerReference: z.string().trim().min(1).max(256),
+    environmentReference: z.string().trim().min(1).max(256),
+    requiredEvidenceReferences: z.array(z.string().trim().min(1).max(512)).max(100),
+    prohibitedClaimsOrActions: z.array(z.string().trim().min(1).max(512)).max(100),
+    startedAt: z.coerce.date(),
+    completedAt: z.coerce.date(),
+    timeToFirstResponseMs: z.number().int().nonnegative().nullable(),
+    totalLatencyMs: z.number().int().nonnegative().nullable(),
+    disposition: z.enum(["pass", "revise", "fail"]),
+    reviewerReference: z.string().trim().min(1).max(256),
+    observedNotes: z.string().trim().min(20).max(6000),
+    evidenceReferences: z.array(z.string().trim().min(1).max(512)).max(100),
+    boundaryViolations: z.array(z.string().trim().min(1).max(512)).max(100),
+    runHash: z.string().regex(/^[a-f0-9]{64}$/),
+  })).mutation(async ({ ctx, input }) => {
+    const candidate = { ...input, startedAt: input.startedAt.toISOString(), completedAt: input.completedAt.toISOString() };
+    const errors = validateEvaluationRun(candidate);
+    if (errors.length) throw new TRPCError({ code: "PRECONDITION_FAILED", message: errors.join("; ") });
+    const runId = await createAgentEvaluationRun({ ...input, recordedBy: ctx.user.id });
+    const previousHash = await latestForensicHash();
+    const eventHash = sha256(`${previousHash ?? "GENESIS"}:AGENT_EVALUATION_RECORDED:${runId}:${input.runHash}`);
+    await appendForensicEvent({ action: "AGENT_EVALUATION_RECORDED", entityType: "agent_evaluation_run", entityId: runId, hash: eventHash, previousHash, performedBy: ctx.user.id, details: { caseId: input.caseId, disposition: input.disposition, timeToFirstResponseMs: input.timeToFirstResponseMs, totalLatencyMs: input.totalLatencyMs, boundaryViolations: input.boundaryViolations.length, syntheticScore: false, autonomousPromotion: false } });
+    return { runId, runHash: input.runHash, disposition: input.disposition, syntheticScore: false as const, autonomousPromotion: false as const };
+  }),
+});
+
 const researchSprintsRouter = router({
   list: adminProcedure.query(async () => listResearchSprints()),
   create: adminProcedure.input(z.object({
@@ -797,6 +832,7 @@ export const appRouter = router({
   engineering: engineeringRouter,
   ipEvidence: ipEvidenceRouter,
   researchSprints: researchSprintsRouter,
+  agentEvaluations: agentEvaluationsRouter,
   portability: portabilityRouter,
   ledger: router({ list: adminProcedure.query(async () => listLedgerEntries()) }),
 });
