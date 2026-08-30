@@ -64,6 +64,10 @@ import {
   createResearchSprint,
   createAgentEvaluationRun,
   listAgentEvaluationRuns,
+  createHiveWorkerJob,
+  getHiveWorkerJobByOwner,
+  listHiveWorkerJobs,
+  updateHiveWorkerSchedule,
   getResearchSprint,
   updateResearchSprintState,
   listVaultDocuments,
@@ -84,12 +88,14 @@ import { systemRouter } from "./_core/systemRouter";
 import { adminProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { storagePut } from "./storage";
 import { COOKIE_NAME } from "../shared/const";
+import { parse as parseCookie } from "cookie";
 import { artifactEligibilityError, deliveryRecordEligibilityError, frozenManifestError, manifestFreezeEligibilityError, packageManifestMutationError, packageRestrictionError, prototypePackageEligibilityError } from "./licensingGuards";
 import { provenanceClassificationError, provenanceDocumentEligibilityError } from "./provenanceGuards";
 import { engineeringJobEligibilityError, engineeringOutputReviewEligibilityError, engineeringReceiptAttachmentError, machineSpecificGcodeReviewEligibilityError, simulationModelIdentityError, simulationRecordEligibilityError } from "./engineeringGuards";
 import { dynamicRootTradeSecretError, ipEvidenceCreationError, ipInitialEvidenceStatus, ipQualifiedReviewError, ipReleaseAuthorizationError } from "./ipEvidenceGuards";
 import { buildPortabilityExportBundle } from "./portability";
 import { validateEvaluationRun } from "../shared/agentEvaluation";
+import { createHeartbeatJob, deleteHeartbeatJob, updateHeartbeatJob } from "./_core/heartbeat";
 
 const sha256 = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
 const canonicalJson = (value: unknown): string => {
@@ -838,6 +844,49 @@ const researchSprintsRouter = router({
   }),
 });
 
+const hiveWorkerRouter = router({
+  list: adminProcedure.query(async ({ ctx }) => listHiveWorkerJobs(ctx.user.id)),
+  prepare: adminProcedure.input(z.object({ objective: z.string().trim().min(1).max(6000), cronExpression: z.string().regex(/^\\d+ \\d+ \\d+ \\* \\* \\*$/, "Use a six-field UTC cron expression with seconds."), maxAgentsPerRun: z.number().int().min(1).max(4).default(4), maxTokensPerAgent: z.number().int().min(128).max(900).default(650) })).mutation(async ({ ctx, input }) => {
+    const existing = await getHiveWorkerJobByOwner(ctx.user.id);
+    if (existing && existing.status !== "stopped") return existing;
+    const id = await createHiveWorkerJob({ ownerId: ctx.user.id, name: "axi-hive-primary", objective: input.objective, cronExpression: input.cronExpression, status: "pending", maxAgentsPerRun: input.maxAgentsPerRun, maxTokensPerAgent: input.maxTokensPerAgent });
+    return { id, status: "pending" as const, scheduleRequired: true as const };
+  }),
+  schedule: adminProcedure.input(z.object({ id: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
+    const job = (await listHiveWorkerJobs(ctx.user.id)).find(item => item.id === input.id);
+    if (!job) throw new TRPCError({ code: "NOT_FOUND", message: "Hive worker job not found." });
+    if (job.scheduleCronTaskUid) return job;
+    const sessionToken = parseCookie(ctx.req.headers.cookie ?? "")[COOKIE_NAME] ?? "";
+    const scheduled = await createHeartbeatJob({ name: job.name, cron: job.cronExpression, path: "/api/scheduled/hive-research", method: "POST", description: "Axi Sovereign, LLC always-on bounded Hive research cycle" }, sessionToken);
+    await updateHiveWorkerSchedule(job.id, scheduled.taskUid, "active");
+    return { ...job, scheduleCronTaskUid: scheduled.taskUid, status: "active" as const, nextExecutionAt: scheduled.nextExecutionAt ?? null };
+  }),
+  pause: adminProcedure.input(z.object({ id: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
+    const job = (await listHiveWorkerJobs(ctx.user.id)).find(item => item.id === input.id);
+    if (!job?.scheduleCronTaskUid) throw new TRPCError({ code: "NOT_FOUND", message: "Scheduled Hive worker job not found." });
+    const sessionToken = parseCookie(ctx.req.headers.cookie ?? "")[COOKIE_NAME] ?? "";
+    await updateHeartbeatJob(job.scheduleCronTaskUid, { enable: false }, sessionToken);
+    await updateHiveWorkerSchedule(job.id, job.scheduleCronTaskUid, "paused");
+    return { ok: true as const, status: "paused" as const };
+  }),
+  resume: adminProcedure.input(z.object({ id: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
+    const job = (await listHiveWorkerJobs(ctx.user.id)).find(item => item.id === input.id);
+    if (!job?.scheduleCronTaskUid) throw new TRPCError({ code: "NOT_FOUND", message: "Scheduled Hive worker job not found." });
+    const sessionToken = parseCookie(ctx.req.headers.cookie ?? "")[COOKIE_NAME] ?? "";
+    await updateHeartbeatJob(job.scheduleCronTaskUid, { enable: true }, sessionToken);
+    await updateHiveWorkerSchedule(job.id, job.scheduleCronTaskUid, "active");
+    return { ok: true as const, status: "active" as const };
+  }),
+  stop: adminProcedure.input(z.object({ id: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
+    const job = (await listHiveWorkerJobs(ctx.user.id)).find(item => item.id === input.id);
+    if (!job?.scheduleCronTaskUid) throw new TRPCError({ code: "NOT_FOUND", message: "Scheduled Hive worker job not found." });
+    const sessionToken = parseCookie(ctx.req.headers.cookie ?? "")[COOKIE_NAME] ?? "";
+    await deleteHeartbeatJob(job.scheduleCronTaskUid, sessionToken);
+    await updateHiveWorkerSchedule(job.id, job.scheduleCronTaskUid, "stopped");
+    return { ok: true as const, status: "stopped" as const };
+  }),
+});
+
 const portabilityRouter = router({
   manifest: adminProcedure.query(() => {
     const manifestHash = sha256(canonicalJson(PORTABILITY_MANIFEST));
@@ -886,6 +935,7 @@ export const appRouter = router({
   ipEvidence: ipEvidenceRouter,
   researchSprints: researchSprintsRouter,
   agentEvaluations: agentEvaluationsRouter,
+  hiveWorker: hiveWorkerRouter,
   portability: portabilityRouter,
   ledger: router({ list: adminProcedure.query(async () => listLedgerEntries()) }),
 });

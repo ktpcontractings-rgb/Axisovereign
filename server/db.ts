@@ -3,6 +3,7 @@ import { drizzle } from "drizzle-orm/mysql2";
 import {
   agentEvaluationRuns,
   agents,
+  hiveWorkerJobs,
   boardroomMessages,
   boardroomProposals,
   boardroomSessions,
@@ -205,6 +206,41 @@ export async function createAgentEvaluationRun(input: typeof agentEvaluationRuns
 export async function listAgentEvaluationRuns() {
   const db = await getDb();
   return db ? db.select().from(agentEvaluationRuns).orderBy(desc(agentEvaluationRuns.id)) : [];
+}
+
+export async function createHiveWorkerJob(input: typeof hiveWorkerJobs.$inferInsert) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const result = await db.insert(hiveWorkerJobs).values(input);
+  return Number(result[0].insertId);
+}
+
+export async function getHiveWorkerJobByTaskUid(scheduleCronTaskUid: string) {
+  const db = await getDb();
+  return db ? (await db.select().from(hiveWorkerJobs).where(eq(hiveWorkerJobs.scheduleCronTaskUid, scheduleCronTaskUid)).limit(1))[0] : undefined;
+}
+
+export async function getHiveWorkerJobByOwner(ownerId: number) {
+  const db = await getDb();
+  return db ? (await db.select().from(hiveWorkerJobs).where(eq(hiveWorkerJobs.ownerId, ownerId)).orderBy(desc(hiveWorkerJobs.id)).limit(1))[0] : undefined;
+}
+
+export async function listHiveWorkerJobs(ownerId: number) {
+  const db = await getDb();
+  return db ? db.select().from(hiveWorkerJobs).where(eq(hiveWorkerJobs.ownerId, ownerId)).orderBy(desc(hiveWorkerJobs.id)) : [];
+}
+
+export async function updateHiveWorkerSchedule(id: number, scheduleCronTaskUid: string, status: "pending" | "active" | "paused" | "stopped") {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  await db.update(hiveWorkerJobs).set({ scheduleCronTaskUid, status }).where(eq(hiveWorkerJobs.id, id));
+}
+
+export async function recordHiveWorkerRun(input: { id: number; lastRunAt: Date; lastRunHash: string; lastRunSummary: string; incrementRun?: boolean }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const current = (await db.select({ runCount: hiveWorkerJobs.runCount }).from(hiveWorkerJobs).where(eq(hiveWorkerJobs.id, input.id)).limit(1))[0];
+  await db.update(hiveWorkerJobs).set({ lastRunAt: input.lastRunAt, lastRunHash: input.lastRunHash, lastRunSummary: input.lastRunSummary, runCount: input.incrementRun === false ? current?.runCount : Number(current?.runCount ?? 0) + 1 }).where(eq(hiveWorkerJobs.id, input.id));
 }
 
 export async function getAdminOverview() {

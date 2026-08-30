@@ -1,0 +1,19 @@
+import { describe, expect, it } from "vitest";
+import { appRouter } from "./routers";
+import type { TrpcContext } from "./_core/context";
+
+function nonAdminContext(): TrpcContext {
+  return {
+    user: { id: 11, openId: "user-11", name: "User", email: null, loginMethod: null, role: "user", createdAt: new Date(), updatedAt: new Date(), lastSignedIn: new Date() },
+    req: { protocol: "https", headers: {} } as TrpcContext["req"],
+    res: { clearCookie: () => undefined } as TrpcContext["res"],
+  };
+}
+
+describe("Hive worker route boundaries", () => {
+  it("denies non-administrators access to worker configuration", async () => {
+    const caller = appRouter.createCaller(nonAdminContext());
+    await expect(caller.hiveWorker.list()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(caller.hiveWorker.prepare({ objective: "Review public lattice optimization literature.", cronExpression: "0 0 * * * *", maxAgentsPerRun: 4, maxTokensPerAgent: 650 })).rejects.toMatchObject({ code: "FORBIDDEN" });
+  });
+});

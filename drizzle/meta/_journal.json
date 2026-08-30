@@ -127,6 +127,13 @@
       "when": 1788069325948,
       "tag": "0017_thankful_lifeguard",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "5",
+      "when": 1788106073037,
+      "tag": "0018_numerous_warhawk",
+      "breakpoints": true
     }
   ]
 }

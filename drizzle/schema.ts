@@ -115,6 +115,25 @@ export const agentEvaluationRuns = mysqlTable("agent_evaluation_runs", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
+/** Platform-managed autonomous Hive worker configuration; schedule identity and run metadata only, never secrets or protected substance. */
+export const hiveWorkerJobs = mysqlTable("hive_worker_jobs", {
+  id: int("id").autoincrement().primaryKey(),
+  ownerId: int("ownerId").notNull(),
+  name: varchar("name", { length: 128 }).notNull().unique(),
+  objective: text("objective").notNull(),
+  cronExpression: varchar("cronExpression", { length: 64 }).notNull(),
+  scheduleCronTaskUid: varchar("scheduleCronTaskUid", { length: 65 }),
+  status: mysqlEnum("hiveWorkerStatus", ["pending", "active", "paused", "stopped"]).default("pending").notNull(),
+  maxAgentsPerRun: int("maxAgentsPerRun").default(4).notNull(),
+  maxTokensPerAgent: int("maxTokensPerAgent").default(650).notNull(),
+  lastRunAt: timestamp("lastRunAt"),
+  lastRunHash: varchar("lastRunHash", { length: 64 }),
+  lastRunSummary: text("lastRunSummary"),
+  runCount: int("runCount").default(0).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
 /** Fresh, access-controlled file metadata. Object bytes live in managed object storage. */
 export const vaultDocuments = mysqlTable("vault_documents", {
   id: int("id").autoincrement().primaryKey(),
