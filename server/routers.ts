@@ -249,6 +249,9 @@ const boardroomRouter = router({
     const selectedAgents = (await Promise.all(routed.map(profile => getAgentBySlug(profile.slug)))).filter((agent): agent is NonNullable<typeof agent> => Boolean(agent && agent.status === "active"));
     if (!selectedAgents.length) throw new TRPCError({ code: "BAD_REQUEST", message: "No active source-backed participant matched this research objective." });
     await appendMessage({ sessionId: input.sessionId, userId: ctx.user.id, role: "user", content: `[Hive research cycle] ${input.objective}` });
+    const sprintRecord = { title: `Hive research cycle · ${input.objective.slice(0, 180)}`, hypothesis: "This objective may yield a viable research direction or licensing opportunity after cross-domain evidence review.", objective: input.objective, constraints: "No Dynamic Root substance, legal conclusion, physical execution, financial commitment, or unsupported performance claim is produced by this cycle.", evidenceManifest: [{ type: "boardroom_objective", sessionId: input.sessionId, routedAgentSlugs: selectedAgents.map(agent => agent.slug) }], completionStatement: "Open research item; completion requires human-reviewed evidence and a recorded outcome.", accountableOwnerId: ctx.user.id, leadAgentId: selectedAgents[0]?.id, createdBy: ctx.user.id };
+    const sprintId = await createResearchSprint({ ...sprintRecord, sprintHash: sha256(canonicalJson(sprintRecord)) });
+    await appendMessage({ sessionId: input.sessionId, role: "system", content: `Hive research sprint #${sprintId} opened for ${selectedAgents.map(agent => agent.name).join(", ")}. Agent work is being recorded as research dialogue; completion remains evidence- and human-review governed.` });
     const history = (await getSessionMessages(input.sessionId)).slice(-12).map(message => ({ role: message.role === "assistant" ? "assistant" as const : "user" as const, content: message.content }));
     const responses = await Promise.all(selectedAgents.map(async agent => {
       let content = continuityResponse(agent.name, agent.title, input.objective);
@@ -262,7 +265,7 @@ const boardroomRouter = router({
       await appendMessage({ sessionId: input.sessionId, agentId: agent.id, role: "assistant", content });
       return { agent: { slug: agent.slug, name: agent.name, accent: agent.accent }, content };
     }));
-    return { routedAgents: selectedAgents.map(agent => ({ slug: agent.slug, name: agent.name })), responses };
+    return { sprintId, routedAgents: selectedAgents.map(agent => ({ slug: agent.slug, name: agent.name })), responses };
   }),
   archiveSession: protectedProcedure.input(z.object({ sessionId: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
     requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));

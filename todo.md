@@ -169,7 +169,7 @@
 - [x] Rebuild the primary Boardroom as a shared room with persistent strategy sessions, visible active participants, and one continuous Chairman dialogue.
 - [x] Enable direct conversation with any active source-backed agent and on-demand participant selection without leaving the shared session.
 - [x] Add transparent multi-agent dialogue and cross-domain referral records, using real managed responses when available and explicit non-generative fallback when unavailable.
-- [ ] Connect Boardroom ideas to human-governed research work without fabricating findings, agent credentials, engineering results, or autonomous external actions.
+- [x] Connect Boardroom ideas to human-governed research work without fabricating findings, agent credentials, engineering results, or autonomous external actions.
 - [ ] Validate the shared-room product behavior on authenticated desktop and mobile layouts with regression coverage and a new checkpoint.
 
 - [ ] Make the Hive agent-led rather than form-led: agents initiate approved research tasks, exchange findings in a shared room, hand work across specialties, and return owner-facing decisions or evidence gaps.
