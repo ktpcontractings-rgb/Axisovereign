@@ -189,7 +189,8 @@ const boardroomRouter = router({
     if (!selectedAgent || selectedAgent.status !== "active") throw new TRPCError({ code: "BAD_REQUEST", message: "Selected Boardroom profile is unavailable." });
 
     await appendMessage({ sessionId: input.sessionId, userId: ctx.user.id, role: "user", content: input.content });
-    const history = (await getSessionMessages(input.sessionId)).slice(-16).map(message => ({
+    // Keep the managed request bounded and avoid sending the just-recorded user message twice.
+    const history = (await getSessionMessages(input.sessionId)).slice(-12).map(message => ({
       role: message.role === "assistant" ? "assistant" as const : "user" as const,
       content: message.content,
     }));
@@ -201,7 +202,6 @@ const boardroomRouter = router({
         messages: [
           { role: "system", content: selectedAgent.systemPrompt },
           ...history,
-          { role: "user", content: input.content },
         ],
       });
       const content = result.choices[0]?.message?.content;
