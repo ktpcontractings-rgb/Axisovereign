@@ -1,0 +1,16 @@
+export const DYNAMIC_ROOT_TRADE_SECRET_POLICY = {
+  subject: "Dynamic Root",
+  handling: "restricted-trade-secret-subject-matter",
+  classificationRequired: "restricted",
+  publicRenderingAllowed: false,
+  externalModelTransmissionAllowed: false,
+  externalToolTransmissionAllowed: false,
+  substanceInPortabilityExportAllowed: false,
+  metadataOnlyRecordAllowed: true,
+  custodyHashAllowed: true,
+  qualifiedReviewRequiredForLimitedRelease: true,
+  legalStatusDeterminedByApplication: false,
+  ownershipDeterminedByApplication: false,
+  enforceabilityDeterminedByApplication: false,
+  reproducibilityDeterminedByApplication: false,
+} as const;

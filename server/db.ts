@@ -19,6 +19,7 @@ import {
   meetingTranscripts,
   prototypeEngagements,
   prototypeEvidence,
+  researchSprints,
   simulationRecords,
   truthLedgerEntries,
   users,
@@ -62,13 +63,14 @@ export async function getUserByOpenId(openId: string) {
 export async function getPortabilityRecordFamilies() {
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
-  const [userRows, agentRows, sessionRows, messageRows, transcriptRows, proposalRows, vaultRows, forensicRows, ledgerRows, packageRows, packageArtifactRows, deliveryRows, engagementRows, prototypeEvidenceRows, externalReceiptRows, engineeringJobRows, simulationRows, gcodeReviewRows, outputReviewRows, ipEvidenceRows, releaseRows] = await Promise.all([
+  const [userRows, agentRows, sessionRows, messageRows, transcriptRows, proposalRows, sprintRows, vaultRows, forensicRows, ledgerRows, packageRows, packageArtifactRows, deliveryRows, engagementRows, prototypeEvidenceRows, externalReceiptRows, engineeringJobRows, simulationRows, gcodeReviewRows, outputReviewRows, ipEvidenceRows, releaseRows] = await Promise.all([
     db.select().from(users).orderBy(users.id),
     db.select().from(agents).orderBy(agents.id),
     db.select().from(boardroomSessions).orderBy(boardroomSessions.id),
     db.select().from(boardroomMessages).orderBy(boardroomMessages.id),
     db.select().from(meetingTranscripts).orderBy(meetingTranscripts.id),
     db.select().from(boardroomProposals).orderBy(boardroomProposals.id),
+    db.select().from(researchSprints).orderBy(researchSprints.id),
     db.select().from(vaultDocuments).orderBy(vaultDocuments.id),
     db.select().from(forensicEvents).orderBy(forensicEvents.id),
     db.select().from(truthLedgerEntries).orderBy(truthLedgerEntries.id),
@@ -85,7 +87,7 @@ export async function getPortabilityRecordFamilies() {
     db.select().from(ipEvidenceRecords).orderBy(ipEvidenceRecords.id),
     db.select().from(ipReleaseAuthorizations).orderBy(ipReleaseAuthorizations.id),
   ]);
-  return { users: userRows, agents: agentRows, boardroom_sessions: sessionRows, boardroom_messages: messageRows, meeting_transcripts: transcriptRows, boardroom_proposals: proposalRows, vault_documents: vaultRows, forensic_events: forensicRows, truth_ledger_entries: ledgerRows, license_packages: packageRows, license_package_artifacts: packageArtifactRows, license_package_deliveries: deliveryRows, prototype_engagements: engagementRows, prototype_evidence: prototypeEvidenceRows, external_tool_receipts: externalReceiptRows, engineering_job_contracts: engineeringJobRows, simulation_records: simulationRows, machine_specific_gcode_reviews: gcodeReviewRows, engineering_output_reviews: outputReviewRows, ip_evidence_records: ipEvidenceRows, ip_release_authorizations: releaseRows };
+  return { users: userRows, agents: agentRows, boardroom_sessions: sessionRows, boardroom_messages: messageRows, meeting_transcripts: transcriptRows, boardroom_proposals: proposalRows, research_sprints: sprintRows, vault_documents: vaultRows, forensic_events: forensicRows, truth_ledger_entries: ledgerRows, license_packages: packageRows, license_package_artifacts: packageArtifactRows, license_package_deliveries: deliveryRows, prototype_engagements: engagementRows, prototype_evidence: prototypeEvidenceRows, external_tool_receipts: externalReceiptRows, engineering_job_contracts: engineeringJobRows, simulation_records: simulationRows, machine_specific_gcode_reviews: gcodeReviewRows, engineering_output_reviews: outputReviewRows, ip_evidence_records: ipEvidenceRows, ip_release_authorizations: releaseRows };
 }
 
 export async function ensureRecoveredAgents() {
@@ -166,6 +168,29 @@ export async function createBoardroomProposal(input: typeof boardroomProposals.$
 export async function listBoardroomProposals(sessionId: number) {
   const db = await getDb();
   return db ? db.select().from(boardroomProposals).where(eq(boardroomProposals.sessionId, sessionId)).orderBy(desc(boardroomProposals.id)) : [];
+}
+
+export async function createResearchSprint(input: typeof researchSprints.$inferInsert) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const result = await db.insert(researchSprints).values(input);
+  return Number(result[0].insertId);
+}
+
+export async function listResearchSprints() {
+  const db = await getDb();
+  return db ? db.select().from(researchSprints).orderBy(desc(researchSprints.id)) : [];
+}
+
+export async function getResearchSprint(id: number) {
+  const db = await getDb();
+  return db ? (await db.select().from(researchSprints).where(eq(researchSprints.id, id)).limit(1))[0] : undefined;
+}
+
+export async function updateResearchSprintState(input: { id: number; reviewState: "proposed" | "active" | "review" | "completed" | "archived"; startedAt?: Date; reviewedAt?: Date; completedAt?: Date }) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  await db.update(researchSprints).set({ reviewState: input.reviewState, startedAt: input.startedAt, reviewedAt: input.reviewedAt, completedAt: input.completedAt }).where(eq(researchSprints.id, input.id));
 }
 
 export async function getAdminOverview() {

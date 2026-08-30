@@ -14,6 +14,7 @@ const workspaceLinks = [
   { href: "/engineering", label: "Engineering controls", icon: Atom },
   { href: "/ip-evidence", label: "IP evidence", icon: BookOpenCheck },
   { href: "/architecture", label: "Platform architecture", icon: Landmark },
+  { href: "/research-sprints", label: "Research sprints", icon: BookOpenCheck },
   { href: "/agents", label: "Agent roster", icon: UsersRound },
   { href: "/lattice", label: "Lattice archive", icon: Atom },
   { href: "/vault", label: "Vault", icon: LockKeyhole },

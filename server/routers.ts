@@ -60,6 +60,10 @@ import {
   listPrototypeEngagements,
   listPrototypeEvidence,
   listSimulationRecords,
+  listResearchSprints,
+  createResearchSprint,
+  getResearchSprint,
+  updateResearchSprintState,
   listVaultDocuments,
   markIpEvidenceLimitedRelease,
   countVerifiedPrototypeArtifacts,
@@ -81,7 +85,7 @@ import { COOKIE_NAME } from "../shared/const";
 import { artifactEligibilityError, deliveryRecordEligibilityError, frozenManifestError, manifestFreezeEligibilityError, packageManifestMutationError, packageRestrictionError, prototypePackageEligibilityError } from "./licensingGuards";
 import { provenanceClassificationError, provenanceDocumentEligibilityError } from "./provenanceGuards";
 import { engineeringJobEligibilityError, engineeringOutputReviewEligibilityError, engineeringReceiptAttachmentError, machineSpecificGcodeReviewEligibilityError, simulationModelIdentityError, simulationRecordEligibilityError } from "./engineeringGuards";
-import { ipEvidenceCreationError, ipInitialEvidenceStatus, ipQualifiedReviewError, ipReleaseAuthorizationError } from "./ipEvidenceGuards";
+import { dynamicRootTradeSecretError, ipEvidenceCreationError, ipInitialEvidenceStatus, ipQualifiedReviewError, ipReleaseAuthorizationError } from "./ipEvidenceGuards";
 import { buildPortabilityExportBundle } from "./portability";
 
 const sha256 = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
@@ -657,7 +661,8 @@ const ipEvidenceRouter = router({
     const vaultDocument = input.vaultDocumentId ? await getVaultDocument(input.vaultDocumentId) : undefined;
     if (input.vaultDocumentId && !vaultDocument) throw new TRPCError({ code: "NOT_FOUND", message: "Linked Vault document not found." });
     const eligibilityError = ipEvidenceCreationError({ recordType: input.recordType, vaultDocumentId: input.vaultDocumentId, vaultStatus: vaultDocument?.status });
-    if (eligibilityError) throw new TRPCError({ code: "PRECONDITION_FAILED", message: eligibilityError });
+    const tradeSecretError = dynamicRootTradeSecretError({ subjectCategory: input.subjectCategory, classification: input.classification });
+    if (eligibilityError || tradeSecretError) throw new TRPCError({ code: "PRECONDITION_FAILED", message: eligibilityError ?? tradeSecretError! });
     const status = ipInitialEvidenceStatus(input.recordType);
     const recordBasis = { subjectCategory: input.subjectCategory, recordType: input.recordType, title: input.title, opaqueReference: input.opaqueReference, sourceOrganization: input.sourceOrganization, vaultDocumentId: vaultDocument?.id ?? null, sha256Hash: vaultDocument?.sha256Hash ?? null, classification: input.classification, status, publicReleaseStatus: "not_authorized" as const, scopeStatement: input.scopeStatement };
     const recordHash = sha256(canonicalJson(recordBasis));
@@ -697,7 +702,8 @@ const ipEvidenceRouter = router({
     const record = await getIpEvidenceRecord(input.ipEvidenceRecordId);
     if (!record) throw new TRPCError({ code: "NOT_FOUND", message: "IP evidence record not found." });
     const eligibilityError = ipReleaseAuthorizationError({ evidenceStatus: record.status, qualifiedReviewReference: record.qualifiedReviewReference, audienceDetail: input.audienceDetail, authorizationReference: input.authorizationReference, permittedStatement: input.permittedStatement, expiresAt: input.expiresAt });
-    if (eligibilityError) throw new TRPCError({ code: "PRECONDITION_FAILED", message: eligibilityError });
+    const tradeSecretError = dynamicRootTradeSecretError({ subjectCategory: record.subjectCategory, audience: input.audience });
+    if (eligibilityError || tradeSecretError) throw new TRPCError({ code: "PRECONDITION_FAILED", message: eligibilityError ?? tradeSecretError! });
     const authorizationBasis = { ipEvidenceRecordId: record.id, recordHash: record.recordHash, audience: input.audience, audienceDetail: input.audienceDetail, permittedStatement: input.permittedStatement, authorizationReference: input.authorizationReference, qualifiedReviewReference: record.qualifiedReviewReference, expiresAt: input.expiresAt?.toISOString() ?? null };
     const authorizationHash = sha256(canonicalJson(authorizationBasis));
     const authorizationId = await createIpReleaseAuthorization({ ipEvidenceRecordId: record.id, audience: input.audience, audienceDetail: input.audienceDetail, permittedStatement: input.permittedStatement, authorizationReference: input.authorizationReference, expiresAt: input.expiresAt, authorizationHash, authorizedBy: ctx.user.id });
@@ -707,6 +713,40 @@ const ipEvidenceRouter = router({
     await appendForensicEvent({ action: "IP_LIMITED_RELEASE_AUTHORIZED", entityType: "ip_release_authorization", entityId: authorizationId, hash: eventHash, previousHash, performedBy: ctx.user.id, details: { ipEvidenceRecordId: record.id, audience: input.audience, audienceDetail: input.audienceDetail, authorizationReference: input.authorizationReference, qualifiedReviewReference: record.qualifiedReviewReference, expiresAt: input.expiresAt?.toISOString() ?? null, recordPublicReleaseStatus: "limited_authorization_recorded", filesPublished: false, entitlementGranted: false, legalValidityDetermined: false } });
     await appendLedgerEntry({ eventType: "custom", description: `Limited IP metadata statement authorization ${authorizationId} was recorded for evidence record ${record.id}. No file was published, no entitlement was granted, and no legal or technical validity was determined.`, proofHash: authorizationHash, relatedDocumentId: record.vaultDocumentId ?? undefined, createdBy: ctx.user.id });
     return { authorizationId, authorizationHash, audience: input.audience, filesPublished: false as const, entitlementGranted: false as const, legalValidityDetermined: false as const };
+  }),
+});
+
+const researchSprintsRouter = router({
+  list: adminProcedure.query(async () => listResearchSprints()),
+  create: adminProcedure.input(z.object({
+    title: z.string().trim().min(3).max(256),
+    hypothesis: z.string().trim().min(20).max(6000),
+    objective: z.string().trim().min(20).max(6000),
+    constraints: z.string().trim().min(20).max(6000),
+    evidenceManifest: z.array(z.object({ vaultDocumentId: z.number().int().positive(), role: z.string().trim().min(2).max(128), sha256Hash: z.string().regex(/^[a-f0-9]{64}$/) })).max(100),
+    completionStatement: z.string().trim().min(20).max(4000),
+    leadAgentId: z.number().int().positive().optional(),
+  })).mutation(async ({ ctx, input }) => {
+    const evidenceManifest = input.evidenceManifest.map(entry => ({ ...entry })).sort((left, right) => left.vaultDocumentId - right.vaultDocumentId || left.role.localeCompare(right.role));
+    const sprintBasis = { title: input.title, hypothesis: input.hypothesis, objective: input.objective, constraints: input.constraints, evidenceManifest, completionStatement: input.completionStatement, accountableOwnerId: ctx.user.id, leadAgentId: input.leadAgentId ?? null, reviewState: "proposed" as const, autonomousExecution: false as const, generatedFindings: false as const };
+    const sprintHash = sha256(canonicalJson(sprintBasis));
+    const sprintId = await createResearchSprint({ title: input.title, hypothesis: input.hypothesis, objective: input.objective, constraints: input.constraints, evidenceManifest, completionStatement: input.completionStatement, accountableOwnerId: ctx.user.id, leadAgentId: input.leadAgentId, reviewState: "proposed", sprintHash, createdBy: ctx.user.id });
+    const previousHash = await latestForensicHash();
+    const eventHash = sha256(`${previousHash ?? "GENESIS"}:RESEARCH_SPRINT_RECORDED:${sprintId}:${sprintHash}`);
+    await appendForensicEvent({ action: "RESEARCH_SPRINT_RECORDED", entityType: "research_sprint", entityId: sprintId, hash: eventHash, previousHash, performedBy: ctx.user.id, details: { reviewState: "proposed", evidenceCount: evidenceManifest.length, autonomousExecution: false, generatedFindings: false } });
+    await appendLedgerEntry({ eventType: "custom", description: `Human-governed research sprint ${sprintId} was recorded as proposed. No autonomous execution or generated finding was created.`, proofHash: sprintHash, createdBy: ctx.user.id });
+    return { sprintId, sprintHash, reviewState: "proposed" as const, autonomousExecution: false as const, generatedFindings: false as const };
+  }),
+  updateState: adminProcedure.input(z.object({ id: z.number().int().positive(), reviewState: z.enum(["proposed", "active", "review", "completed", "archived"]) })).mutation(async ({ ctx, input }) => {
+    const sprint = await getResearchSprint(input.id);
+    if (!sprint) throw new TRPCError({ code: "NOT_FOUND", message: "Research sprint not found." });
+    const now = new Date();
+    await updateResearchSprintState({ id: sprint.id, reviewState: input.reviewState, startedAt: input.reviewState === "active" ? now : undefined, reviewedAt: input.reviewState === "review" ? now : undefined, completedAt: input.reviewState === "completed" ? now : undefined });
+    const stateHash = sha256(`${sprint.sprintHash}:${sprint.reviewState}->${input.reviewState}:${ctx.user.id}`);
+    const previousHash = await latestForensicHash();
+    const eventHash = sha256(`${previousHash ?? "GENESIS"}:RESEARCH_SPRINT_STATE_CHANGED:${sprint.id}:${stateHash}`);
+    await appendForensicEvent({ action: "RESEARCH_SPRINT_STATE_CHANGED", entityType: "research_sprint", entityId: sprint.id, hash: eventHash, previousHash, performedBy: ctx.user.id, details: { from: sprint.reviewState, to: input.reviewState, autonomousExecution: false, generatedFindings: false } });
+    return { sprintId: sprint.id, reviewState: input.reviewState, stateHash, autonomousExecution: false as const, generatedFindings: false as const };
   }),
 });
 
@@ -756,6 +796,7 @@ export const appRouter = router({
   provenance: provenanceRouter,
   engineering: engineeringRouter,
   ipEvidence: ipEvidenceRouter,
+  researchSprints: researchSprintsRouter,
   portability: portabilityRouter,
   ledger: router({ list: adminProcedure.query(async () => listLedgerEntries()) }),
 });

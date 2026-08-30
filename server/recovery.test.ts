@@ -7,6 +7,8 @@ import { VISIBLE_ROSTER_SCREENSHOT_EVIDENCE } from "../shared/rosterEvidence";
 import { PASTED_CONTENT_BREAKTHROUGH_ASSERTIONS_EVIDENCE, PASTED_CONTENT_TRANSCRIPT_EVIDENCE, TRUNCATED_BREAKTHROUGH_TRANSCRIPT_EVIDENCE } from "../shared/transcriptEvidence";
 import { AXI_SOVEREIGN_WHITEPAPER_EVIDENCE } from "../shared/pdfWhitepaperEvidence";
 import { AXI_PLATFORM_BLUEPRINT, PLATFORM_STATUS_LABELS } from "../shared/platformBlueprint";
+import { DYNAMIC_ROOT_TRADE_SECRET_POLICY } from "../shared/dynamicRootPolicy";
+import { dynamicRootTradeSecretError } from "./ipEvidenceGuards";
 
 describe("Axi Sovereign clean recovery baseline", () => {
   it("uses the required company identity and never references the retired project name", () => {
@@ -135,6 +137,21 @@ describe("Axi Sovereign clean recovery baseline", () => {
     expect(AXI_PLATFORM_BLUEPRINT.every(item => item.currentBoundary.length > 40 && item.nextProof.length > 40)).toBe(true);
     expect(PLATFORM_STATUS_LABELS["implemented"]).toBe("Implemented control");
     expect(PLATFORM_STATUS_LABELS["evidence-gated"]).toBe("Evidence gated");
+  });
+
+  it("enforces Dynamic Root trade-secret handling without asserting legal status", () => {
+    expect(DYNAMIC_ROOT_TRADE_SECRET_POLICY.handling).toBe("restricted-trade-secret-subject-matter");
+    expect(DYNAMIC_ROOT_TRADE_SECRET_POLICY.classificationRequired).toBe("restricted");
+    expect(DYNAMIC_ROOT_TRADE_SECRET_POLICY.publicRenderingAllowed).toBe(false);
+    expect(DYNAMIC_ROOT_TRADE_SECRET_POLICY.externalModelTransmissionAllowed).toBe(false);
+    expect(DYNAMIC_ROOT_TRADE_SECRET_POLICY.externalToolTransmissionAllowed).toBe(false);
+    expect(DYNAMIC_ROOT_TRADE_SECRET_POLICY.substanceInPortabilityExportAllowed).toBe(false);
+    expect(dynamicRootTradeSecretError({ subjectCategory: "dynamic_root", classification: "confidential" })).toMatch(/restricted classification/i);
+    expect(dynamicRootTradeSecretError({ subjectCategory: "dynamic_root", classification: "restricted" })).toBeNull();
+    expect(dynamicRootTradeSecretError({ subjectCategory: "dynamic_root", audience: "public_statement" })).toMatch(/public release/i);
+    expect(DYNAMIC_ROOT_TRADE_SECRET_POLICY.legalStatusDeterminedByApplication).toBe(false);
+    expect(DYNAMIC_ROOT_TRADE_SECRET_POLICY.ownershipDeterminedByApplication).toBe(false);
+    expect(DYNAMIC_ROOT_TRADE_SECRET_POLICY.enforceabilityDeterminedByApplication).toBe(false);
   });
 
   it("preserves the foundational DOCX and Archimedes lineage without converting attestations into capabilities", () => {

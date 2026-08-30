@@ -70,6 +70,27 @@ export const boardroomProposals = mysqlTable("boardroom_proposals", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
+/** Human-governed research work item; it records scope and evidence without autonomous execution or progress metrics. */
+export const researchSprints = mysqlTable("research_sprints", {
+  id: int("id").autoincrement().primaryKey(),
+  title: varchar("title", { length: 256 }).notNull(),
+  hypothesis: text("hypothesis").notNull(),
+  objective: text("objective").notNull(),
+  constraints: text("constraints").notNull(),
+  evidenceManifest: json("evidenceManifest").notNull(),
+  reviewState: mysqlEnum("researchSprintReviewState", ["proposed", "active", "review", "completed", "archived"]).default("proposed").notNull(),
+  completionStatement: text("completionStatement").notNull(),
+  accountableOwnerId: int("accountableOwnerId").notNull(),
+  leadAgentId: int("leadAgentId"),
+  sprintHash: varchar("sprintHash", { length: 64 }).notNull(),
+  startedAt: timestamp("startedAt"),
+  reviewedAt: timestamp("reviewedAt"),
+  completedAt: timestamp("completedAt"),
+  createdBy: int("createdBy").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
 /** Fresh, access-controlled file metadata. Object bytes live in managed object storage. */
 export const vaultDocuments = mysqlTable("vault_documents", {
   id: int("id").autoincrement().primaryKey(),

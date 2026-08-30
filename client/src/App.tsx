@@ -11,6 +11,7 @@ import ProvenanceWorkspace from "./pages/ProvenanceWorkspace";
 import EngineeringWorkspace from "./pages/EngineeringWorkspace";
 import IpEvidenceWorkspace from "./pages/IpEvidenceWorkspace";
 import PlatformBlueprintPage from "./pages/PlatformBlueprintPage";
+import ResearchSprintsPage from "./pages/ResearchSprintsPage";
 
 function Router() {
   return <Switch>
@@ -22,6 +23,7 @@ function Router() {
     <Route path="/engineering" component={EngineeringWorkspace}/>
     <Route path="/ip-evidence" component={IpEvidenceWorkspace}/>
     <Route path="/architecture" component={PlatformBlueprintPage}/>
+    <Route path="/research-sprints" component={ResearchSprintsPage}/>
     <Route path="/agents" component={AgentsPage}/>
     <Route path="/lattice" component={LatticePage}/>
     <Route path="/vault" component={VaultPage}/>

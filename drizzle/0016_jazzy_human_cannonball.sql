@@ -1,0 +1,20 @@
+CREATE TABLE `research_sprints` (
+	`id` int AUTO_INCREMENT NOT NULL,
+	`title` varchar(256) NOT NULL,
+	`hypothesis` text NOT NULL,
+	`objective` text NOT NULL,
+	`constraints` text NOT NULL,
+	`evidenceManifest` json NOT NULL,
+	`researchSprintReviewState` enum('proposed','active','review','completed','archived') NOT NULL DEFAULT 'proposed',
+	`completionStatement` text NOT NULL,
+	`accountableOwnerId` int NOT NULL,
+	`leadAgentId` int,
+	`sprintHash` varchar(64) NOT NULL,
+	`startedAt` timestamp,
+	`reviewedAt` timestamp,
+	`completedAt` timestamp,
+	`createdBy` int NOT NULL,
+	`createdAt` timestamp NOT NULL DEFAULT (now()),
+	`updatedAt` timestamp NOT NULL DEFAULT (now()) ON UPDATE CURRENT_TIMESTAMP,
+	CONSTRAINT `research_sprints_id` PRIMARY KEY(`id`)
+);

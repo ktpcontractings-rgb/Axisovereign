@@ -4,6 +4,13 @@ export function ipEvidenceCreationError(input: { recordType: string; vaultDocume
   return null;
 }
 
+export function dynamicRootTradeSecretError(input: { subjectCategory: string; classification?: string; audience?: string }): string | null {
+  if (input.subjectCategory !== "dynamic_root") return null;
+  if (input.classification && input.classification !== "restricted") return "Dynamic Root evidence must use restricted classification.";
+  if (input.audience === "public_statement") return "Dynamic Root substance cannot be authorized for public release by the application.";
+  return null;
+}
+
 export function ipInitialEvidenceStatus(recordType: string): "recorded" | "review_pending" | "unresolved" {
   if (["supplied_original", "corporate_record", "qualified_review"].includes(recordType)) return "review_pending";
   if (recordType === "other") return "unresolved";
