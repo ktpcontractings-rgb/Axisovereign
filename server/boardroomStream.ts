@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import { invokeLLM } from "./_core/llm";
 import { appendMessage, getAgentBySlug, getOwnedSession, getRecoveredAgents, getSessionMessages } from "./db";
+import { buildCrossReferralPrompt, detectReferralTags } from "../shared/crossReferral";
 
 const MAX_AGENTS = 5;
 const MAX_HISTORY = 40;
@@ -71,7 +72,7 @@ export async function handleBoardroomStream(req: Request, res: Response) {
           model: "claude-haiku-4-5",
           maxTokens: 650,
           messages: [
-            { role: "system", content: `${agent.systemPrompt}\n\nYou are participating in an Axi Sovereign, LLC Boardroom strategy session. Address the Chairman directly, build on prior dialogue, identify evidence needs, and separate hypotheses from verified results. Do not disclose Dynamic Root substance or claim legal, financial, engineering, physical-test, or licensing outcomes without current evidence.` },
+            { role: "system", content: `${agent.systemPrompt}\n\nYou are participating in an Axi Sovereign, LLC Boardroom strategy session. Address the Chairman directly, build on prior dialogue, identify evidence needs, and separate hypotheses from verified results. Do not disclose Dynamic Root substance or claim legal, financial, engineering, physical-test, or licensing outcomes without current evidence.\n\n${buildCrossReferralPrompt(agent.slug)}` },
             ...history,
             { role: "user", content },
           ],
@@ -84,6 +85,10 @@ export async function handleBoardroomStream(req: Request, res: Response) {
       if (finished) return;
       await appendMessage({ sessionId, agentId: agent.id, role: "assistant", content: `[${agent.name}]: ${response}` });
       sendEvent(res, "agent_stream_chunk", { agentSlug: agent.slug, chunk: response });
+      const referrals = detectReferralTags(response);
+      if (referrals.length > 0) {
+        sendEvent(res, "agent_referral", { fromAgentSlug: agent.slug, fromAgentName: agent.name, referrals });
+      }
       sendEvent(res, "agent_stream_end", { agentSlug: agent.slug, agentName: agent.name });
     }));
 

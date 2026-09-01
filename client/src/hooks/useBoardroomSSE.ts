@@ -5,6 +5,8 @@ export type SSEMessage =
   | { type: "agent_stream_start"; agentSlug: string; agentName: string; agentColor: string | null }
   | { type: "agent_stream_chunk"; agentSlug: string; chunk: string }
   | { type: "agent_stream_end"; agentSlug: string; agentName: string }
+  | { type: "agent_referral"; fromAgentSlug: string; fromAgentName: string; referrals: { referredSlug: string; referredName: string; referredDivision: string }[] }
+  | { type: "smart_routing"; suggestedAgents: { slug: string; name: string; domains: string[] }[] }
   | { type: "all_agents_complete" }
   | { type: "error"; message: string };
 

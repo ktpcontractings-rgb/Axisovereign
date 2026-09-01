@@ -11,6 +11,7 @@ import { DYNAMIC_ROOT_TRADE_SECRET_POLICY } from "../shared/dynamicRootPolicy";
 import { dynamicRootTradeSecretError } from "./ipEvidenceGuards";
 import { AGENT_EVALUATION_DIMENSIONS, AGENT_IMPROVEMENT_BOUNDARIES, validateEvaluationRun } from "../shared/agentEvaluation";
 import { RESPONSE_PERFORMANCE_POLICY, validateLatencyObservation } from "../shared/responsePerformance";
+import { buildCrossReferralPrompt, detectReferralTags, suggestAgentsForQuery } from "../shared/crossReferral";
 
 describe("Axi Sovereign clean recovery baseline", () => {
   it("uses the required company identity and never references the retired project name", () => {
@@ -25,6 +26,13 @@ describe("Axi Sovereign clean recovery baseline", () => {
     expect(RECOVERED_AGENT_PROFILES.filter(profile => profile.sourceEvidence.kind === "repository")).toHaveLength(19);
     expect(RECOVERED_AGENT_PROFILES.filter(profile => profile.sourceEvidence.kind === "supplied-document")).toHaveLength(1);
     expect(RECOVERED_AGENT_PROFILES.every(profile => profile.operationalBoundary.length > 40)).toBe(true);
+  });
+
+  it("resolves cross-domain referrals only to verified active profiles", () => {
+    const referrals = detectReferralTags("@lattice-engineering-agent should review this with @not-a-real-profile and @molecular-engineer.");
+    expect(referrals.map(referral => referral.referredSlug)).toEqual(["lattice-engineering-agent", "molecular-engineer"]);
+    expect(buildCrossReferralPrompt("sigma")).toContain("lattice-engineering-agent");
+    expect(suggestAgentsForQuery("gyroid TPMS additive manufacturing", [], 3).map(profile => profile.slug)).toContain("lattice-engineering-agent");
   });
 
   it("preserves the confirmed engineering team profiles with their exact source classes and evidence limits", () => {
