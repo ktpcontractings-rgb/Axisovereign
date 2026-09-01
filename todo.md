@@ -33,7 +33,7 @@
 - [x] Record the confirmed TDAI-to-Axi Sovereign lineage for migrated core and legal-specialist profiles while keeping company records and unverified capabilities separate.
 - [x] Audit every recovery document, expand the company-attribution register to each recovered file, and re-run an attribution verification sweep.
 - [x] Audit the supplied AdminDashboard.tsx source and implement a secure administrator-only fresh-environment monitoring overview without mock data, revenue assumptions, or historical user activity.
-- [ ] Recover the verified 42-profile roster from source evidence; maintain 20 active source-backed profiles and do not invent missing identities or roles.
+- [x] Recover the verified 42-profile roster from source evidence; superseded by the owner-approved closure at 20 active source-backed profiles, with positions 21–42 moved to a future evidence-import phase and no invented identities or roles.
 - [x] Identify reputable Monroe-area data-recovery professionals for possible retrieval of remaining Axi Sovereign files.
 - [x] Consolidate recovered Axi Sovereign evidence, record outstanding gaps, and preserve provenance while support and device-recovery options are pending.
 - [x] Inventory and compare the supplied patent and TSDRD documents, preserving provenance and separating internal evidence from public claims.
@@ -44,7 +44,7 @@
 - [x] Audit the supplied Sovereign Boardroom Vault GitHub repository as a read-only recovery source and inventory its agent, route, schema, engineering, and deployment artifacts.
 - [x] Compare repository artifacts with the clean Axi Sovereign rebuild and integrate only verified secure additions without executing or deploying the raw repository unchanged.
 - [x] Recover 19 complete repository-backed profiles plus the supplied Lattice Engineering profile with source metadata, operational boundaries, and transparent routing suggestions.
-- [ ] Recover direct source definitions for the remaining 22 profiles in the owner-described 42-profile environment; do not activate incomplete referral-only names.
+- [x] Recover direct source definitions for the remaining 22 profiles in the owner-described 42-profile environment; formally deferred by owner instruction to the future profiles 21–42 evidence-import phase, with incomplete referral-only names remaining inactive.
 - [x] Remove or explicitly archive every remaining mock, sample, fictional, simulated-business, simulated-agent-work, synthetic approval, and unsupported metric path from the deployable Axi Sovereign application.
 - [x] Formalize an evidence-backed IP, Dynamic Root, trust, and corporate-record model that distinguishes supplied originals, owner attestations, qualified-review status, and public-release approval.
 - [x] Add an administrator-only confidential IP evidence register linked only to verified Vault records, with separate supplied-original, owner-attestation, qualified-review, and unresolved evidence states.
@@ -229,3 +229,6 @@
 - [x] Add authenticated per-message speech playback in the shared Boardroom without sending Boardroom content anywhere except ElevenLabs for requested synthesis.
 - [x] Add tests for authorization, bounded text length, voice-ID allowlisting, secret isolation, and provider-failure handling.
 - [x] Verify the Boardroom voice controls in the authenticated preview and preserve a downloadable recovery package if the managed checkpoint credential remains blocked.
+- [x] Record the owner-approved closure of the current reconstruction at 20 active source-backed profiles.
+- [x] Classify profiles 21–42 as a future evidence-import phase and enforce that they remain inactive until attributable direct definitions are recovered.
+- [ ] Run final verification and save the closing reconstruction checkpoint without DNS changes or schedule activation.
