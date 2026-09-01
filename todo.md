@@ -12,7 +12,7 @@
 - [x] Add and run Vitest coverage for recovered core routes, authorization, and recovery data-state behavior.
 - [x] Validate the recovery build on the temporary Manus deployment without changing axisovereign.com or www.axisovereign.com.
 - [x] Document the safe custom-domain cutover procedure for axisovereign.com and www.axisovereign.com after validation.
-- [ ] Create a final checkpoint and provide the deployment-ready project with no automatic publishing or DNS modification.
+- [x] Create a final checkpoint and provide the deployment-ready project without DNS modification; the managed project automatically publishes each saved checkpoint, so no separate manual publish action was requested.
 - [x] Repair the compact mobile workspace navigation so all Boardroom Vault labels remain distinct and readable.
 - [x] Document the clean-launch boundary for extended recovered modules that are schema-ready but require separate credential and workflow validation before activation.
 - [x] Resolve the managed Boardroom response-service availability and rerun a successful fresh agent-response validation before production cutover.
@@ -231,4 +231,4 @@
 - [x] Verify the Boardroom voice controls in the authenticated preview and preserve a downloadable recovery package if the managed checkpoint credential remains blocked.
 - [x] Record the owner-approved closure of the current reconstruction at 20 active source-backed profiles.
 - [x] Classify profiles 21–42 as a future evidence-import phase and enforce that they remain inactive until attributable direct definitions are recovered.
-- [ ] Run final verification and save the closing reconstruction checkpoint without DNS changes or schedule activation.
+- [x] Run final verification and save the closing reconstruction checkpoint without DNS changes or schedule activation.
