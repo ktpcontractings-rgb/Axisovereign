@@ -51,8 +51,30 @@ export async function runHiveWorker(req: Request, res: Response) {
       await appendMessage({ sessionId: session.id, agentId: agent.id, role: "assistant", content: `[Scheduled ${agent.name}] ${content}` });
     }));
 
+    const orderedResponses = responses.sort((a, b) => a.slug.localeCompare(b.slug));
+    const synthesisAgent = activeAgentPool.find(agent => agent.slug === "sigma");
+    if (synthesisAgent && orderedResponses.length > 0) {
+      let synthesis = "[Continuity mode] Sigma synthesis was unavailable for this scheduled cycle; specialist responses remain separately recorded.";
+      try {
+        const result = await invokeLLM({
+          model: "claude-haiku-4-5",
+          maxTokens: Math.min(Math.max(job.maxTokensPerAgent, 128), 900),
+          messages: [
+            { role: "system", content: `${synthesisAgent.systemPrompt}\n\nYou are the accountable synthesis lead for an Axi Sovereign, LLC R&D cycle. Reconcile the specialist responses below into evidence, hypotheses, disagreements, and proposed next research actions. Do not claim validation, disclose Dynamic Root substance, execute external actions, or invent metrics.` },
+            { role: "user", content: `Objective:\n${job.objective}\n\nSpecialist responses:\n${orderedResponses.map(response => `[${response.slug}] ${response.content}`).join("\n\n")}` },
+          ],
+        });
+        const generated = result.choices[0]?.message?.content;
+        if (typeof generated === "string" && generated.trim()) synthesis = generated.trim();
+      } catch (error) {
+        console.error("[Hive worker] synthesis unavailable", { error });
+      }
+      await appendMessage({ sessionId: session.id, agentId: synthesisAgent.id, role: "assistant", content: `[Hive synthesis · ${synthesisAgent.name}] ${synthesis}` });
+      responses.push({ slug: synthesisAgent.slug, content: synthesis });
+    }
+
     const runHash = hashRun(job.id, job.objective, responses.sort((a, b) => a.slug.localeCompare(b.slug)));
-    const summary = `Scheduled cycle completed with ${responses.length} observed agent response${responses.length === 1 ? "" : "s"}; findings remain evidence-review governed.`;
+    const summary = `Scheduled cycle completed with ${responses.length} observed agent response${responses.length === 1 ? "" : "s"}, including a recorded synthesis pass; findings remain evidence-review governed.`;
     await recordHiveWorkerRun({ id: job.id, lastRunAt: startedAt, lastRunHash: runHash, lastRunSummary: summary });
     return res.status(200).json({ ok: true, runHash, responseCount: responses.length, sessionId: session.id });
   } catch (error) {
