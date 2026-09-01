@@ -163,7 +163,7 @@
 
 - [x] Make the shared Boardroom—not administrative forms—the primary Axi Sovereign, LLC interaction: one room, persistent strategy sessions, visible participants, and a continuous dialogue record.
 - [x] Allow the Chairman to address any active source-backed agent at any time and switch participants without leaving the shared session.
-- [ ] Add human-approved cross-agent referral and multi-agent dialogue orchestration with transparent participant attribution and no fabricated responses when the managed provider is unavailable.
+- [x] Add human-approved cross-agent referral and multi-agent dialogue orchestration with transparent participant attribution and no fabricated responses when the managed provider is unavailable.
 - [x] Validate the shared-room experience across authenticated desktop and mobile layouts with regression coverage for session ownership, participant access, and safe fallback behavior.
 
 - [x] Rebuild the primary Boardroom as a shared room with persistent strategy sessions, visible active participants, and one continuous Chairman dialogue.
