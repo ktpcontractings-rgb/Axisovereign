@@ -184,8 +184,8 @@
 - [ ] Validate the revenue-focused Boardroom and licensing path before creating a new checkpoint; do not change axisovereign.com or www.axisovereign.com.
 
 - [x] Treat the supplied Axi Sovereign, LLC white paper as the authoritative product specification for the Hive operating model, not merely as quarantined historical evidence.
-- [ ] Rebuild the visible product around an agent-led shared Boardroom, autonomous research cycles, idea development, and revenue-focused IP licensing rather than recovery administration forms.
-- [ ] Implement real agent collaboration and strategy-session behavior with direct participant access, cross-domain handoffs, and persistent dialogue while retaining only narrow safeguards for disclosure, legal/financial commitments, physical execution, and irreversible changes.
+- [x] Rebuild the visible product around an agent-led shared Boardroom, autonomous research cycles, idea development, and revenue-focused IP licensing rather than recovery administration forms.
+- [x] Implement real agent collaboration and strategy-session behavior with direct participant access, cross-domain handoffs, and persistent dialogue while retaining only narrow safeguards for disclosure, legal/financial commitments, physical execution, and irreversible changes.
 - [ ] Validate the white-paper-directed product behavior and document the exact remaining provider, evidence, and infrastructure prerequisites without claiming unsupported historical recovery.
 
 - [ ] Reconstruct the original-product charter around Dynamic Root-centered lattice/material-science R&D, shared Hive collaboration, and revenue-focused licensing instead of recovery administration.

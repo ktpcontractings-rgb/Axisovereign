@@ -68,6 +68,7 @@ export async function handleBoardroomStream(req: Request, res: Response) {
     }));
 
     sendEvent(res, "agents_responding", { agents: selected.map(agent => ({ slug: agent.slug, name: agent.name, color: agent.accent })) });
+    const responseRecords: Array<{ agentSlug: string; agentName: string; response: string }> = [];
 
     await Promise.all(selected.map(async agent => {
       if (finished) return;
@@ -90,6 +91,7 @@ export async function handleBoardroomStream(req: Request, res: Response) {
       }
       if (finished) return;
       await appendMessage({ sessionId, agentId: agent.id, role: "assistant", content: `[${agent.name}]: ${response}` });
+      responseRecords.push({ agentSlug: agent.slug, agentName: agent.name, response });
       sendEvent(res, "agent_stream_chunk", { agentSlug: agent.slug, chunk: response });
       const referrals = detectReferralTags(response);
       if (referrals.length > 0) {
@@ -98,8 +100,31 @@ export async function handleBoardroomStream(req: Request, res: Response) {
       sendEvent(res, "agent_stream_end", { agentSlug: agent.slug, agentName: agent.name });
     }));
 
+    const synthesisAgent = activeAgents.find(agent => agent.slug === "sigma");
+    if (!finished && synthesisAgent && responseRecords.length > 1) {
+      sendEvent(res, "agent_stream_start", { agentSlug: "sigma", agentName: synthesisAgent.name, agentColor: synthesisAgent.accent, role: "synthesis" });
+      let synthesis = continuityResponse(synthesisAgent.name, synthesisAgent.title, content);
+      try {
+        const result = await invokeLLM({
+          model: "claude-haiku-4-5",
+          maxTokens: 650,
+          messages: [
+            { role: "system", content: `${synthesisAgent.systemPrompt}\n\nYou are the Sigma synthesis lead in the shared Axi Sovereign, LLC Boardroom. Reconcile the participating agents into a concise handoff for the Chairman: agreements, disagreements, evidence needs, and the next research action. Treat all claims as hypotheses unless directly supported. Do not disclose Dynamic Root substance or claim legal, financial, engineering, physical-test, licensing, or performance outcomes.` },
+            { role: "user", content: `Chairman objective:\n${content}\n\nRoom responses:\n${responseRecords.map(record => `[${record.agentSlug}] ${record.response.slice(0, 1800)}`).join("\n\n")}` },
+          ],
+        });
+        const generated = result.choices[0]?.message?.content;
+        if (typeof generated === "string" && generated.trim()) synthesis = generated.trim();
+      } catch (error) {
+        console.error("[Boardroom SSE] synthesis unavailable", { error });
+      }
+      await appendMessage({ sessionId, agentId: synthesisAgent.id, role: "assistant", content: `[${synthesisAgent.name} · synthesis]: ${synthesis}` });
+      sendEvent(res, "agent_stream_chunk", { agentSlug: "sigma", chunk: synthesis, role: "synthesis" });
+      sendEvent(res, "agent_stream_end", { agentSlug: "sigma", agentName: synthesisAgent.name, role: "synthesis" });
+    }
+
     if (!finished) {
-      sendEvent(res, "all_agents_complete", {});
+      sendEvent(res, "all_agents_complete", { responseCount: responseRecords.length, synthesis: Boolean(synthesisAgent && responseRecords.length > 1) });
       res.end();
     }
   } catch (error) {
