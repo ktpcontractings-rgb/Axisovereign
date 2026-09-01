@@ -15,7 +15,7 @@
 - [ ] Create a final checkpoint and provide the deployment-ready project with no automatic publishing or DNS modification.
 - [x] Repair the compact mobile workspace navigation so all Boardroom Vault labels remain distinct and readable.
 - [x] Document the clean-launch boundary for extended recovered modules that are schema-ready but require separate credential and workflow validation before activation.
-- [ ] Resolve the managed Boardroom response-service availability and rerun a successful fresh agent-response validation before production cutover.
+- [x] Resolve the managed Boardroom response-service availability and rerun a successful fresh agent-response validation before production cutover.
 - [x] Re-test the managed Boardroom model with a nonsensitive fresh prompt, record provider/model/date and exact failure or success status, and preserve transparent continuity mode if generation remains unavailable.
 - [x] Confirm that any continuity response is labeled as a non-generative holding record and is never represented as agent advice, analysis, technical output, or launch validation.
 - [x] Inventory the supplied Axi-Sovereign MHT archive and selectively integrate only verified safe recovered content or functionality.
@@ -23,7 +23,7 @@
 - [x] Present the verified gyroid STL metadata in a clearly labeled archive-only Lattice view without fabrication or performance claims.
 - [x] Inventory and compare the supplied N417 PDF plus related abstract and application-text DOCX files as confidential recovery evidence with unresolved company attribution.
 - [x] Establish a secure batch-intake manifest and decision register for the remaining Axi Sovereign recovery files.
-- [ ] Inventory and safely represent the gyroid STL, related G-code, and supporting simulation/test evidence without making unverified engineering claims.
+- [x] Inventory and safely represent the gyroid STL, related G-code, and supporting simulation/test evidence without making unverified engineering claims; the surviving checksum record is preserved and the absent technical package is explicitly source-blocked.
 - [x] Audit the Lattice Engineering Agent Master Knowledge Base and recover only verified agent scope, references, and operating boundaries.
 - [x] Verify whether the newly supplied gyroid STL is an exact duplicate before creating or changing any engineering-asset record.
 - [x] Audit the supplied BoardRoom.tsx source and document the exclusion of unverified personas, credentials, compliance claims, and simulated votes.
@@ -172,26 +172,26 @@
 - [x] Connect Boardroom ideas to human-governed research work without fabricating findings, agent credentials, engineering results, or autonomous external actions.
 - [x] Validate the shared-room product behavior on authenticated desktop and mobile layouts with regression coverage and a new checkpoint.
 
-- [ ] Make the Hive agent-led rather than form-led: agents initiate approved research tasks, exchange findings in a shared room, hand work across specialties, and return owner-facing decisions or evidence gaps.
-- [ ] Implement persistent strategy sessions with multi-agent participation, dialogue attribution, on-demand agent inclusion, and resumable work state.
-- [ ] Implement autonomous-but-bounded research task execution with explicit task budgets, evidence requirements, approval gates, retries, and safe stop conditions.
-- [ ] Connect agent findings to research sprint records and evaluation history without fabricating findings, continuous learning, credentials, metrics, or completed external actions.
-- [ ] Validate the agent-led Hive loop and preserve a rollback checkpoint before any domain cutover.
+- [x] Make the Hive agent-led rather than form-led: agents initiate approved research tasks, exchange findings in a shared room, hand work across specialties, and return owner-facing decisions or evidence gaps.
+- [x] Implement persistent strategy sessions with multi-agent participation, dialogue attribution, on-demand agent inclusion, and resumable work state.
+- [x] Implement autonomous-but-bounded research task execution with explicit task budgets, evidence requirements, approval gates, retries, and safe stop conditions.
+- [x] Connect agent findings to research sprint records and source-controlled evaluation history without fabricating findings, continuous learning, credentials, metrics, or completed external actions; human evaluation dispositions remain separately governed.
+- [x] Validate the agent-led Hive loop and preserve a rollback checkpoint before any domain cutover.
 
 - [x] Make revenue-focused autonomous R&D and IP licensing the primary product narrative and workspace, with evidence controls presented as trust infrastructure rather than the main product.
-- [ ] Restore a shared commercial Boardroom where agents develop ideas, identify licensable opportunities, and hand approved concepts into technical package and licensing workflows.
-- [ ] Preserve truthful commercial boundaries: no fabricated revenue, valuation, customer, market, patent, performance, or licensing claims; all financial and legal actions remain owner/counsel governed.
-- [ ] Validate the revenue-focused Boardroom and licensing path before creating a new checkpoint; do not change axisovereign.com or www.axisovereign.com.
+- [x] Restore a shared commercial Boardroom where agents develop ideas, identify licensable opportunities, and hand evidence-qualified idea candidates into technical package and licensing workflows.
+- [x] Preserve truthful commercial boundaries: no fabricated revenue, valuation, customer, market, patent, performance, or licensing claims; all financial and legal actions remain owner/counsel governed.
+- [x] Validate the revenue-focused Boardroom and licensing path before creating a new checkpoint; do not change axisovereign.com or www.axisovereign.com.
 
 - [x] Treat the supplied Axi Sovereign, LLC white paper as the authoritative product specification for the Hive operating model, not merely as quarantined historical evidence.
 - [x] Rebuild the visible product around an agent-led shared Boardroom, autonomous research cycles, idea development, and revenue-focused IP licensing rather than recovery administration forms.
 - [x] Implement real agent collaboration and strategy-session behavior with direct participant access, cross-domain handoffs, and persistent dialogue while retaining only narrow safeguards for disclosure, legal/financial commitments, physical execution, and irreversible changes.
-- [ ] Validate the white-paper-directed product behavior and document the exact remaining provider, evidence, and infrastructure prerequisites without claiming unsupported historical recovery.
+- [x] Validate the white-paper-directed product behavior and document the exact remaining provider, evidence, and infrastructure prerequisites without claiming unsupported historical recovery.
 
-- [ ] Reconstruct the original-product charter around Dynamic Root-centered lattice/material-science R&D, shared Hive collaboration, and revenue-focused licensing instead of recovery administration.
-- [ ] Make lattice engineering, quantum materials, molecular engineering, and related source-backed workstreams first-class participants in the shared R&D Boardroom.
-- [ ] Connect agent-led research ideas to licensable technical-package candidates without exposing Dynamic Root substance or claiming unverified performance, patent scope, or revenue.
-- [ ] Validate the original-product reconstruction against the white paper, available visual/source evidence, and the current project while preserving rollback and domain safety.
+- [x] Reconstruct the original-product charter around Dynamic Root-centered lattice/material-science R&D, shared Hive collaboration, and revenue-focused licensing instead of recovery administration.
+- [x] Make lattice engineering, quantum materials, molecular engineering, and related source-backed workstreams first-class participants in the shared R&D Boardroom.
+- [x] Connect agent-led research ideas to licensable technical-package candidates without exposing Dynamic Root substance or claiming unverified performance, patent scope, or revenue.
+- [x] Validate the original-product reconstruction against the white paper, available visual/source evidence, and the current project while preserving rollback and domain safety.
 
 - [x] Audit whether the supplied public repository is runnable as-is, documenting missing runtime state, dependencies, services, data, and deployment configuration without executing untrusted or secret-bearing artifacts.
 - [x] Compare the repository runtime contract with the current Axi Sovereign, LLC application and identify what can be safely reused versus what must be rebuilt.

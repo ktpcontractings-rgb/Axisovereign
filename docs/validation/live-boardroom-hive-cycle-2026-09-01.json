@@ -1,0 +1,65 @@
+{
+  "validationType": "owner_scoped_live_boardroom_hive_cycle",
+  "startedAt": "2026-09-01T17:34:38.978Z",
+  "completedAt": "2026-09-01T17:35:07.302Z",
+  "sessionId": 30001,
+  "sprintId": 90001,
+  "runHash": "77e2d3251e6af9b5e6e32483ad911b23372973abdfd7985c1a96f7341e511fea",
+  "routedAgents": [
+    {
+      "slug": "lattice-engineering-agent",
+      "name": "Lattice Engineering Agent"
+    },
+    {
+      "slug": "quantum-materials-integrator",
+      "name": "Quantum Materials Integrator"
+    },
+    {
+      "slug": "molecular-engineer",
+      "name": "Dr. Kaelen Morrow"
+    },
+    {
+      "slug": "dr-patricia-huang",
+      "name": "Dr. Patricia Huang"
+    }
+  ],
+  "responses": [
+    {
+      "agentSlug": "lattice-engineering-agent",
+      "generated": true,
+      "characterCount": 1042,
+      "sha256": "9245e456eade213735bcf0cc64127fa14dfea4d5418d0a488c22bb35b9446fe4"
+    },
+    {
+      "agentSlug": "quantum-materials-integrator",
+      "generated": true,
+      "characterCount": 796,
+      "sha256": "0fab74738f544717fd591e0285bbcc4c4d3ce6badb00a748fe615557c0b9d4a0"
+    },
+    {
+      "agentSlug": "molecular-engineer",
+      "generated": true,
+      "characterCount": 902,
+      "sha256": "6dff771af6e33ea33534d263c7809e76d4566576b4b4cbd4b2edd2fe99de199d"
+    },
+    {
+      "agentSlug": "dr-patricia-huang",
+      "generated": true,
+      "characterCount": 658,
+      "sha256": "eff7b5cc8528648e57f3477bcb8a7027fc2159d8e4030e4aafe464949b16326b"
+    }
+  ],
+  "synthesis": {
+    "agentSlug": "sigma",
+    "generated": true,
+    "characterCount": 1282,
+    "sha256": "4641805bbc44993d3683e2f313e76953fd8bf0b42e8385e3c5e1197fcdfc896b"
+  },
+  "opportunity": {
+    "id": 30001,
+    "opportunityNumber": "AXS-OPP-2026-MTIY6O4U",
+    "status": "idea"
+  },
+  "externalBusinessCommunication": false,
+  "dynamicRootSubstanceStoredInValidationRecord": false
+}

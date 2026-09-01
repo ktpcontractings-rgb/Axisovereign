@@ -4,6 +4,7 @@ import { invokeLLM } from "./_core/llm";
 import { sdk } from "./_core/sdk";
 import { appendForensicEvent, appendLedgerEntry, appendMessage, createLicenseOpportunity, createResearchSprint, getHiveWorkerJobByTaskUid, getOrCreateBoardroomSession, getRecoveredAgents, latestForensicHash, recordHiveWorkerRun } from "./db";
 import { suggestRecoveredAgentProfilesFast } from "../shared/axi";
+import { prioritizeSourceBackedHiveSpecialists } from "./hiveCycle";
 
 const MAX_OBJECTIVE_LENGTH = 6000;
 
@@ -41,7 +42,7 @@ export async function runHiveWorker(req: Request, res: Response) {
     });
     await appendMessage({ sessionId: session.id, role: "system", content: `[Always-on Hive] Research cycle started for worker ${job.name}. Objective: ${job.objective}. Research sprint ${sprintId} opened for accountable review.` });
     const activeAgentPool = (await getRecoveredAgents()).filter(agent => agent.status === "active");
-    const routedSlugs = suggestRecoveredAgentProfilesFast(job.objective, [], Math.max(1, Math.min(job.maxAgentsPerRun, 4))).map(agent => agent.slug);
+    const routedSlugs = prioritizeSourceBackedHiveSpecialists(job.objective, suggestRecoveredAgentProfilesFast(job.objective, [], Math.max(1, Math.min(job.maxAgentsPerRun, 4))).map(agent => agent.slug), job.maxAgentsPerRun);
     const activeAgents = routedSlugs
       .map(slug => activeAgentPool.find(agent => agent.slug === slug))
       .filter((agent): agent is NonNullable<typeof agent> => Boolean(agent));

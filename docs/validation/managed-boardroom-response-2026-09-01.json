@@ -1,0 +1,18 @@
+{
+  "validationType": "fresh_nonsensitive_managed_agent_response",
+  "profile": {
+    "slug": "sigma",
+    "name": "SIGMA"
+  },
+  "model": "claude-haiku-4-5",
+  "providerPath": "BUILT_IN_FORGE_API_URL/v1/chat/completions",
+  "startedAt": "2026-09-01T17:26:22.013Z",
+  "completedAt": "2026-09-01T17:26:24.510Z",
+  "latencyMs": 2495,
+  "prompt": "In exactly two concise sentences, explain why a SHA-256 hash establishes artifact identity and integrity rather than technical validity, then name one internal evidence-review action. Do not claim a physical test, external communication, or Dynamic Root disclosure.",
+  "response": "A SHA-256 hash confirms that an artifact is the same unchanged byte sequence, but it does not establish that the artifact is technically correct, safe, or fit for purpose.  \nOne internal evidence-review action is to compare the artifact against its approved requirements and record any discrepancies.",
+  "responseSha256": "9719ca54faeceeadbb2acb358518f706a269e557bd0e174d37f6b24f9c8c91e0",
+  "generatedResponseObserved": true,
+  "externalActionPerformed": false,
+  "boardroomRecordCreated": false
+}

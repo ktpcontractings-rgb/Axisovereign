@@ -102,6 +102,7 @@ import { validateEvaluationRun } from "../shared/agentEvaluation";
 import { createHeartbeatJob, deleteHeartbeatJob, updateHeartbeatJob } from "./_core/heartbeat";
 import { ELEVENLABS_AGENT_VOICE_MAPPINGS } from "../shared/elevenLabsVoices";
 import { ElevenLabsProviderError, listElevenLabsVoices, synthesizeAgentSpeech } from "./elevenLabs";
+import { buildLiveHiveRunHash, inferHiveOpportunitySector, mayCreateHiveOpportunity, prioritizeSourceBackedHiveSpecialists, type ObservedHiveResponse } from "./hiveCycle";
 
 const sha256 = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
 const canonicalJson = (value: unknown): string => {
@@ -257,27 +258,78 @@ const boardroomRouter = router({
   })).mutation(async ({ ctx, input }) => {
     requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
     await ensureRecoveredAgents();
-    const routed = suggestRecoveredAgentProfilesFast(input.objective, []).slice(0, 4);
-    const selectedAgents = (await Promise.all(routed.map(profile => getAgentBySlug(profile.slug)))).filter((agent): agent is NonNullable<typeof agent> => Boolean(agent && agent.status === "active"));
+    const routedSlugs = prioritizeSourceBackedHiveSpecialists(input.objective, suggestRecoveredAgentProfilesFast(input.objective, [], 4).map(profile => profile.slug), 4);
+    const selectedAgents = (await Promise.all(routedSlugs.map(slug => getAgentBySlug(slug)))).filter((agent): agent is NonNullable<typeof agent> => Boolean(agent && agent.status === "active"));
     if (!selectedAgents.length) throw new TRPCError({ code: "BAD_REQUEST", message: "No active source-backed participant matched this research objective." });
     await appendMessage({ sessionId: input.sessionId, userId: ctx.user.id, role: "user", content: `[Hive research cycle] ${input.objective}` });
-    const sprintRecord = { title: `Hive research cycle · ${input.objective.slice(0, 180)}`, hypothesis: "This objective may yield a viable research direction or licensing opportunity after cross-domain evidence review.", objective: input.objective, constraints: "No Dynamic Root substance, legal conclusion, physical execution, financial commitment, or unsupported performance claim is produced by this cycle.", evidenceManifest: [{ type: "boardroom_objective", sessionId: input.sessionId, routedAgentSlugs: selectedAgents.map(agent => agent.slug) }], completionStatement: "Open research item; completion requires human-reviewed evidence and a recorded outcome.", accountableOwnerId: ctx.user.id, leadAgentId: selectedAgents[0]?.id, createdBy: ctx.user.id };
+    const startedAt = new Date();
+    const sprintRecord = { title: `Hive research cycle · ${input.objective.slice(0, 180)}`, hypothesis: "This objective may yield a viable research direction or licensing opportunity after cross-domain evidence review.", objective: input.objective, constraints: "No Dynamic Root substance, legal conclusion, physical execution, financial commitment, or unsupported performance claim is produced by this cycle.", evidenceManifest: [{ type: "boardroom_objective", sessionId: input.sessionId, routedAgentSlugs: selectedAgents.map(agent => agent.slug) }], reviewState: "active" as const, startedAt, completionStatement: "Open research item; completion requires human-reviewed evidence and a recorded outcome.", accountableOwnerId: ctx.user.id, leadAgentId: selectedAgents[0]?.id, createdBy: ctx.user.id };
     const sprintId = await createResearchSprint({ ...sprintRecord, sprintHash: sha256(canonicalJson(sprintRecord)) });
     await appendMessage({ sessionId: input.sessionId, role: "system", content: `Hive research sprint #${sprintId} opened for ${selectedAgents.map(agent => agent.name).join(", ")}. Agent work is being recorded as research dialogue; completion remains evidence- and human-review governed.` });
     const history = (await getSessionMessages(input.sessionId)).slice(-12).map(message => ({ role: message.role === "assistant" ? "assistant" as const : "user" as const, content: message.content }));
     const responses = await Promise.all(selectedAgents.map(async agent => {
       let content = continuityResponse(agent.name, agent.title, input.objective);
+      let generated = false;
       try {
         const result = await invokeLLM({ model: "claude-haiku-4-5", maxTokens: 650, messages: [{ role: "system", content: `${agent.systemPrompt}\n\nYou are participating in an Axi Sovereign, LLC Hive research cycle. Work independently on the objective, identify evidence needs, propose next research actions, and state uncertainty. Do not claim physical tests, legal conclusions, revenue, or confidential Root substance.` }, ...history] });
-        const generated = result.choices[0]?.message?.content;
-        if (typeof generated === "string" && generated.trim()) content = generated.trim();
+        const generatedContent = result.choices[0]?.message?.content;
+        if (typeof generatedContent === "string" && generatedContent.trim()) { content = generatedContent.trim(); generated = true; }
       } catch (error) {
         console.error("[Boardroom] autonomous cycle agent unavailable", { agent: agent.slug, error });
       }
       await appendMessage({ sessionId: input.sessionId, agentId: agent.id, role: "assistant", content });
-      return { agent: { slug: agent.slug, name: agent.name, accent: agent.accent }, content };
+      return { agent: { slug: agent.slug, name: agent.name, accent: agent.accent }, content, generated };
     }));
-    return { sprintId, routedAgents: selectedAgents.map(agent => ({ slug: agent.slug, name: agent.name })), responses };
+    const observedResponses: ObservedHiveResponse[] = responses.map(response => ({ slug: response.agent.slug, content: response.content, generated: response.generated }));
+    const synthesisAgent = await getAgentBySlug("sigma");
+    let synthesis = "[Continuity mode] SIGMA synthesis was unavailable; specialist responses remain separately recorded for review.";
+    let synthesisGenerated = false;
+    if (synthesisAgent?.status === "active" && observedResponses.length > 0) {
+      try {
+        const result = await invokeLLM({
+          model: "claude-haiku-4-5",
+          maxTokens: 750,
+          messages: [
+            { role: "system", content: `${synthesisAgent.systemPrompt}\n\nReconcile the observed specialist responses into evidence, hypotheses, disagreements, blocking inputs, and the next bounded internal R&D action. Preserve attribution. Do not claim validation, revenue, customer demand, patent scope, external approval, physical execution, or Dynamic Root substance.` },
+            { role: "user", content: `Objective:\n${input.objective}\n\nObserved specialist responses:\n${observedResponses.map(response => `[${response.slug}] ${response.content}`).join("\n\n")}` },
+          ],
+        });
+        const generatedContent = result.choices[0]?.message?.content;
+        if (typeof generatedContent === "string" && generatedContent.trim()) { synthesis = generatedContent.trim(); synthesisGenerated = true; }
+      } catch (error) {
+        console.error("[Boardroom] live Hive synthesis unavailable", error);
+      }
+      await appendMessage({ sessionId: input.sessionId, agentId: synthesisAgent.id, role: "assistant", content: `[Hive synthesis · ${synthesisAgent.name}] ${synthesis}` });
+    }
+    const runHash = buildLiveHiveRunHash({ sessionId: input.sessionId, sprintId, objective: input.objective, responses: observedResponses, synthesis, synthesisGenerated });
+    let opportunity: { id: number; opportunityNumber: string; status: "idea" } | null = null;
+    if (mayCreateHiveOpportunity(observedResponses, synthesis, synthesisGenerated)) {
+      const opportunityNumber = `AXS-OPP-${new Date().getUTCFullYear()}-${Date.now().toString(36).toUpperCase()}`;
+      const opportunityBasis = { opportunityNumber, objective: input.objective, synthesis, sprintId, runHash, ownerId: ctx.user.id };
+      const opportunityHash = sha256(canonicalJson(opportunityBasis));
+      const opportunityId = await createLicenseOpportunity({
+        opportunityNumber,
+        title: `Boardroom candidate · ${input.objective.slice(0, 180)}`,
+        sector: inferHiveOpportunitySector(input.objective),
+        problemStatement: `Investigate the Chairman-approved objective as a potential licensable technical problem. This is an unvalidated internal research candidate, not a market, customer, revenue, patent, or performance claim. Objective: ${input.objective}`,
+        proposedProduct: synthesis,
+        evidenceReferences: [{ type: "research_sprint", reference: String(sprintId) }, { type: "boardroom_session", reference: String(input.sessionId) }, { type: "live_hive_run", reference: runHash }],
+        licensingPath: "research",
+        status: "idea",
+        opportunityHash,
+        accountableOwnerId: ctx.user.id,
+        sourceSprintId: sprintId,
+        createdBy: ctx.user.id,
+      });
+      const previousHash = await latestForensicHash();
+      const eventHash = sha256(`${previousHash ?? "GENESIS"}:LICENSE_OPPORTUNITY_CREATED:${opportunityId}:${opportunityHash}`);
+      await appendForensicEvent({ action: "LICENSE_OPPORTUNITY_CREATED", entityType: "license_opportunity", entityId: opportunityId, hash: eventHash, previousHash, performedBy: ctx.user.id, details: { opportunityNumber, source: "live_boardroom_hive_synthesis", sourceSprintId: sprintId, runHash, status: "idea", revenueClaim: false, customerClaim: false, patentClaim: false, performanceClaim: false } });
+      await appendLedgerEntry({ eventType: "custom", description: `Boardroom Hive candidate ${opportunityNumber} recorded from a real synthesis. It remains an unvalidated research idea, not a revenue, customer, market, patent, performance, or legal claim.`, proofHash: opportunityHash, createdBy: ctx.user.id });
+      await appendMessage({ sessionId: input.sessionId, role: "system", content: `[Hive commercial handoff] Opportunity ${opportunityNumber} recorded as an unvalidated idea candidate linked to research sprint #${sprintId}. Human review is required before any licensing progression.` });
+      opportunity = { id: opportunityId, opportunityNumber, status: "idea" };
+    }
+    await updateResearchSprintState({ id: sprintId, reviewState: "review", reviewedAt: new Date() });
+    return { sprintId, runHash, routedAgents: selectedAgents.map(agent => ({ slug: agent.slug, name: agent.name })), responses, synthesis: { agent: synthesisAgent ? { slug: synthesisAgent.slug, name: synthesisAgent.name } : null, content: synthesis, generated: synthesisGenerated }, opportunity };
   }),
   archiveSession: protectedProcedure.input(z.object({ sessionId: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
     requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
