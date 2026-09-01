@@ -19,6 +19,9 @@ import {
   createIpEvidenceRecord,
   createIpReleaseAuthorization,
   createMachineSpecificGcodeReview,
+  createLicenseOpportunity,
+  listLicenseOpportunities,
+  updateLicenseOpportunityStatus,
   createLicensePackage,
   createLicensePackageDelivery,
   createPrototypeEngagement,
@@ -348,6 +351,34 @@ const vaultRouter = router({
 });
 
 const licensingRouter = router({
+  opportunities: adminProcedure.query(async ({ ctx }) => listLicenseOpportunities(ctx.user.id)),
+  createOpportunity: adminProcedure.input(z.object({
+    title: z.string().trim().min(3).max(256),
+    sector: z.enum(["space", "materials", "manufacturing", "biomedical", "cryptology", "other"]),
+    problemStatement: z.string().trim().min(20).max(6000),
+    proposedProduct: z.string().trim().min(20).max(6000),
+    evidenceReferences: z.array(z.object({ type: z.string().trim().min(2).max(64), reference: z.string().trim().min(2).max(512), note: z.string().trim().max(1000).optional() })).max(100),
+    licensingPath: z.enum(["evaluation", "prototype_proof", "research", "commercial_license"]).default("research"),
+    sourceSprintId: z.number().int().positive().optional(),
+  })).mutation(async ({ ctx, input }) => {
+    const opportunityNumber = `AXS-OPP-${new Date().getUTCFullYear()}-${Date.now().toString(36).toUpperCase()}`;
+    const basis = { opportunityNumber, ...input, accountableOwnerId: ctx.user.id, createdBy: ctx.user.id, status: "idea" as const };
+    const opportunityHash = sha256(canonicalJson(basis));
+    const opportunityId = await createLicenseOpportunity({ ...input, opportunityNumber, evidenceReferences: input.evidenceReferences, opportunityHash, accountableOwnerId: ctx.user.id, sourceSprintId: input.sourceSprintId ?? null, createdBy: ctx.user.id, status: "idea" });
+    const previousHash = await latestForensicHash();
+    const eventHash = sha256(`${previousHash ?? "GENESIS"}:LICENSE_OPPORTUNITY_CREATED:${opportunityId}:${opportunityHash}`);
+    await appendForensicEvent({ action: "LICENSE_OPPORTUNITY_CREATED", entityType: "license_opportunity", entityId: opportunityId, hash: eventHash, previousHash, performedBy: ctx.user.id, details: { opportunityNumber, sector: input.sector, licensingPath: input.licensingPath, status: "idea", sourceSprintId: input.sourceSprintId ?? null, revenueClaim: false, patentClaim: false, performanceClaim: false, customerClaim: false } });
+    await appendLedgerEntry({ eventType: "custom", description: `Licensable opportunity ${opportunityNumber} was recorded as an idea candidate. It is not a revenue, customer, patent, performance, legal, or market validation claim.`, proofHash: opportunityHash, createdBy: ctx.user.id });
+    return { opportunityId, opportunityNumber, opportunityHash, status: "idea" as const, revenueClaim: false as const, patentClaim: false as const, performanceClaim: false as const };
+  }),
+  updateOpportunityStatus: adminProcedure.input(z.object({ id: z.number().int().positive(), status: z.enum(["idea", "research", "candidate", "counsel_review", "package_ready", "archived"]) })).mutation(async ({ ctx, input }) => {
+    await updateLicenseOpportunityStatus({ id: input.id, ownerId: ctx.user.id, status: input.status });
+    const statusHash = sha256(`LICENSE_OPPORTUNITY_STATUS:${input.id}:${input.status}:${ctx.user.id}`);
+    const previousHash = await latestForensicHash();
+    const eventHash = sha256(`${previousHash ?? "GENESIS"}:LICENSE_OPPORTUNITY_STATUS:${input.id}:${statusHash}`);
+    await appendForensicEvent({ action: "LICENSE_OPPORTUNITY_STATUS", entityType: "license_opportunity", entityId: input.id, hash: eventHash, previousHash, performedBy: ctx.user.id, details: { status: input.status, revenueClaim: false, bindingLicense: false, legalValidityDetermined: false } });
+    return { opportunityId: input.id, status: input.status, revenueClaim: false as const, bindingLicense: false as const };
+  }),
   packages: adminProcedure.query(async () => listLicensePackages()),
   packageArtifacts: adminProcedure.input(z.object({ packageId: z.number().int().positive() })).query(async ({ input }) => listLicensePackageArtifacts(input.packageId)),
   packageDeliveries: adminProcedure.input(z.object({ packageId: z.number().int().positive() })).query(async ({ input }) => listLicensePackageDeliveries(input.packageId)),

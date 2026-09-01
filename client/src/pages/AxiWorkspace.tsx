@@ -11,6 +11,7 @@ const workspaceLinks = [
   { href: "/boardroom", label: "Boardroom", icon: MessageSquareText },
   { href: "/proposals", label: "Proposal register", icon: FileKey2 },
   { href: "/licensing", label: "Licensing & POC", icon: FileKey2 },
+  { href: "/license-opportunities", label: "Licensable opportunities", icon: Landmark },
   { href: "/provenance", label: "External provenance", icon: Fingerprint },
   { href: "/engineering", label: "Engineering controls", icon: Atom },
   { href: "/ip-evidence", label: "IP evidence", icon: BookOpenCheck },

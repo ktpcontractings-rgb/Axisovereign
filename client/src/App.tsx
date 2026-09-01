@@ -13,6 +13,7 @@ import IpEvidenceWorkspace from "./pages/IpEvidenceWorkspace";
 import PlatformBlueprintPage from "./pages/PlatformBlueprintPage";
 import ResearchSprintsPage from "./pages/ResearchSprintsPage";
 import AgentEvaluationsPage from "./pages/AgentEvaluationsPage";
+import LicenseOpportunitiesPage from "./pages/LicenseOpportunitiesPage";
 
 function Router() {
   return <Switch>
@@ -20,6 +21,7 @@ function Router() {
     <Route path="/boardroom" component={BoardroomPage}/>
     <Route path="/proposals" component={ProposalsPage}/>
     <Route path="/licensing" component={LicensingWorkspace}/>
+    <Route path="/license-opportunities" component={LicenseOpportunitiesPage}/>
     <Route path="/provenance" component={ProvenanceWorkspace}/>
     <Route path="/engineering" component={EngineeringWorkspace}/>
     <Route path="/ip-evidence" component={IpEvidenceWorkspace}/>

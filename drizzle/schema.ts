@@ -91,6 +91,25 @@ export const researchSprints = mysqlTable("research_sprints", {
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 
+/** Revenue-focused product opportunity; it is a governed candidate, not a customer, revenue, patent, or performance claim. */
+export const licenseOpportunities = mysqlTable("license_opportunities", {
+  id: int("id").autoincrement().primaryKey(),
+  opportunityNumber: varchar("opportunityNumber", { length: 48 }).notNull().unique(),
+  title: varchar("title", { length: 256 }).notNull(),
+  sector: mysqlEnum("opportunitySector", ["space", "materials", "manufacturing", "biomedical", "cryptology", "other"]).notNull(),
+  problemStatement: text("problemStatement").notNull(),
+  proposedProduct: text("proposedProduct").notNull(),
+  evidenceReferences: json("evidenceReferences").notNull(),
+  status: mysqlEnum("licenseOpportunityStatus", ["idea", "research", "candidate", "counsel_review", "package_ready", "archived"]).default("idea").notNull(),
+  licensingPath: mysqlEnum("licenseOpportunityPath", ["evaluation", "prototype_proof", "research", "commercial_license"]).default("research").notNull(),
+  opportunityHash: varchar("opportunityHash", { length: 64 }).notNull(),
+  accountableOwnerId: int("accountableOwnerId").notNull(),
+  sourceSprintId: int("sourceSprintId"),
+  createdBy: int("createdBy").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
 /** Observed agent evaluation metadata; scores, latency, and dispositions require a human reviewer and reproducible case reference. */
 export const agentEvaluationRuns = mysqlTable("agent_evaluation_runs", {
   id: int("id").autoincrement().primaryKey(),
