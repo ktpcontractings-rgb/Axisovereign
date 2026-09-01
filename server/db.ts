@@ -157,6 +157,17 @@ export async function getSessionMessages(sessionId: number) {
   return db ? db.select().from(boardroomMessages).where(eq(boardroomMessages.sessionId, sessionId)).orderBy(boardroomMessages.createdAt) : [];
 }
 
+export async function getOwnedBoardroomMessage(messageId: number, userId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const row = (await db.select({ message: boardroomMessages })
+    .from(boardroomMessages)
+    .innerJoin(boardroomSessions, eq(boardroomSessions.id, boardroomMessages.sessionId))
+    .where(and(eq(boardroomMessages.id, messageId), eq(boardroomSessions.userId, userId)))
+    .limit(1))[0];
+  return row?.message;
+}
+
 export async function appendMessage(input: { sessionId: number; userId?: number; agentId?: number; role: "user" | "assistant" | "system"; content: string }) {
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");

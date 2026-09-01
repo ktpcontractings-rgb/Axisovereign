@@ -1,47 +1,32 @@
-export type ControlledArtifactRole = "design" | "specification" | "drawing" | "gcode" | "simulation" | "license_agreement" | "test_protocol" | "other";
-export type ControlledReleaseStatus = "reference_only" | "engineering_draft" | "approved_for_prototype";
-
-export function artifactEligibilityError(input: { documentStatus: string; artifactRole: ControlledArtifactRole; releaseStatus: ControlledReleaseStatus }): string | null {
-  if (input.documentStatus !== "verified") return "Only a verified Vault document can enter a license package.";
-  if (input.artifactRole === "gcode" && input.releaseStatus === "approved_for_prototype") return "G-code requires a machine-specific review record and cannot be approved through the generic artifact route.";
+type AnyRecord = Record<string, unknown>;
+const expired = (value: unknown) => value instanceof Date ? value.getTime() <= Date.now() : typeof value === "string" && new Date(value).getTime() <= Date.now();
+export function packageRestrictionError(input: AnyRecord) {
+  if (["suspended", "revoked", "superseded"].includes(String(input.packageStatus))) return "The license package is restricted and cannot be used for this action.";
+  if (expired(input.expiresAt)) return "The license package has expired.";
   return null;
 }
-
-export function prototypePackageEligibilityError(input: { packagePurpose: string; agreementStatus: string; verifiedPrototypeArtifactCount: number }): string | null {
-  if (input.packagePurpose !== "prototype_proof") return "Independent prototype engagements require a prototype-proof license package.";
-  if (input.agreementStatus !== "counsel_reviewed") return "Independent prototype engagements require a human-recorded counsel-review reference for the package; this application does not determine legal sufficiency.";
-  if (input.verifiedPrototypeArtifactCount < 1) return "Independent prototype engagements require at least one currently verified design, specification, or drawing artifact recorded as approved for prototype.";
+export function packageManifestMutationError(status: unknown) { return status === "frozen" ? "The package manifest is frozen; create a superseding package for changes." : null; }
+export function frozenManifestError(input: AnyRecord) { return input.manifestStatus === "frozen" && typeof input.manifestHash === "string" && input.manifestHash.length === 64 ? null : "A frozen, hash-identified package manifest is required."; }
+export function artifactEligibilityError(input: AnyRecord) {
+  if (input.documentStatus !== "verified") return "Only a verified Vault document may be added to a license package.";
+  if (input.artifactRole === "gcode" && input.releaseStatus === "approved_for_prototype") return "G-code requires a machine-specific review before prototype release.";
   return null;
 }
-
-export function manifestFreezeEligibilityError(input: { agreementStatus: string; approvedArtifactCount: number; packageStatus: string; expiresAt: Date | null }): string | null {
-  const restrictionError = packageRestrictionError(input);
-  if (restrictionError) return restrictionError;
-  if (input.agreementStatus !== "counsel_reviewed") return "A human-recorded counsel-review reference is required before freezing a package manifest.";
-  if (input.approvedArtifactCount < 1) return "At least one currently verified, prototype-ready design, specification, drawing, simulation, or test-protocol artifact is required before freezing a package manifest.";
+export function manifestFreezeEligibilityError(input: AnyRecord) {
+  const restricted = packageRestrictionError(input); if (restricted) return restricted;
+  if (!["counsel_reviewed", "executed"].includes(String(input.agreementStatus))) return "Counsel-review or executed-agreement metadata is required before freezing a manifest.";
+  if (Number(input.approvedArtifactCount) < 1) return "At least one approved, verified artifact is required before freezing a manifest.";
   return null;
 }
-
-export function frozenManifestError(input: { manifestStatus: string; manifestHash: string | null }): string | null {
-  if (input.manifestStatus !== "frozen" || !input.manifestHash) return "A frozen immutable package manifest is required before recording controlled delivery, prototype handoff, or returned evidence.";
+export function prototypePackageEligibilityError(input: AnyRecord) {
+  if (!["prototype_proof", "research", "commercial_license"].includes(String(input.packagePurpose))) return "The package purpose does not authorize an independent prototype engagement.";
+  if (!["counsel_reviewed", "executed"].includes(String(input.agreementStatus))) return "Counsel-review or executed-agreement metadata is required.";
+  if (Number(input.verifiedPrototypeArtifactCount) < 1) return "At least one verified prototype artifact is required.";
   return null;
 }
-
-export function packageManifestMutationError(manifestStatus: string): string | null {
-  if (manifestStatus === "frozen") return "This package manifest is frozen. Create a new superseding package record for additional or changed artifacts.";
-  return null;
-}
-
-export function packageRestrictionError(input: { packageStatus: string; expiresAt: Date | null }): string | null {
-  if (input.packageStatus === "suspended" || input.packageStatus === "revoked" || input.packageStatus === "superseded") return "This package is restricted and cannot receive new controlled-delivery records.";
-  if (input.expiresAt && input.expiresAt.getTime() <= Date.now()) return "This package has reached its recorded expiration and cannot receive new controlled-delivery records.";
-  return null;
-}
-
-export function deliveryRecordEligibilityError(input: { agreementStatus: string; verifiedDeliverableArtifactCount: number; packageStatus: string; expiresAt: Date | null }): string | null {
-  const restrictionError = packageRestrictionError(input);
-  if (restrictionError) return restrictionError;
-  if (input.agreementStatus !== "counsel_reviewed") return "A human-recorded counsel-review reference is required before recording controlled technical-package delivery metadata.";
-  if (input.verifiedDeliverableArtifactCount < 1) return "At least one currently verified, prototype-ready design, specification, drawing, simulation, or test-protocol artifact is required before recording controlled delivery metadata.";
+export function deliveryRecordEligibilityError(input: AnyRecord) {
+  const restricted = packageRestrictionError(input); if (restricted) return restricted;
+  if (input.agreementStatus !== "executed") return "Executed-agreement metadata is required before recording delivery.";
+  if (Number(input.verifiedDeliverableArtifactCount) < 1) return "At least one verified deliverable artifact is required.";
   return null;
 }

@@ -39,6 +39,7 @@ import {
   getIpEvidenceRecord,
   getOrCreateBoardroomSession,
   getOwnedSession,
+  getOwnedBoardroomMessage,
   getPrototypeEngagement,
   getPortabilityRecordFamilies,
   getRecoveredAgents,
@@ -99,6 +100,8 @@ import { dynamicRootTradeSecretError, ipEvidenceCreationError, ipInitialEvidence
 import { buildPortabilityExportBundle } from "./portability";
 import { validateEvaluationRun } from "../shared/agentEvaluation";
 import { createHeartbeatJob, deleteHeartbeatJob, updateHeartbeatJob } from "./_core/heartbeat";
+import { ELEVENLABS_AGENT_VOICE_MAPPINGS } from "../shared/elevenLabsVoices";
+import { ElevenLabsProviderError, listElevenLabsVoices, synthesizeAgentSpeech } from "./elevenLabs";
 
 const sha256 = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
 const canonicalJson = (value: unknown): string => {
@@ -943,6 +946,35 @@ const portabilityRouter = router({
   structuredExport: adminProcedure.query(async () => buildPortabilityExportBundle(await getPortabilityRecordFamilies())),
 });
 
+const voiceRouter = router({
+  mappings: protectedProcedure.query(async () => {
+    const activeSlugs = new Set((await getRecoveredAgents()).filter(agent => agent.status === "active").map(agent => agent.slug));
+    return ELEVENLABS_AGENT_VOICE_MAPPINGS.filter(mapping => activeSlugs.has(mapping.agentSlug));
+  }),
+  catalog: protectedProcedure.query(async () => {
+    try { return await listElevenLabsVoices(); }
+    catch (error) {
+      if (error instanceof ElevenLabsProviderError) throw new TRPCError({ code: error.status === 401 ? "UNAUTHORIZED" : "BAD_GATEWAY", message: error.message });
+      throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Boardroom voice catalog is unavailable." });
+    }
+  }),
+  synthesizeMessage: protectedProcedure.input(z.object({ messageId: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
+    const message = await getOwnedBoardroomMessage(input.messageId, ctx.user.id);
+    if (!message) throw new TRPCError({ code: "NOT_FOUND", message: "Boardroom message not found." });
+    if (message.role !== "assistant" || !message.agentId) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Only attributed agent messages can be spoken." });
+    const agent = (await getRecoveredAgents()).find(candidate => candidate.id === message.agentId && candidate.status === "active");
+    if (!agent) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The attributed active agent profile is unavailable." });
+    try { return await synthesizeAgentSpeech({ agentSlug: agent.slug, content: message.content }); }
+    catch (error) {
+      if (error instanceof ElevenLabsProviderError) {
+        const code = error.status === 412 ? "PRECONDITION_FAILED" : error.status === 400 || error.status === 413 ? "BAD_REQUEST" : "BAD_GATEWAY";
+        throw new TRPCError({ code, message: error.message });
+      }
+      throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Boardroom speech generation failed." });
+    }
+  }),
+});
+
 export const appRouter = router({
   system: systemRouter,
   auth: router({
@@ -968,6 +1000,7 @@ export const appRouter = router({
   agentEvaluations: agentEvaluationsRouter,
   hiveWorker: hiveWorkerRouter,
   portability: portabilityRouter,
+  voice: voiceRouter,
   ledger: router({ list: adminProcedure.query(async () => listLedgerEntries()) }),
 });
 

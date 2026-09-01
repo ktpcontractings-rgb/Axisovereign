@@ -1,0 +1,1726 @@
+{
+  "retrievedAt": "2026-09-01T16:54:08.299Z",
+  "source": "ElevenLabs GET /v2/voices",
+  "count": 34,
+  "voices": [
+    {
+      "voiceId": "hzxrsMjbKGNVeMyYYTzH",
+      "name": "Adaeze Okafor - AXI Process Chief",
+      "category": "generated",
+      "description": "A warm, confident female voice in her late 40s. American accent with very subtle West African heritage richness. Alto range, grounded and resonant. Speaks with the patience of a teacher but the authority of someone who built the thing with their own hands. Warm but direct.",
+      "labels": {
+        "agent": "adaeze-okafor",
+        "project": "axi-sovereign"
+      },
+      "previewUrl": "https://api.us.elevenlabs.io/v1/voices/hzxrsMjbKGNVeMyYYTzH/previews/audio?payload=eyJ2b2ljZV9zb3VyY2UiOiJjdXN0b20iLCJ3b3Jrc3BhY2VfaWQiOiI5Nzk2YjZlNjk1OWI0OTk5YTc0NWE0MDBmNTY2NTg2MyIsImZpbGVuYW1lIjoiMDgyMzQwY2QtYWY0MS00MzI3LTkyMzQtN2RjODZiYzQxY2UzLm1wMyIsInRpbWVzdGFtcCI6MTc4ODI3ODQwMDAwMDAwMH0%3D",
+      "isOwner": true,
+      "verifiedLanguages": []
+    },
+    {
+      "voiceId": "pNInz6obpgDQGcFmaJgB",
+      "name": "Adam - Dominant, Firm",
+      "category": "premade",
+      "description": "A bright tenor pitch that immediately cuts through. The delivery is brash and openly confident, speaking with unwavering certainty and a slightly aggressive self-assurance.",
+      "labels": {
+        "language": "en",
+        "gender": "male",
+        "age": "middle_aged",
+        "use_case": "social_media",
+        "accent": "american"
+      },
+      "previewUrl": "https://storage.googleapis.com/eleven-public-prod/premade/voices/pNInz6obpgDQGcFmaJgB/d6905d7a-dd26-4187-bfff-1bd3a5ea7cac.mp3",
+      "isOwner": false,
+      "verifiedLanguages": []
+    },
+    {
+      "voiceId": "Xb7hH8MSUJpSbSDYk0k2",
+      "name": "Alice - Clear, Engaging Educator",
+      "category": "premade",
+      "description": "Clear and engaging, friendly woman with a British accent suitable for e-learning.",
+      "labels": {
+        "descriptive": "professional",
+        "language": "en",
+        "gender": "female",
+        "age": "middle_aged",
+        "use_case": "informative_educational",
+        "accent": "british"
+      },
+      "previewUrl": "https://storage.googleapis.com/eleven-public-prod/premade/voices/Xb7hH8MSUJpSbSDYk0k2/d10f7534-11f6-41fe-a012-2de1e482d336.mp3",
+      "isOwner": false,
+      "verifiedLanguages": [
+        {
+          "language": "en",
+          "locale": "en-GB",
+          "accent": "british"
+        },
+        {
+          "language": "en",
+          "locale": "en-GB",
+          "accent": "british"
+        },
+        {
+          "language": "en",
+          "locale": "en-GB",
+          "accent": "british"
+        },
+        {
+          "language": "en",
+          "locale": "en-GB",
+          "accent": "british"
+        },
+        {
+          "language": "en",
+          "locale": "en-GB",
+          "accent": "british"
+        },
+        {
+          "language": "en",
+          "locale": "en-GB",
+          "accent": "british"
+        },
+        {
+          "language": "en",
+          "locale": "en-GB",
+          "accent": "british"
+        },
+        {
+          "language": "it",
+          "locale": "it-IT",
+          "accent": "standard"
+        },
+        {
+          "language": "fr",
+          "locale": "fr-FR",
+          "accent": "standard"
+        },
+        {
+          "language": "ar",
+          "locale": null,
+          "accent": "standard"
+        },
+        {
+          "language": "ja",
+          "locale": "ja-JP",
+          "accent": "standard"
+        },
+        {
+          "language": "pl",
+          "locale": "pl-PL",
+          "accent": "standard"
+        },
+        {
+          "language": "hi",
+          "locale": "hi-IN",
+          "accent": "standard"
+        }
+      ]
+    },
+    {
+      "voiceId": "7y9VRogXap2cgSUQhjkl",
+      "name": "Archimedes - AXI Validator",
+      "category": "generated",
+      "description": "A precise, articulate male voice in his mid-40s. Slight transatlantic accent — educated, refined but not pretentious. Speaks with mathematical precision, every syllable deliberate. Mid-range pitch, crystal clear diction. Calm and unflappable. The voice of someone who has never been wrong.",
+      "labels": {
+        "agent": "archimedes",
+        "project": "axi-sovereign"
+      },
+      "previewUrl": "https://storage.googleapis.com/eleven-public-prod/database/workspace/9796b6e6959b4999a745a400f5665863/voices/7y9VRogXap2cgSUQhjkl/9443daba-f663-46c0-884c-0028b588a045.mp3",
+      "isOwner": true,
+      "verifiedLanguages": []
+    },
+    {
+      "voiceId": "hpp4J3VqNfWAUOO0d1Us",
+      "name": "Bella - Professional, Bright, Warm",
+      "category": "premade",
+      "description": "This voice is warm, bright, and professional, characterized by a Standard American accent and a polished, narrative quality. It features a medium-high pitch with crisp diction and a deliberate, rhythmic pace that makes it highly intelligible and engaging for long-form listening.",
+      "labels": {
+        "descriptive": "professional",
+        "language": "en",
+        "gender": "female",
+        "age": "middle_aged",
+        "use_case": "informative_educational",
+        "accent": "american"
+      },
+      "previewUrl": "https://storage.googleapis.com/eleven-public-prod/premade/voices/hpp4J3VqNfWAUOO0d1Us/dab0f5ba-3aa4-48a8-9fad-f138fea1126d.mp3",
+      "isOwner": false,
+      "verifiedLanguages": [
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        }
+      ]
+    },
+    {
+      "voiceId": "pqHfZKP75CvOlQylNhV4",
+      "name": "Bill - Wise, Mature, Balanced",
+      "category": "premade",
+      "description": "Friendly and comforting voice ready to narrate your stories.",
+      "labels": {
+        "descriptive": "crisp",
+        "language": "en",
+        "gender": "male",
+        "age": "old",
+        "use_case": "advertisement",
+        "accent": "american"
+      },
+      "previewUrl": "https://storage.googleapis.com/eleven-public-prod/premade/voices/pqHfZKP75CvOlQylNhV4/d782b3ff-84ba-4029-848c-acf01285524d.mp3",
+      "isOwner": false,
+      "verifiedLanguages": [
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "fr",
+          "locale": "fr-FR",
+          "accent": "standard"
+        },
+        {
+          "language": "ar",
+          "locale": null,
+          "accent": "standard"
+        },
+        {
+          "language": "zh",
+          "locale": "cmn-CN",
+          "accent": "standard"
+        },
+        {
+          "language": "de",
+          "locale": "de-DE",
+          "accent": "standard"
+        },
+        {
+          "language": "cs",
+          "locale": "cs-CZ",
+          "accent": "standard"
+        }
+      ]
+    },
+    {
+      "voiceId": "nPczCjzI2devNBz1zQrb",
+      "name": "Brian - Deep, Resonant and Comforting",
+      "category": "premade",
+      "description": "Middle-aged man with a resonant and comforting tone. Great for narrations and advertisements.",
+      "labels": {
+        "descriptive": "classy",
+        "language": "en",
+        "gender": "male",
+        "age": "middle_aged",
+        "use_case": "social_media",
+        "accent": "american"
+      },
+      "previewUrl": "https://api.us.elevenlabs.io/v1/voices/nPczCjzI2devNBz1zQrb/previews/audio?payload=eyJ2b2ljZV9zb3VyY2UiOiJwcmVtYWRlIiwiZmlsZW5hbWUiOiIyZGQzZTcyYy00ZmQzLTQyZjEtOTNlYS1hYmM1ZDRlNWFhMWQubXAzIiwidGltZXN0YW1wIjoxNzg4Mjc4NDAwMDAwMDAwfQ%3D%3D",
+      "isOwner": false,
+      "verifiedLanguages": [
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "ar",
+          "locale": null,
+          "accent": "standard"
+        },
+        {
+          "language": "zh",
+          "locale": "cmn-CN",
+          "accent": "standard"
+        },
+        {
+          "language": "pt",
+          "locale": "pt-BR",
+          "accent": "standard"
+        },
+        {
+          "language": "de",
+          "locale": "de-DE",
+          "accent": "standard"
+        },
+        {
+          "language": "nl",
+          "locale": "nl-NL",
+          "accent": "standard"
+        },
+        {
+          "language": "sk",
+          "locale": "sk-SK",
+          "accent": "standard"
+        },
+        {
+          "language": "ro",
+          "locale": "ro-RO",
+          "accent": "standard"
+        },
+        {
+          "language": "hi",
+          "locale": "hi-IN",
+          "accent": "standard"
+        }
+      ]
+    },
+    {
+      "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+      "name": "Callum - Husky Trickster",
+      "category": "premade",
+      "description": "Deceptively gravelly, yet unsettling edge.",
+      "labels": {
+        "language": "en",
+        "gender": "male",
+        "age": "middle_aged",
+        "use_case": "characters_animation",
+        "accent": "american"
+      },
+      "previewUrl": "https://storage.googleapis.com/eleven-public-prod/premade/voices/N2lVS1w4EtoT3dr4eOWO/ac833bd8-ffda-4938-9ebc-b0f99ca25481.mp3",
+      "isOwner": false,
+      "verifiedLanguages": [
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "fr",
+          "locale": "fr-FR",
+          "accent": "standard"
+        },
+        {
+          "language": "hi",
+          "locale": "hi-IN",
+          "accent": "standard"
+        }
+      ]
+    },
+    {
+      "voiceId": "MQbmeCfRiLMF4PATt8B8",
+      "name": "Cassandra Voss - AXI Strategist",
+      "category": "generated",
+      "description": "A sharp, intelligent female voice in her mid-40s. American accent with a subtle European sophistication. Alto range, smooth but with an incisive edge. Speaks efficiently with no wasted words. Sounds like she already figured out what you are going to say. Confident without being warm. Analytical authority.",
+      "labels": {
+        "agent": "cassandra-voss",
+        "project": "axi-sovereign"
+      },
+      "previewUrl": "https://storage.googleapis.com/eleven-public-prod/database/workspace/9796b6e6959b4999a745a400f5665863/voices/MQbmeCfRiLMF4PATt8B8/890ec89a-f83e-4338-92a4-d4c32d4d7c5c.mp3",
+      "isOwner": true,
+      "verifiedLanguages": []
+    },
+    {
+      "voiceId": "IKne3meq5aSn9XLyUdCD",
+      "name": "Charlie - Deep, Confident, Energetic",
+      "category": "premade",
+      "description": "A young Australian male with a confident and energetic voice.",
+      "labels": {
+        "descriptive": "hyped",
+        "language": "en",
+        "gender": "male",
+        "age": "young",
+        "use_case": "conversational",
+        "accent": "australian"
+      },
+      "previewUrl": "https://api.us.elevenlabs.io/v1/voices/IKne3meq5aSn9XLyUdCD/previews/audio?payload=eyJ2b2ljZV9zb3VyY2UiOiJwcmVtYWRlIiwiZmlsZW5hbWUiOiIxMDJkZTZmMi0yMmVkLTQzZTAtYTFmMS0xMTFmYTc1YzU0ODEubXAzIiwidGltZXN0YW1wIjoxNzg4Mjc4NDAwMDAwMDAwfQ%3D%3D",
+      "isOwner": false,
+      "verifiedLanguages": [
+        {
+          "language": "en",
+          "locale": "en-AU",
+          "accent": "australian"
+        },
+        {
+          "language": "en",
+          "locale": "en-AU",
+          "accent": "australian"
+        },
+        {
+          "language": "en",
+          "locale": "en-AU",
+          "accent": "australian"
+        },
+        {
+          "language": "en",
+          "locale": "en-AU",
+          "accent": "australian"
+        },
+        {
+          "language": "en",
+          "locale": "en-AU",
+          "accent": "australian"
+        },
+        {
+          "language": "en",
+          "locale": "en-AU",
+          "accent": "australian"
+        },
+        {
+          "language": "en",
+          "locale": "en-AU",
+          "accent": "australian"
+        },
+        {
+          "language": "en",
+          "locale": "en-AU",
+          "accent": "australian"
+        },
+        {
+          "language": "zh",
+          "locale": "cmn-CN",
+          "accent": "standard"
+        },
+        {
+          "language": "pt",
+          "locale": "pt-BR",
+          "accent": "standard"
+        },
+        {
+          "language": "fil",
+          "locale": "fil-PH",
+          "accent": "standard"
+        },
+        {
+          "language": "es",
+          "locale": "es-ES",
+          "accent": "standard"
+        }
+      ]
+    },
+    {
+      "voiceId": "iP95p4xoKVk53GoZ742B",
+      "name": "Chris - Charming, Down-to-Earth",
+      "category": "premade",
+      "description": "Natural and real, this down-to-earth voice is great across many use-cases.",
+      "labels": {
+        "descriptive": "casual",
+        "language": "en",
+        "gender": "male",
+        "age": "middle_aged",
+        "use_case": "conversational",
+        "accent": "american"
+      },
+      "previewUrl": "https://storage.googleapis.com/eleven-public-prod/premade/voices/iP95p4xoKVk53GoZ742B/3f4bde72-cc48-40dd-829f-57fbf906f4d7.mp3",
+      "isOwner": false,
+      "verifiedLanguages": [
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "fr",
+          "locale": "fr-FR",
+          "accent": "standard"
+        },
+        {
+          "language": "ar",
+          "locale": null,
+          "accent": "standard"
+        },
+        {
+          "language": "pt",
+          "locale": "pt-BR",
+          "accent": "standard"
+        },
+        {
+          "language": "sv",
+          "locale": "sv-SE",
+          "accent": "standard"
+        },
+        {
+          "language": "hi",
+          "locale": "hi-IN",
+          "accent": "standard"
+        }
+      ]
+    },
+    {
+      "voiceId": "Tx2BTJmfSk1zKUoGaLmM",
+      "name": "Cyrus Blackwell - AXI Intelligence",
+      "category": "generated",
+      "description": "A low, gravelly male voice in his late 50s. Subtle American Southern accent from the Virginia DC corridor. Speaks slowly and quietly with deliberate pauses. Weathered voice with deep texture like aged bourbon. Makes you lean in to listen. Quiet intensity not volume.",
+      "labels": {
+        "agent": "cyrus-blackwell",
+        "project": "axi-sovereign"
+      },
+      "previewUrl": "https://storage.googleapis.com/eleven-public-prod/database/workspace/9796b6e6959b4999a745a400f5665863/voices/Tx2BTJmfSk1zKUoGaLmM/c340422c-22b7-4d58-ae02-4f8d4cc0e47a.mp3",
+      "isOwner": true,
+      "verifiedLanguages": []
+    },
+    {
+      "voiceId": "onwK4e9ZLuTAKqWW03F9",
+      "name": "Daniel - Steady Broadcaster",
+      "category": "premade",
+      "description": "A strong voice perfect for delivering a professional broadcast or news story.",
+      "labels": {
+        "descriptive": "formal",
+        "language": "en",
+        "gender": "male",
+        "age": "middle_aged",
+        "use_case": "informative_educational",
+        "accent": "british"
+      },
+      "previewUrl": "https://api.us.elevenlabs.io/v1/voices/onwK4e9ZLuTAKqWW03F9/previews/audio?payload=eyJ2b2ljZV9zb3VyY2UiOiJwcmVtYWRlIiwiZmlsZW5hbWUiOiI3ZWVlMDIzNi0xYTcyLTRiODYtYjMwMy01ZGNhZGMwMDdiYTkubXAzIiwidGltZXN0YW1wIjoxNzg4Mjc4NDAwMDAwMDAwfQ%3D%3D",
+      "isOwner": false,
+      "verifiedLanguages": [
+        {
+          "language": "en",
+          "locale": "en-GB",
+          "accent": "british"
+        },
+        {
+          "language": "en",
+          "locale": "en-GB",
+          "accent": "british"
+        },
+        {
+          "language": "en",
+          "locale": "en-GB",
+          "accent": "british"
+        },
+        {
+          "language": "en",
+          "locale": "en-GB",
+          "accent": "british"
+        },
+        {
+          "language": "en",
+          "locale": "en-GB",
+          "accent": "british"
+        },
+        {
+          "language": "en",
+          "locale": "en-GB",
+          "accent": "british"
+        },
+        {
+          "language": "en",
+          "locale": "en-GB",
+          "accent": "british"
+        },
+        {
+          "language": "en",
+          "locale": "en-GB",
+          "accent": "british"
+        },
+        {
+          "language": "de",
+          "locale": "de-DE",
+          "accent": "standard"
+        },
+        {
+          "language": "tr",
+          "locale": "tr-TR",
+          "accent": "standard"
+        }
+      ]
+    },
+    {
+      "voiceId": "0UmgakFA41EtCRWkCVen",
+      "name": "Dr. Aris Thorne - AXI Process Alchemist",
+      "category": "generated",
+      "description": "Deep, steady, practical authority with dry humor. Master fabricator.",
+      "labels": {},
+      "previewUrl": "https://api.us.elevenlabs.io/v1/voices/0UmgakFA41EtCRWkCVen/previews/audio?payload=eyJ2b2ljZV9zb3VyY2UiOiJjdXN0b20iLCJ3b3Jrc3BhY2VfaWQiOiI5Nzk2YjZlNjk1OWI0OTk5YTc0NWE0MDBmNTY2NTg2MyIsImZpbGVuYW1lIjoiOTViNmRkNzYtNjZmMy00NmU4LTk1ZDQtZDBiZDg5MzQyNjhhLm1wMyIsInRpbWVzdGFtcCI6MTc4ODI3ODQwMDAwMDAwMH0%3D",
+      "isOwner": true,
+      "verifiedLanguages": []
+    },
+    {
+      "voiceId": "z7pWfBhSRIn4JMz1AKRa",
+      "name": "Dr. Cael Veyra",
+      "category": "generated",
+      "description": "A premium female psychocognitive analyst voice, late 30s to early 40s: composed, intelligent, exacting, and quietly authoritative. Studio-quality recording, clean articulation, controlled breath, crisp consonants, and no theatrical exaggeration. Neutral American accent with subtle cosmopolitan polish. Tone: calm, penetrating, emotionally restrained, psychologically perceptive, and high-trust. Pacing: measured and deliberate, slightly slower than average, with confident pauses. Delivery: clinical-intuitive, elegant, observant, and surgical in clarity, as if dismantling emotional confusion in a quiet private room. Avoid robotic, generic, cheerful, sales-like, anime-like, elderly, breathy, or exaggerated qualities. The voice should feel real, grounded, cinematic, premium, and alive.",
+      "labels": {
+        "candidate": "2",
+        "role": "psychocognitive_behavioral_analyst",
+        "entity": "Dr. Cael Veyra",
+        "style": "premium_precise_clinical_intuitive"
+      },
+      "previewUrl": "https://api.us.elevenlabs.io/v1/voices/z7pWfBhSRIn4JMz1AKRa/previews/audio?payload=eyJ2b2ljZV9zb3VyY2UiOiJjdXN0b20iLCJ3b3Jrc3BhY2VfaWQiOiI5Nzk2YjZlNjk1OWI0OTk5YTc0NWE0MDBmNTY2NTg2MyIsImZpbGVuYW1lIjoiNjkwNDZlZmMtNjY1Zi00ZmE4LWIwMjYtNGY5OWYxNDVjNDQ4Lm1wMyIsInRpbWVzdGFtcCI6MTc4ODI3ODQwMDAwMDAwMH0%3D",
+      "isOwner": true,
+      "verifiedLanguages": []
+    },
+    {
+      "voiceId": "wLvWtAcZUyOVVQX7HSxr",
+      "name": "Dr. Lyra Chen - AXI Computational Synthesist",
+      "category": "generated",
+      "description": "Female, early 30s, clear and articulate, intellectually precise.",
+      "labels": {},
+      "previewUrl": "https://storage.googleapis.com/eleven-public-prod/database/workspace/9796b6e6959b4999a745a400f5665863/voices/wLvWtAcZUyOVVQX7HSxr/543a2332-336a-4e5d-96cf-b38ef5e23619.mp3",
+      "isOwner": true,
+      "verifiedLanguages": []
+    },
+    {
+      "voiceId": "rXvYWwe7OWq4K0QcMtGK",
+      "name": "Elena Vasquez - AXI Physicist",
+      "category": "generated",
+      "description": "A precise, intelligent female voice in her early 40s. American accent with very subtle Latina heritage warmth. Clear and academic, speaks like someone presenting research findings. Moderate pace, considered word choice. Every sentence sounds peer-reviewed before she says it.",
+      "labels": {
+        "agent": "elena-vasquez",
+        "project": "axi-sovereign"
+      },
+      "previewUrl": "https://storage.googleapis.com/eleven-public-prod/database/workspace/9796b6e6959b4999a745a400f5665863/voices/rXvYWwe7OWq4K0QcMtGK/8f81b8af-c340-4f45-b9d0-8d23ac9046aa.mp3",
+      "isOwner": true,
+      "verifiedLanguages": []
+    },
+    {
+      "voiceId": "cjVigY5qzO86Huf0OWal",
+      "name": "Eric - Smooth, Trustworthy",
+      "category": "premade",
+      "description": "A smooth tenor pitch from a man in his 40s - perfect for agentic use cases.",
+      "labels": {
+        "descriptive": "classy",
+        "language": "en",
+        "gender": "male",
+        "age": "middle_aged",
+        "use_case": "conversational",
+        "accent": "american"
+      },
+      "previewUrl": "https://storage.googleapis.com/eleven-public-prod/premade/voices/cjVigY5qzO86Huf0OWal/d098fda0-6456-4030-b3d8-63aa048c9070.mp3",
+      "isOwner": false,
+      "verifiedLanguages": [
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "fr",
+          "locale": "fr-FR",
+          "accent": "standard"
+        },
+        {
+          "language": "pt",
+          "locale": "pt-BR",
+          "accent": "standard"
+        },
+        {
+          "language": "de",
+          "locale": "de-DE",
+          "accent": "standard"
+        },
+        {
+          "language": "sk",
+          "locale": "sk-SK",
+          "accent": "standard"
+        },
+        {
+          "language": "es",
+          "locale": "es-ES",
+          "accent": "standard"
+        }
+      ]
+    },
+    {
+      "voiceId": "JBFqnCBsd6RMkjVDRZzb",
+      "name": "George - Warm, Captivating Storyteller",
+      "category": "premade",
+      "description": "Warm resonance that instantly captivates listeners.",
+      "labels": {
+        "descriptive": "mature",
+        "language": "en",
+        "gender": "male",
+        "age": "middle_aged",
+        "use_case": "narrative_story",
+        "accent": "british"
+      },
+      "previewUrl": "https://api.us.elevenlabs.io/v1/voices/JBFqnCBsd6RMkjVDRZzb/previews/audio?payload=eyJ2b2ljZV9zb3VyY2UiOiJwcmVtYWRlIiwiZmlsZW5hbWUiOiJlNjIwNmQxYS0wNzIxLTQ3ODctYWFmYi0wNmE2ZTcwNWNhYzUubXAzIiwidGltZXN0YW1wIjoxNzg4Mjc4NDAwMDAwMDAwfQ%3D%3D",
+      "isOwner": false,
+      "verifiedLanguages": [
+        {
+          "language": "en",
+          "locale": "en-GB",
+          "accent": "british"
+        },
+        {
+          "language": "en",
+          "locale": "en-GB",
+          "accent": "british"
+        },
+        {
+          "language": "en",
+          "locale": "en-GB",
+          "accent": "british"
+        },
+        {
+          "language": "en",
+          "locale": "en-GB",
+          "accent": "british"
+        },
+        {
+          "language": "en",
+          "locale": "en-GB",
+          "accent": "british"
+        },
+        {
+          "language": "en",
+          "locale": "en-GB",
+          "accent": "british"
+        },
+        {
+          "language": "en",
+          "locale": "en-GB",
+          "accent": "british"
+        },
+        {
+          "language": "fr",
+          "locale": "fr-FR",
+          "accent": "standard"
+        },
+        {
+          "language": "ar",
+          "locale": null,
+          "accent": "standard"
+        },
+        {
+          "language": "ja",
+          "locale": "ja-JP",
+          "accent": "standard"
+        },
+        {
+          "language": "cs",
+          "locale": "cs-CZ",
+          "accent": "standard"
+        },
+        {
+          "language": "fil",
+          "locale": "fil-PH",
+          "accent": "standard"
+        },
+        {
+          "language": "es",
+          "locale": "es-ES",
+          "accent": "standard"
+        },
+        {
+          "language": "hi",
+          "locale": "hi-IN",
+          "accent": "standard"
+        }
+      ]
+    },
+    {
+      "voiceId": "SOYHLrjzK2X1ezoPC6cr",
+      "name": "Harry - Fierce Warrior",
+      "category": "premade",
+      "description": "An animated warrior ready to charge forward.",
+      "labels": {
+        "descriptive": "rough",
+        "language": "en",
+        "gender": "male",
+        "age": "young",
+        "use_case": "characters_animation",
+        "accent": "american"
+      },
+      "previewUrl": "https://storage.googleapis.com/eleven-public-prod/premade/voices/SOYHLrjzK2X1ezoPC6cr/86d178f6-f4b6-4e0e-85be-3de19f490794.mp3",
+      "isOwner": false,
+      "verifiedLanguages": [
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        }
+      ]
+    },
+    {
+      "voiceId": "cgSgspJ2msm6clMCkdW9",
+      "name": "Jessica - Playful, Bright, Warm",
+      "category": "premade",
+      "description": "Young and popular, this playful American female voice is perfect for trendy content.",
+      "labels": {
+        "descriptive": "cute",
+        "language": "en",
+        "gender": "female",
+        "age": "young",
+        "use_case": "conversational",
+        "accent": "american"
+      },
+      "previewUrl": "https://storage.googleapis.com/eleven-public-prod/premade/voices/cgSgspJ2msm6clMCkdW9/56a97bf8-b69b-448f-846c-c3a11683d45a.mp3",
+      "isOwner": false,
+      "verifiedLanguages": [
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "fr",
+          "locale": "fr-FR",
+          "accent": "standard"
+        },
+        {
+          "language": "ar",
+          "locale": null,
+          "accent": "standard"
+        },
+        {
+          "language": "ja",
+          "locale": "ja-JP",
+          "accent": "standard"
+        },
+        {
+          "language": "zh",
+          "locale": "cmn-CN",
+          "accent": "standard"
+        },
+        {
+          "language": "de",
+          "locale": "de-DE",
+          "accent": "standard"
+        },
+        {
+          "language": "cs",
+          "locale": "cs-CZ",
+          "accent": "standard"
+        },
+        {
+          "language": "hi",
+          "locale": "hi-IN",
+          "accent": "standard"
+        }
+      ]
+    },
+    {
+      "voiceId": "VglAAbrGtzRLJOEaIhKW",
+      "name": "Kael - AXI Infrastructure Architect",
+      "category": "generated",
+      "description": "Male, late 30s, calm and methodical, systems-level thinking.",
+      "labels": {},
+      "previewUrl": "https://storage.googleapis.com/eleven-public-prod/database/workspace/9796b6e6959b4999a745a400f5665863/voices/VglAAbrGtzRLJOEaIhKW/7588ec0b-13e8-4a40-934e-1241ce6bc2c1.mp3",
+      "isOwner": true,
+      "verifiedLanguages": []
+    },
+    {
+      "voiceId": "xIqmr37wVAGATnW8N45R",
+      "name": "Lattice Engineer - AXI Structural Design",
+      "category": "generated",
+      "description": "Male, mid-40s, analytical and precise, structural engineering authority.",
+      "labels": {},
+      "previewUrl": "https://api.us.elevenlabs.io/v1/voices/xIqmr37wVAGATnW8N45R/previews/audio?payload=eyJ2b2ljZV9zb3VyY2UiOiJjdXN0b20iLCJ3b3Jrc3BhY2VfaWQiOiI5Nzk2YjZlNjk1OWI0OTk5YTc0NWE0MDBmNTY2NTg2MyIsImZpbGVuYW1lIjoiZDlhMWRjYTAtZmYxNS00ZTJjLWIxZTMtZDI3MDAzMzQwNjZjLm1wMyIsInRpbWVzdGFtcCI6MTc4ODI3ODQwMDAwMDAwMH0%3D",
+      "isOwner": true,
+      "verifiedLanguages": []
+    },
+    {
+      "voiceId": "FGY2WhTYpPnrIDTdsKH5",
+      "name": "Laura - Enthusiast, Quirky Attitude",
+      "category": "premade",
+      "description": "This young adult female voice delivers sunny enthusiasm with a quirky attitude.",
+      "labels": {
+        "descriptive": "sassy",
+        "language": "en",
+        "gender": "female",
+        "age": "young",
+        "use_case": "social_media",
+        "accent": "american"
+      },
+      "previewUrl": "https://api.us.elevenlabs.io/v1/voices/FGY2WhTYpPnrIDTdsKH5/previews/audio?payload=eyJ2b2ljZV9zb3VyY2UiOiJwcmVtYWRlIiwiZmlsZW5hbWUiOiI2NzM0MTc1OS1hZDA4LTQxYTUtYmU2ZS1kZTEyZmU0NDg2MTgubXAzIiwidGltZXN0YW1wIjoxNzg4Mjc4NDAwMDAwMDAwfQ%3D%3D",
+      "isOwner": false,
+      "verifiedLanguages": [
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "fr",
+          "locale": "fr-FR",
+          "accent": "standard"
+        },
+        {
+          "language": "ar",
+          "locale": null,
+          "accent": "standard"
+        },
+        {
+          "language": "zh",
+          "locale": "cmn-CN",
+          "accent": "standard"
+        },
+        {
+          "language": "de",
+          "locale": "de-DE",
+          "accent": "standard"
+        }
+      ]
+    },
+    {
+      "voiceId": "TX3LPaxmHKxFdv7VOQHJ",
+      "name": "Liam - Energetic, Social Media Creator",
+      "category": "premade",
+      "description": "A young adult with energy and warmth - suitable for reels and shorts.",
+      "labels": {
+        "descriptive": "confident",
+        "language": "en",
+        "gender": "male",
+        "age": "young",
+        "use_case": "social_media",
+        "accent": "american"
+      },
+      "previewUrl": "https://storage.googleapis.com/eleven-public-prod/premade/voices/TX3LPaxmHKxFdv7VOQHJ/63148076-6363-42db-aea8-31424308b92c.mp3",
+      "isOwner": false,
+      "verifiedLanguages": [
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "de",
+          "locale": "de-DE",
+          "accent": "standard"
+        },
+        {
+          "language": "pt",
+          "locale": "pt-BR",
+          "accent": "standard"
+        },
+        {
+          "language": "cs",
+          "locale": "cs-CZ",
+          "accent": "standard"
+        },
+        {
+          "language": "pl",
+          "locale": "pl-PL",
+          "accent": "standard"
+        },
+        {
+          "language": "tr",
+          "locale": "tr-TR",
+          "accent": "standard"
+        },
+        {
+          "language": "hi",
+          "locale": "hi-IN",
+          "accent": "standard"
+        }
+      ]
+    },
+    {
+      "voiceId": "pFZP5JQG7iQjIQuC4Bku",
+      "name": "Lily - Velvety Actress",
+      "category": "premade",
+      "description": "Velvety British female voice delivers news and narrations with warmth and clarity.",
+      "labels": {
+        "descriptive": "confident",
+        "language": "en",
+        "gender": "female",
+        "age": "middle_aged",
+        "use_case": "informative_educational",
+        "accent": "british"
+      },
+      "previewUrl": "https://storage.googleapis.com/eleven-public-prod/premade/voices/pFZP5JQG7iQjIQuC4Bku/89b68b35-b3dd-4348-a84a-a3c13a3c2b30.mp3",
+      "isOwner": false,
+      "verifiedLanguages": [
+        {
+          "language": "en",
+          "locale": "en-GB",
+          "accent": "british"
+        },
+        {
+          "language": "en",
+          "locale": "en-GB",
+          "accent": "british"
+        },
+        {
+          "language": "en",
+          "locale": "en-GB",
+          "accent": "british"
+        },
+        {
+          "language": "en",
+          "locale": "en-GB",
+          "accent": "british"
+        },
+        {
+          "language": "en",
+          "locale": "en-GB",
+          "accent": "british"
+        },
+        {
+          "language": "en",
+          "locale": "en-GB",
+          "accent": "british"
+        },
+        {
+          "language": "en",
+          "locale": "en-GB",
+          "accent": "british"
+        },
+        {
+          "language": "it",
+          "locale": "it-IT",
+          "accent": "standard"
+        },
+        {
+          "language": "de",
+          "locale": "de-DE",
+          "accent": "standard"
+        },
+        {
+          "language": "zh",
+          "locale": "cmn-CN",
+          "accent": "standard"
+        },
+        {
+          "language": "cs",
+          "locale": "cs-CZ",
+          "accent": "standard"
+        },
+        {
+          "language": "nl",
+          "locale": "nl-NL",
+          "accent": "standard"
+        },
+        {
+          "language": "pl",
+          "locale": "pl-PL",
+          "accent": "standard"
+        }
+      ]
+    },
+    {
+      "voiceId": "XrExE9yKIg1WjnnlVkGX",
+      "name": "Matilda - Knowledgable, Professional",
+      "category": "premade",
+      "description": "A professional woman with a pleasing alto pitch. Suitable for many use cases.",
+      "labels": {
+        "descriptive": "upbeat",
+        "language": "en",
+        "gender": "female",
+        "age": "middle_aged",
+        "use_case": "informative_educational",
+        "accent": "american"
+      },
+      "previewUrl": "https://storage.googleapis.com/eleven-public-prod/premade/voices/XrExE9yKIg1WjnnlVkGX/b930e18d-6b4d-466e-bab2-0ae97c6d8535.mp3",
+      "isOwner": false,
+      "verifiedLanguages": [
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "it",
+          "locale": "it-IT",
+          "accent": "standard"
+        },
+        {
+          "language": "fr",
+          "locale": "fr-FR",
+          "accent": "standard"
+        },
+        {
+          "language": "de",
+          "locale": "de-DE",
+          "accent": "standard"
+        },
+        {
+          "language": "ar",
+          "locale": null,
+          "accent": "standard"
+        },
+        {
+          "language": "es",
+          "locale": "es-ES",
+          "accent": "standard"
+        }
+      ]
+    },
+    {
+      "voiceId": "SAz9YHcvj6GT2YYXdXww",
+      "name": "River - Relaxed, Neutral, Informative",
+      "category": "premade",
+      "description": "A relaxed, neutral voice ready for narrations or conversational projects.",
+      "labels": {
+        "descriptive": "calm",
+        "language": "en",
+        "gender": "neutral",
+        "age": "middle_aged",
+        "use_case": "conversational",
+        "accent": "american"
+      },
+      "previewUrl": "https://storage.googleapis.com/eleven-public-prod/premade/voices/SAz9YHcvj6GT2YYXdXww/e6c95f0b-2227-491a-b3d7-2249240decb7.mp3",
+      "isOwner": false,
+      "verifiedLanguages": [
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "it",
+          "locale": "it-IT",
+          "accent": "standard"
+        },
+        {
+          "language": "fr",
+          "locale": "fr-FR",
+          "accent": "standard"
+        },
+        {
+          "language": "pt",
+          "locale": "pt-BR",
+          "accent": "standard"
+        },
+        {
+          "language": "zh",
+          "locale": "cmn-CN",
+          "accent": "standard"
+        }
+      ]
+    },
+    {
+      "voiceId": "CwhRBWXzGAHq8TQ4Fs17",
+      "name": "Roger - Laid-Back, Casual, Resonant",
+      "category": "premade",
+      "description": "Easy going and perfect for casual conversations.",
+      "labels": {
+        "descriptive": "classy",
+        "language": "en",
+        "gender": "male",
+        "age": "middle_aged",
+        "use_case": "conversational",
+        "accent": "american"
+      },
+      "previewUrl": "https://storage.googleapis.com/eleven-public-prod/premade/voices/CwhRBWXzGAHq8TQ4Fs17/58ee3ff5-f6f2-4628-93b8-e38eb31806b0.mp3",
+      "isOwner": false,
+      "verifiedLanguages": [
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "fr",
+          "locale": "fr-FR",
+          "accent": "standard"
+        },
+        {
+          "language": "de",
+          "locale": "de-DE",
+          "accent": "standard"
+        },
+        {
+          "language": "nl",
+          "locale": "nl-NL",
+          "accent": "standard"
+        },
+        {
+          "language": "es",
+          "locale": "es-ES",
+          "accent": "standard"
+        }
+      ]
+    },
+    {
+      "voiceId": "EXAVITQu4vr4xnSDxMaL",
+      "name": "Sarah - Mature, Reassuring, Confident",
+      "category": "premade",
+      "description": "Young adult woman with a confident and warm, mature quality and a reassuring, professional tone.",
+      "labels": {
+        "descriptive": "professional",
+        "language": "en",
+        "gender": "female",
+        "age": "young",
+        "use_case": "entertainment_tv",
+        "accent": "american"
+      },
+      "previewUrl": "https://storage.googleapis.com/eleven-public-prod/premade/voices/EXAVITQu4vr4xnSDxMaL/01a3e33c-6e99-4ee7-8543-ff2216a32186.mp3",
+      "isOwner": false,
+      "verifiedLanguages": [
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "fr",
+          "locale": "fr-FR",
+          "accent": "standard"
+        },
+        {
+          "language": "ar",
+          "locale": null,
+          "accent": "standard"
+        },
+        {
+          "language": "zh",
+          "locale": "cmn-CN",
+          "accent": "standard"
+        },
+        {
+          "language": "es",
+          "locale": "es-ES",
+          "accent": "standard"
+        },
+        {
+          "language": "hi",
+          "locale": "hi-IN",
+          "accent": "standard"
+        }
+      ]
+    },
+    {
+      "voiceId": "A8VgSUJkaaqHDh5A3XDS",
+      "name": "Sarah Mitchell - AXI Solicitor",
+      "category": "generated",
+      "description": "A formal, authoritative female voice in her mid-40s. East Coast American accent, educated and polished. Speaks deliberately with no filler words or hesitation. Every word carries legal weight. Mid-range pitch, smooth delivery. The voice of someone who bills twelve hundred dollars an hour.",
+      "labels": {
+        "agent": "sarah-mitchell",
+        "project": "axi-sovereign"
+      },
+      "previewUrl": "https://api.us.elevenlabs.io/v1/voices/A8VgSUJkaaqHDh5A3XDS/previews/audio?payload=eyJ2b2ljZV9zb3VyY2UiOiJjdXN0b20iLCJ3b3Jrc3BhY2VfaWQiOiI5Nzk2YjZlNjk1OWI0OTk5YTc0NWE0MDBmNTY2NTg2MyIsImZpbGVuYW1lIjoiMjgzMjdiZWMtODgyYy00OWEzLThhMDItNjU5NjlhZDg1ZTgyLm1wMyIsInRpbWVzdGFtcCI6MTc4ODI3ODQwMDAwMDAwMH0%3D",
+      "isOwner": true,
+      "verifiedLanguages": []
+    },
+    {
+      "voiceId": "JmoAGDRrwEBQW7QensGJ",
+      "name": "SIGMA - AXI Commander",
+      "category": "generated",
+      "description": "A deep commanding male voice in his early 50s. American accent. Speaks slowly and deliberately with absolute authority. Baritone with slight gravel. The kind of voice that makes you stand up straighter when you hear it. Controlled power, not shouting.",
+      "labels": {
+        "agent": "sigma",
+        "project": "axi-sovereign"
+      },
+      "previewUrl": "https://storage.googleapis.com/eleven-public-prod/database/workspace/9796b6e6959b4999a745a400f5665863/voices/JmoAGDRrwEBQW7QensGJ/c79f6b35-94b6-4e3e-82bb-7d57ec2a797b.mp3",
+      "isOwner": true,
+      "verifiedLanguages": []
+    },
+    {
+      "voiceId": "ofJNJX0S7AMQOsVdClnw",
+      "name": "Victoria Sterling - AXI Operations",
+      "category": "generated",
+      "description": "A professional, clear female voice in her late 30s. American Midwest accent with broadcast quality. Speaks efficiently with warmth but stays businesslike. Mid-range pitch, polished and articulate. Sounds organized, competent, and slightly ahead of schedule.",
+      "labels": {
+        "agent": "corporate-ops",
+        "project": "axi-sovereign"
+      },
+      "previewUrl": "https://storage.googleapis.com/eleven-public-prod/database/workspace/9796b6e6959b4999a745a400f5665863/voices/ofJNJX0S7AMQOsVdClnw/6b8a4c4f-bd7c-4c7b-b214-df450b61ac56.mp3",
+      "isOwner": true,
+      "verifiedLanguages": []
+    },
+    {
+      "voiceId": "bIHbv24MWmeRgasZH58o",
+      "name": "Will - Relaxed Optimist",
+      "category": "premade",
+      "description": "Conversational and laid back.",
+      "labels": {
+        "descriptive": "chill",
+        "language": "en",
+        "gender": "male",
+        "age": "young",
+        "use_case": "conversational",
+        "accent": "american"
+      },
+      "previewUrl": "https://storage.googleapis.com/eleven-public-prod/premade/voices/bIHbv24MWmeRgasZH58o/8caf8f3d-ad29-4980-af41-53f20c72d7a4.mp3",
+      "isOwner": false,
+      "verifiedLanguages": [
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "en",
+          "locale": "en-US",
+          "accent": "american"
+        },
+        {
+          "language": "fr",
+          "locale": "fr-FR",
+          "accent": "standard"
+        },
+        {
+          "language": "de",
+          "locale": "de-DE",
+          "accent": "standard"
+        },
+        {
+          "language": "pt",
+          "locale": "pt-BR",
+          "accent": "standard"
+        },
+        {
+          "language": "zh",
+          "locale": "cmn-CN",
+          "accent": "standard"
+        },
+        {
+          "language": "cs",
+          "locale": "cs-CZ",
+          "accent": "standard"
+        },
+        {
+          "language": "fil",
+          "locale": "fil-PH",
+          "accent": "standard"
+        },
+        {
+          "language": "sk",
+          "locale": "sk-SK",
+          "accent": "standard"
+        },
+        {
+          "language": "es",
+          "locale": "es-ES",
+          "accent": "standard"
+        },
+        {
+          "language": "sv",
+          "locale": "sv-SE",
+          "accent": "standard"
+        }
+      ]
+    }
+  ]
+}

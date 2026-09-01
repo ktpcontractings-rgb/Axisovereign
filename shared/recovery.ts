@@ -1,12 +1,12 @@
 export const COMPANY_NAME = "Axi Sovereign, LLC";
-export const RECOVERY_STATUS = {
-  baseline: "Sanitized source archive verified",
-  dataStore: "Fresh empty database — historical records and uploads are not imported",
-  deployment: "Temporary Manus validation required before custom-domain cutover",
-} as const;
-
 export const RECOVERY_BOUNDARIES = [
-  "Recovered source architecture and feature intent are preserved.",
-  "Historical database rows, object-storage files, session transcripts, and credentials are intentionally excluded.",
-  "All integrations require new credentials, validation, and explicit enablement.",
+  "Historical database rows are not presumed recovered unless they exist in the current database or an attributable archive.",
+  "Generated analysis is not a validated engineering, legal, financial, or scientific result.",
+  "Dynamic Root substance is restricted and excluded from public rendering and external transmission."
 ] as const;
+export const RECOVERY_STATUS = {
+  identity: COMPANY_NAME,
+  dataStore: "Fresh empty database at recovery start; only current, attributable records are accepted.",
+  runtime: "Reconstructed full-stack recovery environment.",
+  sourcePolicy: "Source-backed profiles and evidence-labeled owner assertions only."
+} as const;

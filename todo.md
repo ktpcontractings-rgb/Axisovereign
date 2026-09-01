@@ -213,3 +213,19 @@
 - [x] Route each scheduled Hive objective to the most relevant active source-backed specialists instead of selecting the first four profiles, while preserving the four-agent cap and transparent fallback.
 
 - [x] Map the exact Axi Sovereign, LLC system architecture from the supplied white paper, exact repository, and current project, separating intended behavior, source components, verified implementation, and runtime gaps.
+
+- [x] Preserve an evidence-safe Siemens LPBF physical-validation brief that does not present the 15,000 PSI FEA statement, print readiness, or enterprise integration as independently verified without the underlying model and records.
+- [x] Route the internal validation directive to the verified `lattice-engineering-agent` profile, not `marcus-chen`, whose source-backed role is financial planning.
+- [x] Record the agent's actual first response, or report transparently that no live response could be obtained; do not invent agent dialogue.
+- [x] Consolidate the three supplied internal prompts into one Axi Sovereign, LLC Engineering Directorate restart directive; do not transmit it to Siemens or any external recipient.
+- [x] Run the internal directive across `lattice-engineering-agent`, `molecular-engineer`, `dr-patricia-huang`, `archimedes`, and `sigma`, preserving attributed responses and evidence boundaries.
+- [x] Restore the manual internal engineering roundtable transcript in the Boardroom persistence path; do not send it externally.
+- [x] Rebuild or restore the project manifest if needed so the Boardroom server can start and accept the transcript injection.
+- [x] Verify the injected roundtable appears in the authenticated Boardroom transcript and passes tests before checkpointing.
+- [x] Record the Founder-approved compliant testing-architecture directive as the next internal Chairman message in the restored Boardroom; do not transmit it externally.
+- [x] Enforce at code and record level that hashes establish file identity/integrity only, while technical validity requires evidence review, and Dynamic Root placeholders never contain classified substance.
+- [x] Integrate the user-provided ElevenLabs credential server-side only; never expose it in browser code, logs, or committed files.
+- [x] Retrieve the user’s existing ElevenLabs voice metadata and create an explicit, reviewable mapping between available voices and active Boardroom agents.
+- [x] Add authenticated per-message speech playback in the shared Boardroom without sending Boardroom content anywhere except ElevenLabs for requested synthesis.
+- [x] Add tests for authorization, bounded text length, voice-ID allowlisting, secret isolation, and provider-failure handling.
+- [x] Verify the Boardroom voice controls in the authenticated preview and preserve a downloadable recovery package if the managed checkpoint credential remains blocked.
