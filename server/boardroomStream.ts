@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import { invokeLLM } from "./_core/llm";
-import { appendMessage, getAgentBySlug, getOwnedSession, getRecoveredAgents, getSessionMessages } from "./db";
-import { buildCrossReferralPrompt, detectReferralTags } from "../shared/crossReferral";
+import { appendMessage, getOwnedSession, getRecoveredAgents, getSessionMessages } from "./db";
+import { buildCrossReferralPrompt, detectReferralTags, suggestAgentsForQuery } from "../shared/crossReferral";
 
 const MAX_AGENTS = 5;
 const MAX_HISTORY = 40;
@@ -46,7 +46,13 @@ export async function handleBoardroomStream(req: Request, res: Response) {
     const activeAgents = (await getRecoveredAgents()).filter(agent => agent.status === "active");
     let selected = requested.length
       ? activeAgents.filter(agent => requested.includes(agent.slug))
-      : activeAgents;
+      : [];
+    if (!selected.length && !requested.length) {
+      const suggestions = suggestAgentsForQuery(content, [], MAX_AGENTS);
+      const routedSlugs = new Set(["sigma", ...suggestions.map(agent => agent.slug)]);
+      selected = activeAgents.filter(agent => routedSlugs.has(agent.slug));
+      sendEvent(res, "smart_routing", { suggestedAgents: suggestions.slice(0, 3).map(agent => ({ slug: agent.slug, name: agent.name, domains: agent.domains.slice(0, 3) })) });
+    }
     if (!selected.length) selected = activeAgents.filter(agent => agent.slug === "sigma");
     selected = selected.slice(0, MAX_AGENTS);
     if (!selected.length) {

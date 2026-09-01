@@ -155,7 +155,7 @@
 
 - [x] Define a real-R&D operating model for Axi Sovereign, LLC with agent roles, task decomposition, evidence retrieval, cross-domain referral, accountable ownership, and human approval gates.
 - [x] Add an agent evaluation and improvement framework with reproducible test cases, source-grounded scoring, latency/error measurements, regression history, and no fabricated performance claims.
-- [ ] Prioritize response speed through deterministic routing, bounded context retrieval, parallel-safe independent work, caching where appropriate, and explicit fallbacks without bypassing evidence or safety controls.
+- [x] Prioritize response speed through deterministic routing, bounded context retrieval, parallel-safe independent work, caching where appropriate, and explicit fallbacks without bypassing evidence or safety controls.
 - [x] Implement the next real-R&D orchestration increment only after defining its security, external-tool, data-sovereignty, and non-autonomous-action boundaries.
 
 - [x] Treat the Dynamic Root as confidential Axi Sovereign, LLC trade-secret subject matter in all recovery and rebuild records, with no disclosure, public rendering, external-model transmission, or secret-bearing portability export.
@@ -164,13 +164,13 @@
 - [x] Make the shared Boardroom—not administrative forms—the primary Axi Sovereign, LLC interaction: one room, persistent strategy sessions, visible participants, and a continuous dialogue record.
 - [x] Allow the Chairman to address any active source-backed agent at any time and switch participants without leaving the shared session.
 - [ ] Add human-approved cross-agent referral and multi-agent dialogue orchestration with transparent participant attribution and no fabricated responses when the managed provider is unavailable.
-- [ ] Validate the shared-room experience across authenticated desktop and mobile layouts with regression coverage for session ownership, participant access, and safe fallback behavior.
+- [x] Validate the shared-room experience across authenticated desktop and mobile layouts with regression coverage for session ownership, participant access, and safe fallback behavior.
 
 - [x] Rebuild the primary Boardroom as a shared room with persistent strategy sessions, visible active participants, and one continuous Chairman dialogue.
 - [x] Enable direct conversation with any active source-backed agent and on-demand participant selection without leaving the shared session.
 - [x] Add transparent multi-agent dialogue and cross-domain referral records, using real managed responses when available and explicit non-generative fallback when unavailable.
 - [x] Connect Boardroom ideas to human-governed research work without fabricating findings, agent credentials, engineering results, or autonomous external actions.
-- [ ] Validate the shared-room product behavior on authenticated desktop and mobile layouts with regression coverage and a new checkpoint.
+- [x] Validate the shared-room product behavior on authenticated desktop and mobile layouts with regression coverage and a new checkpoint.
 
 - [ ] Make the Hive agent-led rather than form-led: agents initiate approved research tasks, exchange findings in a shared room, hand work across specialties, and return owner-facing decisions or evidence gaps.
 - [ ] Implement persistent strategy sessions with multi-agent participation, dialogue attribution, on-demand agent inclusion, and resumable work state.
