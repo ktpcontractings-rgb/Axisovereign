@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, notInArray } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNotNull, notInArray } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import {
   agentEvaluationRuns,
@@ -7,6 +7,7 @@ import {
   boardroomMessages,
   boardroomProposals,
   boardroomSessions,
+  contactRequests,
   engineeringJobContracts,
   engineeringOutputReviews,
   externalToolReceipts,
@@ -64,6 +65,13 @@ export async function getUserByOpenId(openId: string) {
   return (await db.select().from(users).where(eq(users.openId, openId)).limit(1))[0];
 }
 
+export async function insertContactRequest(data: typeof contactRequests.$inferInsert) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const result = await db.insert(contactRequests).values(data);
+  return result[0].insertId;
+}
+
 export async function getPortabilityRecordFamilies() {
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
@@ -100,6 +108,10 @@ export async function getPortabilityRecordFamilies() {
 export async function ensureRecoveredAgents() {
   const db = await getDb();
   if (!db) return [];
+  const restoredOriginalRows = await db.select({ id: agents.id }).from(agents).where(isNotNull(agents.originalAgentId));
+  if (restoredOriginalRows.length >= 42) {
+    return db.select().from(agents).where(isNotNull(agents.originalAgentId)).orderBy(agents.sortOrder);
+  }
   for (let sortOrder = 0; sortOrder < RECOVERED_AGENT_PROFILES.length; sortOrder += 1) {
     const profile = RECOVERED_AGENT_PROFILES[sortOrder]!;
     await db.insert(agents).values({
@@ -128,9 +140,7 @@ export async function ensureRecoveredAgents() {
 }
 
 export async function getRecoveredAgents() {
-  await ensureRecoveredAgents();
-  const db = await getDb();
-  return db ? db.select().from(agents).orderBy(agents.sortOrder) : [];
+  return ensureRecoveredAgents();
 }
 
 export async function getAgentBySlug(slug: string) {
@@ -146,6 +156,18 @@ export async function getOrCreateBoardroomSession(userId: number) {
   if (active) return active;
   const result = await db.insert(boardroomSessions).values({ userId, title: "Boardroom Session" });
   return (await db.select().from(boardroomSessions).where(eq(boardroomSessions.id, Number(result[0].insertId))).limit(1))[0];
+}
+
+export async function createBoardroomSession(userId: number, title = "Strategy Session") {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const result = await db.insert(boardroomSessions).values({ userId, title, isActive: true });
+  return (await db.select().from(boardroomSessions).where(eq(boardroomSessions.id, Number(result[0].insertId))).limit(1))[0];
+}
+
+export async function listUserBoardroomSessions(userId: number) {
+  const db = await getDb();
+  return db ? db.select().from(boardroomSessions).where(eq(boardroomSessions.userId, userId)).orderBy(desc(boardroomSessions.updatedAt)) : [];
 }
 
 export async function getOwnedSession(sessionId: number, userId: number) {
@@ -321,6 +343,11 @@ export async function insertTranscript(input: typeof meetingTranscripts.$inferIn
   return Number(result[0].insertId);
 }
 
+export async function listUserMeetingTranscripts(userId: number) {
+  const db = await getDb();
+  return db ? db.select().from(meetingTranscripts).where(eq(meetingTranscripts.userId, userId)).orderBy(desc(meetingTranscripts.id)) : [];
+}
+
 export async function latestForensicHash() {
   const db = await getDb();
   if (!db) return undefined;
@@ -342,6 +369,16 @@ export async function appendForensicEvent(input: typeof forensicEvents.$inferIns
 export async function listVaultDocuments() {
   const db = await getDb();
   return db ? db.select().from(vaultDocuments).orderBy(desc(vaultDocuments.id)) : [];
+}
+
+export async function listOwnedVaultDocuments(userId: number) {
+  const db = await getDb();
+  return db ? db.select().from(vaultDocuments).where(eq(vaultDocuments.uploadedBy, userId)).orderBy(desc(vaultDocuments.id)) : [];
+}
+
+export async function getOwnedVaultDocument(id: number, userId: number) {
+  const db = await getDb();
+  return db ? (await db.select().from(vaultDocuments).where(and(eq(vaultDocuments.id, id), eq(vaultDocuments.uploadedBy, userId))).limit(1))[0] : undefined;
 }
 
 export async function createVaultDocument(input: typeof vaultDocuments.$inferInsert) {

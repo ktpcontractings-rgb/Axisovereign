@@ -5,6 +5,10 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import "./axi.css";
 import Home from "./pages/Home";
+import InvestorPreview from "./pages/InvestorPreview";
+import Login from "./pages/Login";
+import PlasmaFacingDivertor from "./pages/PlasmaFacingDivertor";
+import Technology from "./pages/Technology";
 import { AdminPage, AgentsPage, BoardroomPage, LatticePage, LedgerPage, ProposalsPage, RecoveryPage, VaultPage } from "./pages/AxiWorkspace";
 import LicensingWorkspace from "./pages/LicensingWorkspace";
 import ProvenanceWorkspace from "./pages/ProvenanceWorkspace";
@@ -14,11 +18,22 @@ import PlatformBlueprintPage from "./pages/PlatformBlueprintPage";
 import ResearchSprintsPage from "./pages/ResearchSprintsPage";
 import AgentEvaluationsPage from "./pages/AgentEvaluationsPage";
 import LicenseOpportunitiesPage from "./pages/LicenseOpportunitiesPage";
+import OriginalBoardroom from "./pages/Boardroom";
+import { DashboardLayout as OriginalDashboardLayout } from "./components/OriginalDashboardLayout";
+
+function RestoredOriginalBoardroom() {
+  return <OriginalDashboardLayout><OriginalBoardroom/></OriginalDashboardLayout>;
+}
 
 function Router() {
   return <Switch>
     <Route path="/" component={Home}/>
-    <Route path="/boardroom" component={BoardroomPage}/>
+    <Route path="/login" component={Login}/>
+    <Route path="/preview" component={InvestorPreview}/>
+    <Route path="/technology" component={Technology}/>
+    <Route path="/plasma-divertor" component={PlasmaFacingDivertor}/>
+    <Route path="/boardroom" component={RestoredOriginalBoardroom}/>
+    <Route path="/recovery-boardroom" component={BoardroomPage}/>
     <Route path="/proposals" component={ProposalsPage}/>
     <Route path="/licensing" component={LicensingWorkspace}/>
     <Route path="/license-opportunities" component={LicenseOpportunitiesPage}/>

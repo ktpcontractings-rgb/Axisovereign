@@ -1,0 +1,1565 @@
+import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { stripReferralTags } from "@shared/originalCrossReferral";
+import { extractMentionedSlugs } from "@shared/originalMentions";
+import { MentionAutocomplete } from "@/components/MentionAutocomplete";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  Shield, Send, Crown, Loader2, Users, Wifi, WifiOff,
+  Zap, UserPlus, ArrowRight, Sparkles, GitBranch, Globe,
+  Volume2, VolumeX, Mic, MicOff, Archive, Plus, Hash,
+  Clock, ChevronDown, ChevronUp, FileText, Lock,
+  Microscope, Scale,
+} from "lucide-react";
+import { FileManager } from "@/components/FileManager";
+import { useState, useRef, useEffect, useMemo, useCallback } from "react";
+import { Streamdown } from "streamdown";
+import { useBoardroomSSE, type SSEMessage } from "@/hooks/useOriginalBoardroomSSE";
+import { useLiveMeeting } from "@/hooks/useLiveMeeting";
+import { isInterruptCommand } from "@shared/originalInterruptDetection";
+import { useElevenLabsVoice } from "@/hooks/useElevenLabsVoice";
+import { AGENT_VOICE_PROFILES } from "@/hooks/useVoiceSynthesis";
+import { useVoiceInput } from "@/hooks/useVoiceInput";
+
+/* --- Types ---------------------------------------------------------------- */
+type MessageItem = {
+  id: number;
+  role: string;
+  content: string;
+  agentId?: number | null;
+  createdAt: Date;
+};
+
+type StreamingAgent = {
+  slug: string;
+  name: string;
+  color: string | null;
+  content: string;
+  isStreaming: boolean;
+  isComplete: boolean;
+};
+
+type ReferralBanner = {
+  id: string;
+  fromAgentSlug: string;
+  fromAgentName: string;
+  referrals: { slug: string; name: string; division: string }[];
+  timestamp: number;
+  dismissed: boolean;
+  summoned: boolean;
+};
+
+type SmartRoutingInfo = {
+  suggestedAgents: { slug: string; name: string; domains: string[] }[];
+  timestamp: number;
+};
+
+type TranscriptRecord = {
+  id: number;
+  sessionId: number;
+  title: string;
+  messageCount: number;
+  agentsSummoned: unknown;
+  transcriptHash: string;
+  previousTranscriptHash: string | null;
+  storageUrl: string | null;
+  duration: number | null;
+  archivedAt: Date;
+};
+
+type AgentDirectoryEntry = {
+  slug: string;
+  name: string;
+  title: string;
+  division: string;
+  specialty: string;
+  avatarColor: string;
+  sortOrder: number;
+};
+
+/* --- Agent Avatar --------------------------------------------------------- */
+function AgentAvatar({ slug, color, isSpeaking }: { slug?: string; color?: string; isSpeaking?: boolean }) {
+  const bg = color ?? "#666";
+  return (
+    <div
+      className="h-7 w-7 rounded-md flex items-center justify-center text-[10px] font-bold shrink-0 relative"
+      style={{
+        backgroundColor: `${bg}15`,
+        color: bg,
+        border: `1px solid ${bg}30`,
+      }}
+    >
+      {slug === "sigma" ? (
+        <Crown className="h-3.5 w-3.5" />
+      ) : slug === "archimedes" ? (
+        <Shield className="h-3.5 w-3.5" />
+      ) : slug === "cassandra-voss" ? (
+        <Globe className="h-3.5 w-3.5" />
+      ) : slug === "dr-elena-vasquez" ? (
+        <Microscope className="h-3.5 w-3.5" />
+      ) : slug === "adaeze-okonkwo" ? (
+        <Scale className="h-3.5 w-3.5" />
+      ) : slug === "lattice-engineer" ? (
+        <GitBranch className="h-3.5 w-3.5" />
+      ) : (
+        (slug ?? "U").charAt(0).toUpperCase()
+      )}
+      {isSpeaking && (
+        <div className="absolute -bottom-1 -right-1 h-3.5 w-3.5 rounded-full bg-primary flex items-center justify-center">
+          <Volume2 className="h-2 w-2 text-primary-foreground animate-pulse" />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* --- Parse Agent Name ----------------------------------------------------- */
+function parseAgentFromContent(content: string): { agentName: string | null; cleanContent: string } {
+  const match = content.match(/^\[([^\]]+)\]:\s*/);
+  if (match) {
+    return { agentName: match[1], cleanContent: stripReferralTags(content.replace(match[0], "")) };
+  }
+  return { agentName: null, cleanContent: stripReferralTags(content) };
+}
+
+/* --- Referral Banner Component ------------------------------------------- */
+function ReferralBannerCard({
+  banner,
+  agentDefinitions,
+  onSummon,
+  onDismiss,
+}: {
+  banner: ReferralBanner;
+  agentDefinitions: AgentDirectoryEntry[];
+  onSummon: (slugs: string[]) => void;
+  onDismiss: (id: string) => void;
+}) {
+  if (banner.dismissed) return null;
+
+  const fromDef = agentDefinitions.find((d) => d.slug === banner.fromAgentSlug);
+
+  return (
+    <div className="mx-2 rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-3 animate-in fade-in slide-in-from-top-2 duration-300">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2 flex-1 min-w-0">
+          <Sparkles className="h-4 w-4 text-amber-400 shrink-0" />
+          <div className="min-w-0">
+            <p className="text-xs font-mono text-amber-300">
+              <span style={{ color: fromDef?.avatarColor ?? "#888" }} className="font-bold">
+                {banner.fromAgentName}
+              </span>{" "}
+              recommends summoning:
+            </p>
+            <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+              {banner.referrals.map((ref) => {
+                const refDef = agentDefinitions.find((d) => d.slug === ref.slug);
+                return (
+                  <Badge
+                    key={ref.slug}
+                    variant="outline"
+                    className="text-[10px] font-mono py-0.5 px-2"
+                    style={{
+                      borderColor: `${refDef?.avatarColor ?? "#888"}50`,
+                      color: refDef?.avatarColor ?? "#888",
+                      backgroundColor: `${refDef?.avatarColor ?? "#888"}10`,
+                    }}
+                  >
+                    {ref.name}
+                    <span className="ml-1 opacity-50 text-[8px]">{ref.division.toUpperCase()}</span>
+                  </Badge>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          {!banner.summoned ? (
+            <Button
+              size="sm"
+              onClick={() => onSummon(banner.referrals.map((r) => r.slug))}
+              className="h-7 text-[10px] font-mono bg-amber-500/20 text-amber-300 border border-amber-500/30 hover:bg-amber-500/30"
+              variant="outline"
+            >
+              <UserPlus className="h-3 w-3 mr-1" />
+              SUMMON
+            </Button>
+          ) : (
+            <Badge className="text-[10px] font-mono bg-green-500/20 text-green-400 border-green-500/30">
+              SUMMONED
+            </Badge>
+          )}
+          <button
+            onClick={() => onDismiss(banner.id)}
+            className="text-muted-foreground/40 hover:text-muted-foreground text-xs"
+          >
+            ✕
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* --- Smart Routing Indicator --------------------------------------------- */
+function SmartRoutingIndicator({ info }: { info: SmartRoutingInfo }) {
+  return (
+    <div className="mx-2 rounded-lg border border-primary/20 bg-primary/5 px-4 py-2 animate-in fade-in duration-200">
+      <div className="flex items-center gap-2">
+        <ArrowRight className="h-3.5 w-3.5 text-primary shrink-0" />
+        <p className="text-[10px] font-mono text-primary/80">
+          SMART ROUTING — Auto-detected relevant agents:{" "}
+          {info.suggestedAgents.map((a, i) => (
+            <span key={a.slug}>
+              {i > 0 && ", "}
+              <span className="font-bold text-primary">{a.name}</span>
+              <span className="opacity-50"> ({a.domains.join(", ")})</span>
+            </span>
+          ))}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/* --- Streaming Agent Card ------------------------------------------------- */
+function StreamingAgentCard({
+  agent,
+  agentDefinitions,
+  isSpeaking,
+  voiceEnabled,
+  onToggleVoice,
+}: {
+  agent: StreamingAgent;
+  agentDefinitions: AgentDirectoryEntry[];
+  isSpeaking: boolean;
+  voiceEnabled: boolean;
+  onToggleVoice: (slug: string) => void;
+}) {
+  const agentDef = agentDefinitions.find((d) => d.slug === agent.slug);
+  const hasVoiceProfile = AGENT_VOICE_PROFILES.some((p) => p.slug === agent.slug);
+
+  return (
+    <div className="flex gap-3">
+      <AgentAvatar slug={agent.slug} color={agent.color ?? undefined} isSpeaking={isSpeaking} />
+      <div className="max-w-[85%] md:max-w-[75%] rounded-lg px-3 md:px-4 py-2.5 md:py-3 bg-card border border-border/50 text-foreground overflow-hidden">
+        <div className="flex items-center gap-2 mb-1.5">
+          <span className="text-xs font-bold" style={{ color: agent.color ?? "#888" }}>
+            {agent.name}
+          </span>
+          {agentDef && (
+            <Badge
+              variant="outline"
+              className="text-[8px] font-mono py-0 h-4"
+              style={{ borderColor: `${agent.color}30`, color: agent.color ?? undefined }}
+            >
+              {agentDef.title.split(" ")[0]}
+            </Badge>
+          )}
+          {agent.isStreaming && (
+            <span className="flex items-center gap-1">
+              <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
+              <span className="text-[8px] font-mono text-primary">STREAMING</span>
+            </span>
+          )}
+          {isSpeaking && (
+            <span className="flex items-center gap-1">
+              <Volume2 className="h-3 w-3 text-primary animate-pulse" />
+              <span className="text-[8px] font-mono text-primary">SPEAKING</span>
+            </span>
+          )}
+          {hasVoiceProfile && (
+            <button
+              onClick={() => onToggleVoice(agent.slug)}
+              className={`ml-auto p-0.5 rounded transition-colors ${
+                voiceEnabled
+                  ? "text-primary hover:text-primary/80"
+                  : "text-muted-foreground/30 hover:text-muted-foreground/60"
+              }`}
+              title={voiceEnabled ? `Mute ${agent.name}` : `Unmute ${agent.name}`}
+            >
+              {voiceEnabled ? <Volume2 className="h-3 w-3" /> : <VolumeX className="h-3 w-3" />}
+            </button>
+          )}
+        </div>
+        <div className="text-xs md:text-sm leading-relaxed break-words overflow-wrap-anywhere">
+          {agent.content ? (
+            <Streamdown>{stripReferralTags(agent.content)}</Streamdown>
+          ) : (
+            <span className="text-muted-foreground/50 text-xs font-mono flex items-center gap-1">
+              <Loader2 className="h-3 w-3 animate-spin" />
+              Formulating response...
+            </span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* --- Connection Status Indicator ------------------------------------------ */
+function ConnectionStatus({ state }: { state: string }) {
+  const config = {
+    connected: { icon: Wifi, color: "text-green-400", label: "LIVE", dot: "bg-green-500" },
+    streaming: { icon: Wifi, color: "text-green-400", label: "STREAMING", dot: "bg-green-500" },
+    connecting: { icon: Loader2, color: "text-yellow-400", label: "CONNECTING", dot: "bg-yellow-500" },
+    disconnected: { icon: WifiOff, color: "text-red-400", label: "OFFLINE", dot: "bg-red-500" },
+    error: { icon: WifiOff, color: "text-red-400", label: "ERROR", dot: "bg-red-500" },
+  }[state] ?? { icon: WifiOff, color: "text-zinc-400", label: "UNKNOWN", dot: "bg-zinc-500" };
+
+  const Icon = config.icon;
+
+  return (
+    <div className="flex items-center gap-2">
+      <div className={`h-2 w-2 rounded-full ${config.dot} ${state === "connected" ? "animate-pulse" : ""}`} />
+      <Icon className={`h-3.5 w-3.5 ${config.color} ${state === "connecting" ? "animate-spin" : ""}`} />
+      <span className={`text-[10px] font-mono ${config.color}`}>{config.label}</span>
+    </div>
+  );
+}
+
+/* --- Voice Control Panel ------------------------------------------------- */
+function VoiceControlPanel({
+  globalEnabled,
+  agentEnabled,
+  isSpeaking,
+  currentSpeaker,
+  voiceUnlocked,
+  agentDefinitions,
+  onToggleGlobal,
+  onToggleAgent,
+  onStopAll,
+  onUnlockVoice,
+}: {
+  globalEnabled: boolean;
+  agentEnabled: Record<string, boolean>;
+  isSpeaking: boolean;
+  currentSpeaker: string | null;
+  voiceUnlocked: boolean;
+  agentDefinitions: AgentDirectoryEntry[];
+  onToggleGlobal: () => void;
+  onToggleAgent: (slug: string) => void;
+  onStopAll: () => void;
+  onUnlockVoice: () => void;
+}) {
+  const speakerDef = currentSpeaker
+    ? agentDefinitions.find((d) => d.slug === currentSpeaker)
+    : null;
+
+  return (
+    <div className="flex items-center gap-2">
+      {/* Speaking indicator */}
+      {isSpeaking && speakerDef && (
+        <div className="flex items-center gap-1.5 mr-1 animate-in fade-in duration-200">
+          <div className="flex items-center gap-0.5">
+            {[0, 1, 2, 3].map((i) => (
+              <div
+                key={i}
+                className="w-0.5 bg-primary rounded-full animate-pulse"
+                style={{
+                  height: `${6 + Math.random() * 8}px`,
+                  animationDelay: `${i * 0.15}s`,
+                  animationDuration: "0.6s",
+                }}
+              />
+            ))}
+          </div>
+          <span
+            className="text-[9px] font-mono font-bold"
+            style={{ color: speakerDef.avatarColor }}
+          >
+            {speakerDef.name.split(" ")[0]}
+          </span>
+        </div>
+      )}
+
+      {/* Per-agent voice toggles for voice-enabled agents */}
+      {AGENT_VOICE_PROFILES.map((profile) => {
+        const def = agentDefinitions.find((d) => d.slug === profile.slug);
+        if (!def) return null;
+        const enabled = agentEnabled[profile.slug] !== false;
+        return (
+          <button
+            key={profile.slug}
+            onClick={() => onToggleAgent(profile.slug)}
+            className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-mono transition-all border ${
+              enabled && globalEnabled
+                ? "border-primary/30 text-primary bg-primary/5"
+                : "border-border/20 text-muted-foreground/30 bg-transparent"
+            }`}
+            title={`${enabled ? "Mute" : "Unmute"} ${def.name}`}
+          >
+            {enabled ? <Volume2 className="h-2.5 w-2.5" /> : <VolumeX className="h-2.5 w-2.5" />}
+            <span style={{ color: enabled && globalEnabled ? def.avatarColor : undefined }}>
+              {def.name.split(" ")[0]}
+            </span>
+          </button>
+        );
+      })}
+
+      {/* Stop button when speaking */}
+      {isSpeaking && (
+        <button
+          onClick={onStopAll}
+          className="px-1.5 py-0.5 rounded text-[9px] font-mono text-destructive border border-destructive/30 hover:bg-destructive/10 transition-all"
+          title="Stop speaking"
+        >
+          STOP
+        </button>
+      )}
+
+      {/* Mobile voice unlock button - shown when voice is enabled but not unlocked */}
+      {globalEnabled && !voiceUnlocked && (
+        <button
+          onClick={onUnlockVoice}
+          className="px-2 py-1 rounded-md text-[9px] font-mono font-bold text-amber-400 border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 transition-all animate-pulse"
+          title="Tap to enable voice on this device"
+        >
+          TAP TO ENABLE VOICE
+        </button>
+      )}
+
+      {/* Global voice toggle */}
+      <button
+        onClick={() => {
+          onToggleGlobal();
+          // Also unlock voice when toggling on (user gesture)
+          if (!globalEnabled) onUnlockVoice();
+        }}
+        className={`p-1.5 rounded-md transition-all border ${
+          globalEnabled
+            ? "border-primary/30 bg-primary/10 text-primary hover:bg-primary/20"
+            : "border-border/30 bg-transparent text-muted-foreground/40 hover:text-muted-foreground"
+        }`}
+        title={globalEnabled ? "Disable all voice output" : "Enable voice output"}
+      >
+        {globalEnabled ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+      </button>
+    </div>
+  );
+}
+
+/* --- Transcript Archive Panel -------------------------------------------- */
+function TranscriptArchivePanel({
+  transcripts,
+  isLoading,
+}: {
+  transcripts: TranscriptRecord[];
+  isLoading: boolean;
+}) {
+  const [expanded, setExpanded] = useState<number | null>(null);
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-8">
+        <Loader2 className="h-4 w-4 animate-spin text-primary mr-2" />
+        <span className="text-xs font-mono text-muted-foreground">Loading archives...</span>
+      </div>
+    );
+  }
+
+  if (transcripts.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center py-8 text-center">
+        <Archive className="h-8 w-8 text-muted-foreground/20 mb-2" />
+        <p className="text-xs font-mono text-muted-foreground/60">No archived sessions yet</p>
+        <p className="text-[10px] text-muted-foreground/40 mt-1">
+          End a session to archive it with SHA-256 verification
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-2">
+      {transcripts.map((t) => {
+        const agents = Array.isArray(t.agentsSummoned) ? (t.agentsSummoned as string[]) : [];
+        const isExpanded = expanded === t.id;
+        const durationStr = t.duration
+          ? `${Math.floor(t.duration / 60)}m ${t.duration % 60}s`
+          : "N/A";
+
+        return (
+          <div
+            key={t.id}
+            className="rounded-lg border border-border/30 bg-card/50 overflow-hidden transition-all"
+          >
+            <button
+              onClick={() => setExpanded(isExpanded ? null : t.id)}
+              className="w-full flex items-center justify-between px-4 py-3 hover:bg-card/80 transition-colors"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <FileText className="h-4 w-4 text-primary/60 shrink-0" />
+                <div className="text-left min-w-0">
+                  <p className="text-xs font-mono text-foreground truncate">{t.title}</p>
+                  <div className="flex items-center gap-2 mt-0.5">
+                    <span className="text-[10px] text-muted-foreground/60 font-mono">
+                      {new Date(t.archivedAt).toLocaleDateString()} {new Date(t.archivedAt).toLocaleTimeString()}
+                    </span>
+                    <span className="text-[10px] text-muted-foreground/40">
+                      {t.messageCount} msgs
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                <Badge variant="outline" className="text-[8px] font-mono py-0 h-4 border-primary/20 text-primary/60">
+                  <Lock className="h-2 w-2 mr-0.5" />
+                  HASHED
+                </Badge>
+                {isExpanded ? (
+                  <ChevronUp className="h-3.5 w-3.5 text-muted-foreground/40" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5 text-muted-foreground/40" />
+                )}
+              </div>
+            </button>
+
+            {isExpanded && (
+              <div className="px-4 pb-3 border-t border-border/20 pt-2 space-y-2 animate-in fade-in slide-in-from-top-1 duration-200">
+                <div className="grid grid-cols-2 gap-2 text-[10px] font-mono">
+                  <div>
+                    <span className="text-muted-foreground/50">Duration:</span>{" "}
+                    <span className="text-foreground">{durationStr}</span>
+                  </div>
+                  <div>
+                    <span className="text-muted-foreground/50">Messages:</span>{" "}
+                    <span className="text-foreground">{t.messageCount}</span>
+                  </div>
+                  <div className="col-span-2">
+                    <span className="text-muted-foreground/50">Agents:</span>{" "}
+                    <span className="text-foreground">
+                      {agents.length > 0 ? agents.join(", ") : "N/A"}
+                    </span>
+                  </div>
+                </div>
+                <div className="bg-background/50 rounded px-3 py-2 border border-border/20">
+                  <div className="flex items-center gap-1.5 mb-1">
+                    <Hash className="h-3 w-3 text-primary/60" />
+                    <span className="text-[9px] font-mono text-primary/60">SHA-256 TRANSCRIPT HASH</span>
+                  </div>
+                  <p className="text-[9px] font-mono text-foreground/80 break-all leading-relaxed">
+                    {t.transcriptHash}
+                  </p>
+                  {t.previousTranscriptHash && (
+                    <div className="mt-1.5">
+                      <span className="text-[8px] font-mono text-muted-foreground/40">PREV CHAIN: </span>
+                      <span className="text-[8px] font-mono text-muted-foreground/50 break-all">
+                        {t.previousTranscriptHash.slice(0, 16)}...
+                      </span>
+                    </div>
+                  )}
+                </div>
+                {t.storageUrl && (
+                  <a
+                    href={t.storageUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 text-[10px] font-mono text-primary/60 hover:text-primary transition-colors"
+                  >
+                    <FileText className="h-3 w-3" />
+                    Download raw transcript
+                  </a>
+                )}
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* --- Main Boardroom Component --------------------------------------------- */
+export default function Boardroom() {
+  const { user } = useAuth();
+  const [message, setMessage] = useState("");
+  const [selectedAgents, setSelectedAgents] = useState<string[]>([]);
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [streamingAgents, setStreamingAgents] = useState<Map<string, StreamingAgent>>(new Map());
+  const [referralBanners, setReferralBanners] = useState<ReferralBanner[]>([]);
+  const [smartRouting, setSmartRouting] = useState<SmartRoutingInfo | null>(null);
+  const [showArchive, setShowArchive] = useState(false);
+  const [isArchiving, setIsArchiving] = useState(false);
+  const [showFileManager, setShowFileManager] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const [cursorPosition, setCursorPosition] = useState(0);
+  const autoScrollRef = useRef(true);
+
+  const { connectionState, send, subscribe, abort } = useBoardroomSSE();
+  const [voiceState, voiceActions] = useElevenLabsVoice();
+
+  // Voice input: microphone → Whisper transcription → fills message input
+  const [voiceInputState, voiceInputActions] = useVoiceInput({
+    onTranscription: (text) => {
+      setMessage((prev) => (prev ? prev + " " + text : text));
+      // Auto-focus the input after transcription
+      setTimeout(() => inputRef.current?.focus(), 100);
+    },
+  });
+
+  const agentsQuery = trpc.agent.list.useQuery();
+  const sessionMutation = trpc.boardroom.getOrCreateSession.useMutation();
+  const archiveMutation = trpc.boardroom.archiveSession.useMutation();
+  const newSessionMutation = trpc.boardroom.newSession.useMutation();
+  const transcriptsQuery = trpc.boardroom.transcripts.useQuery(undefined, {
+    enabled: showArchive,
+  });
+  const utils = trpc.useUtils();
+
+  const [sessionId, setSessionId] = useState<number | null>(null);
+  const [sessionContext, setSessionContext] = useState<string>("");
+
+  // Session persistence: auto-resume previous session
+  const getActiveSessionQuery = trpc.session.getActiveSession.useQuery(undefined, {
+    enabled: !!user,
+  });
+  const getContextForPromptQuery = trpc.session.getContextForPrompt.useQuery(
+    { sessionId: sessionId! },
+    { enabled: !!sessionId }
+  );
+
+  const messagesQuery = trpc.boardroom.messages.useQuery(
+    { sessionId: sessionId! },
+    { enabled: !!sessionId, refetchInterval: isStreaming ? false : 10000 }
+  );
+
+  const agents = agentsQuery.data ?? [];
+  const agentDefinitions = useMemo<AgentDirectoryEntry[]>(() => agents
+    .filter((agent) => agent.status === "active")
+    .map((agent) => ({
+      slug: agent.slug,
+      name: agent.name,
+      title: agent.title,
+      division: agent.division,
+      specialty: agent.specialty,
+      avatarColor: agent.accent,
+      sortOrder: agent.sortOrder,
+    })), [agents]);
+
+  // Inject persisted context into agent prompts
+  const agentContextWithPersistence = sessionContext
+    ? `${sessionContext}\n\n---\n\nContinuing from previous discussion...`
+    : "";
+
+  // --- Live Meeting Mode: continuous listening with VAD ---
+  const handleLiveTranscription = useCallback((text: string) => {
+    if (!sessionId) return;
+    autoScrollRef.current = true;
+    setSmartRouting(null);
+
+    const mentionedSlugs = extractMentionedSlugs(text, agentDefinitions);
+    const effectiveTargets = mentionedSlugs.length > 0
+      ? mentionedSlugs
+      : selectedAgents.length > 0
+        ? selectedAgents
+        : undefined;
+
+    // Include persisted context in the message
+    const contextualContent = agentContextWithPersistence
+      ? `[CONTEXT: ${agentContextWithPersistence}]\n\n${text}`
+      : text;
+    
+    send({
+      type: "boardroom_message",
+      sessionId,
+      content: contextualContent,
+      targetAgentSlugs: effectiveTargets,
+      userId: user?.id,
+    });
+  }, [sessionId, selectedAgents, user, send]);
+
+  const handleLiveInterrupt = useCallback(() => {
+    abort();
+    voiceActions.stopAll();
+    setIsStreaming(false);
+    setStreamingAgents(new Map());
+  }, [abort, voiceActions]);
+
+  const [liveMeetingState, liveMeetingActions] = useLiveMeeting({
+    onTranscription: handleLiveTranscription,
+    onInterrupt: handleLiveInterrupt,
+    isStreaming,
+    silenceThreshold: 1500,
+    minSpeechDuration: 500,
+    vadThreshold: 0.015,
+  });
+  const messages = (messagesQuery.data ?? []) as MessageItem[];
+
+  const agentMap = useMemo(() => {
+    const map: Record<string, AgentDirectoryEntry> = {};
+    for (const def of agentDefinitions) {
+      map[def.name] = def;
+    }
+    return map;
+  }, [agentDefinitions]);
+
+  // Auto-resume session on mount with context persistence
+  useEffect(() => {
+    if (getActiveSessionQuery.data?.session) {
+      const activeSession = getActiveSessionQuery.data.session;
+      setSessionId(activeSession.id);
+      // Load persisted context if available
+      if (getActiveSessionQuery.data.context) {
+        setSessionContext(getActiveSessionQuery.data.context.context);
+      }
+    }
+  }, [getActiveSessionQuery.data]);
+
+  // Load context string for agent prompt injection
+  useEffect(() => {
+    if (getContextForPromptQuery.data?.context) {
+      setSessionContext(getContextForPromptQuery.data.context);
+    }
+  }, [getContextForPromptQuery.data]);
+
+  // Smart auto-scroll: scroll to bottom when new content arrives, but respect manual scroll-up
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+
+    const handleScroll = () => {
+      // If user is within 100px of bottom, enable auto-scroll; otherwise disable
+      const isNearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 100;
+      autoScrollRef.current = isNearBottom;
+    };
+
+    el.addEventListener("scroll", handleScroll);
+    return () => el.removeEventListener("scroll", handleScroll);
+  }, []);
+
+  // Perform auto-scroll when messages change
+  useEffect(() => {
+    if (autoScrollRef.current && scrollRef.current) {
+      scrollRef.current.scrollTo({
+        top: scrollRef.current.scrollHeight,
+        behavior: "smooth",
+      });
+    }
+  }, [messages.length, streamingAgents, referralBanners.length]);
+
+  // Subscribe to WebSocket messages — with voice integration
+  useEffect(() => {
+    const unsub = subscribe((msg: SSEMessage) => {
+      switch (msg.type) {
+        case "agents_responding":
+          setIsStreaming(true);
+          setStreamingAgents(new Map());
+          setSmartRouting(null);
+          // Stop any ongoing speech when new responses start
+          voiceActions.stopAll();
+          // Force auto-scroll for new responses
+          autoScrollRef.current = true;
+          break;
+
+        case "smart_routing":
+          setSmartRouting({
+            suggestedAgents: msg.suggestedAgents ?? [],
+            timestamp: Date.now(),
+          });
+          break;
+
+        case "agent_stream_start":
+          setStreamingAgents((prev) => {
+            const next = new Map(prev);
+            next.set(msg.agentSlug, {
+              slug: msg.agentSlug,
+              name: msg.agentName,
+              color: msg.agentColor,
+              content: "",
+              isStreaming: true,
+              isComplete: false,
+            });
+            return next;
+          });
+          break;
+
+        case "agent_stream_chunk":
+          setStreamingAgents((prev) => {
+            const next = new Map(prev);
+            const existing = next.get(msg.agentSlug);
+            if (existing) {
+              next.set(msg.agentSlug, {
+                ...existing,
+                content: existing.content + msg.chunk,
+              });
+            }
+            return next;
+          });
+          // Feed chunk to voice engine for real-time TTS
+          voiceActions.feedChunk(msg.agentSlug, msg.chunk);
+          // Auto-scroll during streaming
+          if (autoScrollRef.current && scrollRef.current) {
+            scrollRef.current.scrollTo({
+              top: scrollRef.current.scrollHeight,
+              behavior: "smooth",
+            });
+          }
+          break;
+
+        case "agent_stream_end":
+          setStreamingAgents((prev) => {
+            const next = new Map(prev);
+            const existing = next.get(msg.agentSlug);
+            if (existing) {
+              next.set(msg.agentSlug, {
+                ...existing,
+                isStreaming: false,
+                isComplete: true,
+              });
+            }
+            return next;
+          });
+          // Flush remaining buffered text for this agent
+          voiceActions.flushAgent(msg.agentSlug);
+          break;
+
+        case "agent_referral":
+          setReferralBanners((prev) => {
+            // Use a unique ID with timestamp + random suffix to prevent collisions
+            const uniqueId = `ref-${Date.now()}-${Math.random().toString(16).slice(2)}-${msg.fromAgentSlug}`;
+            return [
+              ...prev,
+              {
+                id: uniqueId,
+                fromAgentSlug: msg.fromAgentSlug,
+                fromAgentName: msg.fromAgentName,
+                referrals: msg.referrals ?? [],
+                timestamp: Date.now(),
+                dismissed: false,
+                summoned: false,
+              },
+            ];
+          });
+          break;
+
+        case "interrupt_halt":
+          // Server detected a halt command — no agent responses sent
+          setIsStreaming(false);
+          setStreamingAgents(new Map());
+          voiceActions.stopAll();
+          setTimeout(() => messagesQuery.refetch(), 300);
+          break;
+
+        case "all_agents_complete":
+          setIsStreaming(false);
+          setTimeout(() => {
+            messagesQuery.refetch();
+            setStreamingAgents(new Map());
+          }, 500);
+          break;
+
+        case "error":
+          setIsStreaming(false);
+          break;
+      }
+    });
+
+    return unsub;
+  }, [subscribe, voiceActions]);
+
+  // Send message — with @-mention parsing and interrupt detection
+  const handleSend = useCallback(() => {
+    if (!message.trim() || !sessionId) return;
+    const content = message.trim();
+
+    // Check if this is an interrupt command while agents are streaming
+    if (isStreaming && isInterruptCommand(content)) {
+      abort();
+      voiceActions.stopAll();
+      setIsStreaming(false);
+      setStreamingAgents(new Map());
+      setMessage("");
+      setCursorPosition(0);
+      send({
+        type: "boardroom_message",
+        sessionId,
+        content,
+        userId: user?.id,
+      });
+      return;
+    }
+
+    if (isStreaming) return;
+
+    setMessage("");
+    setCursorPosition(0);
+    setSmartRouting(null);
+    autoScrollRef.current = true;
+
+    // Parse @mentions from the message to determine target agents
+    const mentionedSlugs = extractMentionedSlugs(content, agentDefinitions);
+    const effectiveTargets = mentionedSlugs.length > 0
+      ? mentionedSlugs
+      : selectedAgents.length > 0
+        ? selectedAgents
+        : undefined;
+
+    send({
+      type: "boardroom_message",
+      sessionId,
+      content,
+      targetAgentSlugs: effectiveTargets,
+      userId: user?.id,
+    });
+  }, [message, sessionId, isStreaming, selectedAgents, user, send, abort, voiceActions]);
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
+  };
+
+  const toggleAgent = (slug: string) => {
+    setSelectedAgents((prev) =>
+      prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug]
+    );
+  };
+
+  const selectAllAgents = () => {
+    setSelectedAgents(agentDefinitions.map((d) => d.slug));
+  };
+
+  // Handle referral summon — add the referred agents to the selection
+  const handleReferralSummon = useCallback((slugs: string[]) => {
+    setSelectedAgents((prev) => {
+      const next = new Set(prev);
+      for (const s of slugs) next.add(s);
+      return Array.from(next);
+    });
+    setReferralBanners((prev) =>
+      prev.map((b) =>
+        b.referrals.some((r) => slugs.includes(r.slug))
+          ? { ...b, summoned: true }
+          : b
+      )
+    );
+  }, []);
+
+  const handleReferralDismiss = useCallback((id: string) => {
+    setReferralBanners((prev) =>
+      prev.map((b) => (b.id === id ? { ...b, dismissed: true } : b))
+    );
+  }, []);
+
+  // Archive current session
+  const handleArchiveSession = useCallback(() => {
+    if (!sessionId || isArchiving || isStreaming) return;
+    setIsArchiving(true);
+    archiveMutation.mutate(
+      { sessionId },
+      {
+        onSuccess: (result) => {
+          setIsArchiving(false);
+          if (result.success) {
+            // Refresh transcripts if archive panel is open
+            utils.boardroom.transcripts.invalidate();
+            // Show archive panel
+            setShowArchive(true);
+            // Create a new session automatically
+            handleNewSession();
+          }
+        },
+        onError: () => {
+          setIsArchiving(false);
+        },
+      }
+    );
+  }, [sessionId, isArchiving, isStreaming, archiveMutation, utils]);
+
+  // Start a new session
+  const handleNewSession = useCallback(() => {
+    if (isStreaming) return;
+    newSessionMutation.mutate(
+      { title: `Strategy Session — ${new Date().toLocaleDateString()}` },
+      {
+        onSuccess: (data) => {
+          if (data) {
+            setSessionId(data.id);
+            setStreamingAgents(new Map());
+            setReferralBanners([]);
+            setSmartRouting(null);
+            setMessage("");
+            voiceActions.stopAll();
+            // Invalidate messages for the new session
+            utils.boardroom.messages.invalidate();
+          }
+        },
+      }
+    );
+  }, [isStreaming, newSessionMutation, voiceActions, utils]);
+
+  // Group agents by division for the selector
+  const agentsByDivision = useMemo(() => {
+    const groups: Record<string, AgentDirectoryEntry[]> = {};
+    for (const def of agentDefinitions) {
+      if (!groups[def.division]) groups[def.division] = [];
+      groups[def.division].push(def);
+    }
+    return groups;
+  }, [agentDefinitions]);
+
+  const divisionLabels: Record<string, string> = {
+    command: "CMD",
+    legal: "LEG",
+    infrastructure: "INF",
+    engineering: "ENG",
+  };
+
+  // Active referral banners (not dismissed)
+  const activeReferrals = referralBanners.filter((b) => !b.dismissed);
+
+  return (
+    <div className="flex flex-col h-[calc(100vh-2rem)] max-h-[calc(100vh-2rem)] overflow-hidden">
+      {/* Header */}
+      <div className="pb-3 md:pb-4 border-b border-border/30 shrink-0">
+        {/* Top row: title + connection status */}
+        <div className="flex items-center justify-between">
+          <div className="min-w-0">
+            <h1 className="text-base md:text-xl font-bold tracking-tight flex items-center gap-1.5 md:gap-2 flex-wrap">
+              <Shield className="h-4 w-4 md:h-5 md:w-5 text-primary shrink-0" />
+              <span className="truncate">STRATEGY SESSION</span>
+              <span className="hidden md:inline-flex items-center gap-1">
+                <Badge variant="outline" className="text-[8px] font-mono py-0 h-4 border-primary/30 text-primary">
+                  <Zap className="h-2.5 w-2.5 mr-0.5" />
+                  REAL-TIME
+                </Badge>
+                <Badge variant="outline" className="text-[8px] font-mono py-0 h-4 border-amber-500/30 text-amber-400">
+                  <GitBranch className="h-2.5 w-2.5 mr-0.5" />
+                  CROSS-REFERRAL
+                </Badge>
+                <Badge variant="outline" className="text-[8px] font-mono py-0 h-4 border-cyan-500/30 text-cyan-400">
+                  <Volume2 className="h-2.5 w-2.5 mr-0.5" />
+                  VOICE
+                </Badge>
+              </span>
+            </h1>
+            <p className="text-[10px] md:text-xs text-muted-foreground font-mono mt-0.5 truncate">
+              {selectedAgents.length === 0
+                ? "Smart Routing Active"
+                : `${selectedAgents.length} agent${selectedAgents.length > 1 ? "s" : ""} targeted`}
+              {voiceState.globalEnabled && " \u00b7 Voice active"}
+              {sessionId && <span className="ml-2 text-muted-foreground/40">#{sessionId}</span>}
+            </p>
+          </div>
+          <ConnectionStatus state={connectionState} />
+        </div>
+
+        {/* Controls row: session buttons + voice */}
+        <div className="flex items-center justify-between mt-2 gap-2 flex-wrap">
+          <div className="flex items-center gap-1 md:gap-1.5 flex-wrap">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={handleArchiveSession}
+              disabled={isArchiving || isStreaming || !sessionId || messages.length === 0}
+              className="h-7 text-[9px] md:text-[10px] font-mono border-amber-500/30 text-amber-400 hover:bg-amber-500/10 px-2 md:px-3"
+            >
+              {isArchiving ? (
+                <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+              ) : (
+                <Archive className="h-3 w-3 mr-1" />
+              )}
+              <span className="hidden sm:inline">{isArchiving ? "ARCHIVING..." : "END & ARCHIVE"}</span>
+              <span className="sm:hidden">{isArchiving ? "..." : "ARCHIVE"}</span>
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={handleNewSession}
+              disabled={isStreaming}
+              className="h-7 text-[9px] md:text-[10px] font-mono border-primary/30 text-primary hover:bg-primary/10 px-2 md:px-3"
+            >
+              <Plus className="h-3 w-3 mr-1" />
+              NEW
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setShowArchive(!showArchive)}
+              className={`h-7 text-[9px] md:text-[10px] font-mono transition-all px-2 md:px-3 ${
+                showArchive
+                  ? "border-primary/50 bg-primary/10 text-primary"
+                  : "border-border/30 text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <Clock className="h-3 w-3 mr-1" />
+              <span className="hidden sm:inline">ARCHIVE</span>
+              <span className="sm:hidden">LOG</span>
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setShowFileManager(!showFileManager)}
+              className={`h-7 text-[9px] md:text-[10px] font-mono transition-all px-2 md:px-3 ${
+                showFileManager
+                  ? "border-primary/50 bg-primary/10 text-primary"
+                  : "border-border/30 text-muted-foreground hover:text-foreground"
+              }`}
+            >
+              <FileText className="h-3 w-3 mr-1" />
+              <span className="hidden sm:inline">FILES</span>
+              <span className="sm:hidden">📁</span>
+            </Button>
+          </div>
+          <VoiceControlPanel
+            globalEnabled={voiceState.globalEnabled}
+            agentEnabled={voiceState.agentEnabled}
+            isSpeaking={voiceState.isSpeaking}
+            currentSpeaker={voiceState.currentSpeaker}
+            voiceUnlocked={voiceState.voiceUnlocked}
+            agentDefinitions={agentDefinitions}
+            onToggleGlobal={voiceActions.toggleGlobal}
+            onToggleAgent={voiceActions.toggleAgent}
+            onStopAll={voiceActions.stopAll}
+            onUnlockVoice={voiceActions.unlockVoice}
+          />
+        </div>
+      </div>
+
+      {/* Agent selector bar */}
+      <div className="py-3 border-b border-border/20 shrink-0">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <span className="text-[10px] font-mono text-muted-foreground mr-1">
+            <Users className="h-3 w-3 inline mr-1" />
+            SUMMON:
+          </span>
+
+          {/* Division groups */}
+          {Object.entries(agentsByDivision).map(([division, defs]) => (
+            <div key={division} className="flex items-center gap-0.5">
+              <span className="text-[8px] font-mono text-muted-foreground/40 mx-1 uppercase">
+                {divisionLabels[division] ?? division.slice(0, 3).toUpperCase()}
+              </span>
+              {defs.map((def) => {
+                const hasVoice = AGENT_VOICE_PROFILES.some((p) => p.slug === def.slug);
+                return (
+                  <button
+                    key={def.slug}
+                    onClick={() => toggleAgent(def.slug)}
+                    className={`px-2 py-0.5 rounded text-[10px] font-mono transition-all border ${
+                      selectedAgents.includes(def.slug)
+                        ? "border-primary/50 bg-primary/10 text-primary"
+                        : "border-border/30 bg-transparent text-muted-foreground hover:border-border"
+                    }`}
+                    style={
+                      selectedAgents.includes(def.slug)
+                        ? { borderColor: `${def.avatarColor}50`, backgroundColor: `${def.avatarColor}10`, color: def.avatarColor }
+                        : undefined
+                    }
+                  >
+                    {hasVoice && <Mic className="h-2 w-2 inline mr-0.5 opacity-60" />}
+                    {def.name.split(" ")[0]}
+                  </button>
+                );
+              })}
+            </div>
+          ))}
+
+          <div className="flex items-center gap-1 ml-2">
+            <button
+              onClick={selectAllAgents}
+              className="px-2 py-0.5 rounded text-[10px] font-mono text-primary border border-primary/30 hover:bg-primary/10 transition-all flex items-center gap-1"
+            >
+              <UserPlus className="h-2.5 w-2.5" />
+              ALL
+            </button>
+            {selectedAgents.length > 0 && (
+              <button
+                onClick={() => setSelectedAgents([])}
+                className="px-2 py-0.5 rounded text-[10px] font-mono text-destructive border border-destructive/30 hover:bg-destructive/10 transition-all"
+              >
+                CLEAR
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Main content area — split between chat and archive panel */}
+      <div className="flex flex-1 min-h-0">
+        {/* Messages area — proper scroll container */}
+        <div
+          ref={scrollRef}
+          className={`flex-1 overflow-y-auto py-4 space-y-4 scroll-smooth ${
+            showArchive ? "pr-4" : ""
+          }`}
+          style={{ scrollBehavior: "smooth" }}
+        >
+          {messages.length === 0 && !isStreaming && streamingAgents.size === 0 && (
+            <div className="flex flex-col items-center justify-center h-full text-center">
+              <Shield className="h-12 w-12 text-primary/20 mb-4" />
+              <p className="text-sm text-muted-foreground font-mono">
+                SIGMA Command online. The team is assembled and ready.
+              </p>
+              <p className="text-xs text-muted-foreground/60 mt-1">
+                Address the team to begin the strategy session.
+              </p>
+              <div className="mt-4 flex items-center gap-4">
+                <div className="flex items-center gap-1.5 text-[10px] font-mono text-primary/40">
+                  <Zap className="h-3 w-3" />
+                  Real-time streaming
+                </div>
+                <div className="flex items-center gap-1.5 text-[10px] font-mono text-amber-400/40">
+                  <GitBranch className="h-3 w-3" />
+                  Cross-referral routing
+                </div>
+                <div className="flex items-center gap-1.5 text-[10px] font-mono text-cyan-400/40">
+                  <Volume2 className="h-3 w-3" />
+                  Voice synthesis active
+                </div>
+              </div>
+              {voiceState.globalEnabled && (
+                <p className="text-[10px] text-primary/40 font-mono mt-3">
+                  SIGMA, Archimedes, and Dr. Voss will speak their responses aloud
+                </p>
+              )}
+            </div>
+          )}
+
+          {/* Persisted messages */}
+          {messages.map((msg) => {
+            const isUser = msg.role === "user";
+            const { agentName, cleanContent } = parseAgentFromContent(msg.content);
+            const agentDef = agentName ? agentMap[agentName] : null;
+
+            return (
+              <div key={msg.id} className={`flex gap-3 ${isUser ? "flex-row-reverse" : ""}`}>
+                {isUser ? (
+                  <div className="h-7 w-7 rounded-md bg-amber-500/10 border border-amber-500/30 flex items-center justify-center shrink-0">
+                    <Crown className="h-3.5 w-3.5 text-amber-500" />
+                  </div>
+                ) : (
+                  <AgentAvatar slug={agentDef?.slug} color={agentDef?.avatarColor} />
+                )}
+                <div
+                  className={`max-w-[85%] md:max-w-[75%] rounded-lg px-3 md:px-4 py-2.5 md:py-3 overflow-hidden ${
+                    isUser
+                      ? "bg-amber-500/10 border border-amber-500/20 text-foreground"
+                      : "bg-card border border-border/50 text-foreground"
+                  }`}
+                >
+                  {!isUser && agentName && (
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <span className="text-xs font-bold" style={{ color: agentDef?.avatarColor ?? "#888" }}>
+                        {agentName}
+                      </span>
+                      {agentDef && (
+                        <Badge
+                          variant="outline"
+                          className="text-[8px] font-mono py-0 h-4"
+                          style={{ borderColor: `${agentDef.avatarColor}30`, color: agentDef.avatarColor }}
+                        >
+                          {agentDef.title.split(" ")[0]}
+                        </Badge>
+                      )}
+                      {AGENT_VOICE_PROFILES.some((p) => p.slug === agentDef?.slug) && (
+                        <Volume2 className="h-3 w-3 text-primary/30" />
+                      )}
+                    </div>
+                  )}
+                  {isUser && (
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <span className="text-xs font-bold text-amber-500">
+                        {user?.name || "Chairman"}
+                      </span>
+                      <Badge variant="outline" className="text-[8px] font-mono py-0 h-4 border-amber-500/30 text-amber-500">
+                        Founder
+                      </Badge>
+                    </div>
+                  )}
+                  <div className="text-xs md:text-sm leading-relaxed break-words overflow-wrap-anywhere">
+                    <Streamdown>{isUser ? msg.content : cleanContent}</Streamdown>
+                  </div>
+                  <p className="text-[9px] text-muted-foreground/50 mt-2 font-mono">
+                    {new Date(msg.createdAt).toLocaleTimeString()}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
+
+          {/* Smart routing indicator */}
+          {smartRouting && <SmartRoutingIndicator info={smartRouting} />}
+
+          {/* Live streaming agent responses */}
+          {streamingAgents.size > 0 && (
+            <div className="space-y-4 border-l-2 border-primary/30 pl-4 ml-2">
+              <div className="flex items-center gap-2 text-xs font-mono text-primary">
+                <Zap className="h-3 w-3" />
+                LIVE FEED — {streamingAgents.size} agent{streamingAgents.size > 1 ? "s" : ""} responding
+                {voiceState.isSpeaking && (
+                  <span className="flex items-center gap-1 ml-2 text-cyan-400">
+                    <Volume2 className="h-3 w-3 animate-pulse" />
+                    VOICE ACTIVE
+                  </span>
+                )}
+              </div>
+              {Array.from(streamingAgents.values()).map((agent) => (
+                <StreamingAgentCard
+                  key={agent.slug}
+                  agent={agent}
+                  agentDefinitions={agentDefinitions}
+                  isSpeaking={voiceState.currentSpeaker === agent.slug}
+                  voiceEnabled={voiceState.agentEnabled[agent.slug] !== false}
+                  onToggleVoice={voiceActions.toggleAgent}
+                />
+              ))}
+            </div>
+          )}
+
+          {/* Referral banners */}
+          {activeReferrals.length > 0 && (
+            <div className="space-y-2">
+              {activeReferrals.map((banner) => (
+                <ReferralBannerCard
+                  key={banner.id}
+                  banner={banner}
+                  agentDefinitions={agentDefinitions}
+                  onSummon={handleReferralSummon}
+                  onDismiss={handleReferralDismiss}
+                />
+              ))}
+            </div>
+          )}
+
+          {isStreaming && streamingAgents.size === 0 && (
+            <div className="flex items-center gap-2 text-xs text-muted-foreground font-mono">
+              <Loader2 className="h-3 w-3 animate-spin text-primary" />
+              Agents are assembling...
+            </div>
+          )}
+        </div>
+
+        {/* File Manager side panel */}
+        {showFileManager && (
+          <div className="w-96 border-l border-border/30 overflow-y-auto animate-in slide-in-from-right-4 duration-300">
+            <FileManager />
+          </div>
+        )}
+        {/* Archive side panel */}
+        {showArchive && (
+          <div className="w-80 border-l border-border/30 pl-4 overflow-y-auto animate-in slide-in-from-right-4 duration-300">
+            <div className="sticky top-0 bg-background/95 backdrop-blur-sm pb-3 pt-4 z-10">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="text-sm font-bold font-mono flex items-center gap-2">
+                  <Archive className="h-4 w-4 text-primary" />
+                  SESSION ARCHIVE
+                </h3>
+                <button
+                  onClick={() => setShowArchive(false)}
+                  className="text-muted-foreground/40 hover:text-muted-foreground text-xs"
+                >
+                  ✕
+                </button>
+              </div>
+              <p className="text-[10px] text-muted-foreground/60 font-mono mb-3">
+                SHA-256 verified session transcripts with forensic chain of custody
+              </p>
+            </div>
+            <TranscriptArchivePanel
+              transcripts={(transcriptsQuery.data ?? []) as TranscriptRecord[]}
+              isLoading={transcriptsQuery.isLoading}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Input area */}
+      <div className="pt-4 border-t border-border/30 shrink-0">
+        <div className="flex gap-2 items-end">
+          <div className="flex-1 relative">
+            <MentionAutocomplete
+              inputRef={inputRef}
+              value={message}
+              onChange={setMessage}
+              cursorPosition={cursorPosition}
+              agentDefinitions={agentDefinitions}
+            />
+            <textarea
+              ref={inputRef}
+              value={message}
+              onChange={(e) => {
+                setMessage(e.target.value);
+                setCursorPosition(e.target.selectionStart ?? 0);
+              }}
+              onKeyDown={handleKeyDown}
+              onSelect={(e) => setCursorPosition((e.target as HTMLTextAreaElement).selectionStart ?? 0)}
+              onClick={(e) => setCursorPosition((e.target as HTMLTextAreaElement).selectionStart ?? 0)}
+              placeholder={liveMeetingState.isActive ? (liveMeetingState.isSpeaking ? "Listening..." : liveMeetingState.isTranscribing ? "Transcribing..." : "Live Meeting Mode — speak freely") : isStreaming ? "Agents responding... type \"stop\" to halt" : "Address the team... (type @ to mention an agent)"}
+              rows={1}
+              disabled={liveMeetingState.isActive}
+              className="w-full resize-none rounded-lg border border-border/50 bg-card/50 px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-primary/50 font-mono disabled:opacity-50"
+            />
+          </div>
+          {/* Live Meeting Mode toggle */}
+          <Button
+            onClick={() => {
+              if (liveMeetingState.isActive) {
+                liveMeetingActions.stop();
+              } else {
+                if (voiceInputState.isRecording) voiceInputActions.cancelRecording();
+                liveMeetingActions.start();
+              }
+            }}
+            disabled={voiceInputState.isProcessing || !sessionId}
+            className={`h-[46px] px-3 transition-all duration-200 ${
+              liveMeetingState.isActive
+                ? liveMeetingState.isSpeaking
+                  ? "bg-green-600 hover:bg-green-700 text-white"
+                  : liveMeetingState.isTranscribing
+                  ? "bg-amber-600 hover:bg-amber-700 text-white"
+                  : "bg-primary hover:bg-primary/90 text-primary-foreground"
+                : "bg-card/80 hover:bg-card text-muted-foreground hover:text-foreground border border-border/50"
+            }`}
+            title={liveMeetingState.isActive ? "Live Meeting Mode ON — click to stop" : "Start Live Meeting Mode (hands-free)"}
+          >
+            {liveMeetingState.isTranscribing ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : liveMeetingState.isActive ? (
+              <div className="relative">
+                <Mic className="h-4 w-4" />
+                {liveMeetingState.isSpeaking && (
+                  <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-green-400 animate-pulse" />
+                )}
+              </div>
+            ) : (
+              <Mic className="h-4 w-4" />
+            )}
+          </Button>
+          {/* Push-to-talk button (hidden when live mode is active) */}
+          {!liveMeetingState.isActive && (
+            <Button
+              onClick={voiceInputActions.toggleRecording}
+              disabled={isStreaming || voiceInputState.isProcessing || !sessionId}
+              className={`h-[46px] px-3 transition-all duration-200 ${
+                voiceInputState.isRecording
+                  ? "bg-red-600 hover:bg-red-700 text-white animate-pulse"
+                  : voiceInputState.isProcessing
+                  ? "bg-amber-600 hover:bg-amber-700 text-white"
+                  : "bg-card/80 hover:bg-card text-muted-foreground hover:text-foreground border border-border/50"
+              }`}
+              title={voiceInputState.isRecording ? "Stop recording" : voiceInputState.isProcessing ? "Transcribing..." : "Push-to-talk (tap to speak)"}
+            >
+              {voiceInputState.isProcessing ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : voiceInputState.isRecording ? (
+                <MicOff className="h-4 w-4" />
+              ) : (
+                <Mic className="h-4 w-4 opacity-50" />
+              )}
+            </Button>
+          )}
+          {/* Send button */}
+          <Button
+            onClick={handleSend}
+            disabled={!message.trim() || !sessionId || (connectionState !== "connected" && connectionState !== "streaming")}
+            className="h-[46px] px-4 bg-primary text-primary-foreground"
+          >
+            {isStreaming ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Send className="h-4 w-4" />
+            )}
+          </Button>
+        </div>
+        {/* Live Meeting Mode status bar */}
+        {liveMeetingState.isActive && (
+          <div className={`mt-2 px-3 py-2 rounded-md text-xs font-mono flex items-center gap-2 ${
+            liveMeetingState.isSpeaking
+              ? "bg-green-500/10 text-green-400 border border-green-500/20"
+              : liveMeetingState.isTranscribing
+              ? "bg-amber-500/10 text-amber-400 border border-amber-500/20"
+              : "bg-primary/10 text-primary border border-primary/20"
+          }`}>
+            {liveMeetingState.isSpeaking ? (
+              <>
+                <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
+                <span>Listening...</span>
+                <div className="flex gap-0.5 ml-2">
+                  {Array.from({ length: 8 }).map((_, i) => (
+                    <div
+                      key={i}
+                      className="w-1 rounded-full transition-all duration-75"
+                      style={{
+                        height: `${Math.max(4, Math.min(16, liveMeetingState.audioLevel * 200 * (1 - i * 0.1)))}px`,
+                        backgroundColor: liveMeetingState.audioLevel > (i + 1) * 0.1 ? "#22c55e" : "#22c55e30",
+                      }}
+                    />
+                  ))}
+                </div>
+              </>
+            ) : liveMeetingState.isTranscribing ? (
+              <>
+                <Loader2 className="h-3 w-3 animate-spin" />
+                <span>Transcribing...</span>
+              </>
+            ) : (
+              <>
+                <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+                <span>Live Meeting Mode — say &quot;stop&quot; to halt agents</span>
+              </>
+            )}
+            <button
+              onClick={liveMeetingActions.stop}
+              className="ml-auto text-muted-foreground/70 hover:text-foreground text-[10px] uppercase tracking-wider"
+            >
+              End Live Mode
+            </button>
+          </div>
+        )}
+        {/* Live meeting error */}
+        {liveMeetingState.error && (
+          <div className="mt-2 px-3 py-1.5 rounded-md text-xs font-mono bg-red-500/10 text-red-400 flex items-center gap-2">
+            <span>{liveMeetingState.error}</span>
+          </div>
+        )}
+        {/* Voice input status bar (push-to-talk mode) */}
+        {!liveMeetingState.isActive && (voiceInputState.isRecording || voiceInputState.isProcessing || voiceInputState.error) && (
+          <div className={`mt-2 px-3 py-1.5 rounded-md text-xs font-mono flex items-center gap-2 ${
+            voiceInputState.error
+              ? "bg-red-500/10 text-red-400"
+              : voiceInputState.isRecording
+              ? "bg-red-500/10 text-red-400"
+              : "bg-amber-500/10 text-amber-400"
+          }`}>
+            {voiceInputState.isRecording && (
+              <>
+                <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+                <span>Recording... {voiceInputState.recordingDuration}s</span>
+                <button
+                  onClick={voiceInputActions.cancelRecording}
+                  className="ml-auto text-red-400/70 hover:text-red-400 text-[10px] uppercase tracking-wider"
+                >
+                  Cancel
+                </button>
+              </>
+            )}
+            {voiceInputState.isProcessing && (
+              <>
+                <Loader2 className="h-3 w-3 animate-spin" />
+                <span>Transcribing your voice...</span>
+              </>
+            )}
+            {voiceInputState.error && !voiceInputState.isRecording && !voiceInputState.isProcessing && (
+              <>
+                <span>{voiceInputState.error}</span>
+                <button
+                  onClick={voiceInputActions.clearError}
+                  className="ml-auto text-red-400/70 hover:text-red-400 text-[10px] uppercase tracking-wider"
+                >
+                  Dismiss
+                </button>
+              </>
+            )}
+          </div>
+        )}
+        <p className="text-[9px] text-muted-foreground/40 font-mono mt-2 text-center">
+          AXI-SOVEREIGN &middot; SIGMA Command Center &middot; Voice Synthesis &middot; Cross-Referral Routing &middot; &copy; 2025 Axi-Sovereign
+        </p>
+      </div>
+    </div>
+  );
+}

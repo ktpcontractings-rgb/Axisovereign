@@ -260,3 +260,14 @@
 - [x] Open the user-provided Manus shared-file URL read-only, identify its file type and provenance, and compare it with `sovereign-boardroom-vault-vercel-fix.patch` without executing downloaded content.
 - [x] Determine whether the shared file is the patch’s source, a complete repository export, or a separate recovery artifact before accepting any change; it is a deployment-status record, not source or a repository export.
 - [x] Open the second user-provided Manus shared-file URL read-only, identify its file type and provenance, and compare it with the uploaded patch and first Vercel deployment record without executing content; it is a successful build-log excerpt, not source.
+- [x] Preserve checkpoint `67a71e54` and the current database as a rollback baseline before restoring the original Axi Sovereign website experience.
+- [x] Treat the owner-supplied original repository—not the reconstruction UI—as the canonical source for pages, styling, navigation, Boardroom interaction, Sigma, Archimedes, and team behavior.
+- [x] Re-audit the exact original repository, Vercel build bundle, supplied screenshots/documents, and surviving assets to map the original website before implementation.
+- [x] Restore the original public website shell, shared one-room Boardroom, source-defined agents, dialogue, protected voice, live-meeting, referral, archive, file, and session behavior with only minimum managed-hosting adaptations.
+- [x] Preserve current database evidence and security boundaries while removing recovery-first redesign from the primary user experience.
+- [ ] Validate the restored website against the original source and visual evidence on desktop and mobile before deploying it.
+- [x] Search the original repository, Vercel configuration, and available connectors for the historical Neon/PostgreSQL database reference without printing or copying credentials into source.
+- [x] If the original Neon database is reachable, inspect it read-only for schema, agent, Boardroom session, message, Vault, Ledger, and configuration continuity before any migration or write.
+- [ ] Compare surviving Neon records with the current recovery database and restore original data only through an explicit, reversible, provenance-preserving import plan; the 42-agent roster is imported with a 20-row pre-import snapshot, while historical sessions/messages/Vault/Ledger remain pending.
+- [x] Review `/home/ubuntu/upload/pasted_content.txt` against the canonical original repository, recovered 42-agent Neon roster, historical Boardroom schema, and restoration requirements.
+- [x] Classify the supplied text as authentic source, useful planning material, conflicting reconstruction, or unsupported claim; do not let it replace verified original code or database evidence.

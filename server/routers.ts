@@ -13,6 +13,7 @@ import {
   addPrototypeEvidence,
   archiveBoardroomSession,
   createBoardroomProposal,
+  createBoardroomSession,
   createEngineeringJobContract,
   createEngineeringOutputReview,
   createExternalToolReceipt,
@@ -42,12 +43,14 @@ import {
   getOrCreateBoardroomSession,
   getOwnedSession,
   getOwnedBoardroomMessage,
+  getOwnedVaultDocument,
   getPrototypeEngagement,
   getPortabilityRecordFamilies,
   getRecoveredAgents,
   getSessionMessages,
   getVaultDocument,
   insertTranscript,
+  insertContactRequest,
   latestForensicHash,
   latestTranscriptHash,
   listForensicEvents,
@@ -68,6 +71,9 @@ import {
   listPrototypeEvidence,
   listSimulationRecords,
   listResearchSprints,
+  listOwnedVaultDocuments,
+  listUserBoardroomSessions,
+  listUserMeetingTranscripts,
   createResearchSprint,
   createAgentEvaluationRun,
   listAgentEvaluationRuns,
@@ -108,6 +114,7 @@ import { validateEvaluationRun } from "../shared/agentEvaluation";
 import { createHeartbeatJob, deleteHeartbeatJob, updateHeartbeatJob } from "./_core/heartbeat";
 import { ELEVENLABS_AGENT_VOICE_MAPPINGS } from "../shared/elevenLabsVoices";
 import { ElevenLabsProviderError, listElevenLabsVoices, synthesizeAgentSpeech } from "./elevenLabs";
+import { transcribeAudio } from "./_core/voiceTranscription";
 import { buildLiveHiveRunHash, inferHiveOpportunitySector, mayCreateHiveOpportunity, prioritizeSourceBackedHiveSpecialists, type ObservedHiveResponse } from "./hiveCycle";
 import { BUILD_TO_TEST_PLAN, BUILD_TO_TEST_PLAN_VERSION } from "../shared/buildToTestPlan";
 import { buildToTestReleaseBlocker, nextReadyWorkCodes, normalizedStringArray, workItemCompletionError, workItemPredecessorError, workItemTransitionError } from "./buildToTestGuards";
@@ -147,12 +154,21 @@ function requireOwnedSession(session: Awaited<ReturnType<typeof getOwnedSession>
 }
 
 const agentsRouter = router({
-  list: publicProcedure.query(async () => {
+  list: protectedProcedure.query(async () => {
     const profiles = await getRecoveredAgents();
-    return profiles.map(({ systemPrompt: _systemPrompt, ...safeProfile }) => {
-      const evidence = RECOVERED_AGENT_PROFILE_LOOKUP[safeProfile.slug];
+    return profiles.map(profile => {
+      const evidence = RECOVERED_AGENT_PROFILE_LOOKUP[profile.slug];
       return {
-        ...safeProfile,
+        id: profile.id,
+        slug: profile.slug,
+        name: profile.name,
+        title: profile.title,
+        division: profile.division,
+        specialty: profile.specialty,
+        cryptoHash: profile.cryptoHash,
+        accent: profile.accent,
+        status: profile.status,
+        sortOrder: profile.sortOrder,
         sourceEvidence: evidence?.sourceEvidence,
         operationalBoundary: evidence?.operationalBoundary,
         domains: evidence?.domains ?? [],
@@ -172,8 +188,11 @@ const agentsRouter = router({
   ),
 });
 
+const agentRouter = agentsRouter;
+
 const boardroomRouter = router({
   getOrCreateSession: protectedProcedure.mutation(async ({ ctx }) => getOrCreateBoardroomSession(ctx.user.id)),
+  sessions: protectedProcedure.query(async ({ ctx }) => listUserBoardroomSessions(ctx.user.id)),
   messages: protectedProcedure.input(z.object({ sessionId: z.number().int().positive() })).query(async ({ ctx, input }) => {
     requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
     return getSessionMessages(input.sessionId);
@@ -356,6 +375,26 @@ const boardroomRouter = router({
     await updateResearchSprintState({ id: sprintId, reviewState: "review", reviewedAt: new Date() });
     return { sprintId, runHash, routedAgents: selectedAgents.map(agent => ({ slug: agent.slug, name: agent.name })), responses, synthesis: { agent: synthesisAgent ? { slug: synthesisAgent.slug, name: synthesisAgent.name } : null, content: synthesis, generated: synthesisGenerated }, opportunity };
   }),
+  newSession: protectedProcedure.input(z.object({ title: z.string().trim().max(256).optional() })).mutation(async ({ ctx, input }) => {
+    return createBoardroomSession(ctx.user.id, input.title || "Strategy Session");
+  }),
+  transcripts: protectedProcedure.query(async ({ ctx }) => {
+    const [transcripts, agents] = await Promise.all([listUserMeetingTranscripts(ctx.user.id), getRecoveredAgents()]);
+    const agentNames = new Map(agents.map(agent => [agent.id, agent.name]));
+    return Promise.all(transcripts.map(async transcript => {
+      const session = await getOwnedSession(transcript.sessionId, ctx.user.id);
+      const messages = session ? await getSessionMessages(transcript.sessionId) : [];
+      const summoned = Array.from(new Set(messages.map(message => message.agentId ? agentNames.get(message.agentId) : undefined).filter((name): name is string => Boolean(name))));
+      const first = messages[0]?.createdAt;
+      const last = messages.at(-1)?.createdAt;
+      return {
+        ...transcript,
+        agentsSummoned: summoned,
+        duration: first && last ? Math.max(0, Math.floor((last.getTime() - first.getTime()) / 1000)) : null,
+        archivedAt: transcript.createdAt,
+      };
+    }));
+  }),
   archiveSession: protectedProcedure.input(z.object({ sessionId: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
     requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
     const messages = await getSessionMessages(input.sessionId);
@@ -379,8 +418,32 @@ const boardroomRouter = router({
     await appendForensicEvent({ action: "SESSION_ARCHIVED", entityType: "meeting_transcript", entityId: transcriptId, hash: eventHash, previousHash, performedBy: ctx.user.id, details: { sessionId: input.sessionId, transcriptHash } });
     await appendLedgerEntry({ eventType: "transcript_archived", description: `Boardroom transcript ${transcriptId} archived from clean recovery environment.`, proofHash: transcriptHash, createdBy: ctx.user.id });
     await archiveBoardroomSession(input.sessionId);
-    return { transcriptId, transcriptHash, storageUrl: stored.url };
+    return { success: true as const, transcriptId, transcriptHash, storageUrl: stored.url };
   }),
+});
+
+const buildBoardroomContext = (messages: Awaited<ReturnType<typeof getSessionMessages>>) => messages
+  .slice(-24)
+  .map(message => `[${message.role.toUpperCase()}] ${message.content}`)
+  .join("\n");
+
+const sessionRouter = router({
+  getActiveSession: protectedProcedure.query(async ({ ctx }) => {
+    const session = await getOrCreateBoardroomSession(ctx.user.id);
+    const messages = await getSessionMessages(session.id);
+    const context = buildBoardroomContext(messages);
+    return { session, context: context ? { context } : null, recentMessages: messages.slice(-10), success: true as const };
+  }),
+  getUserSessions: protectedProcedure.query(async ({ ctx }) => listUserBoardroomSessions(ctx.user.id)),
+  getContextForPrompt: protectedProcedure.input(z.object({ sessionId: z.number().int().positive() })).query(async ({ ctx, input }) => {
+    requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
+    return { context: buildBoardroomContext(await getSessionMessages(input.sessionId)) };
+  }),
+  getSessionMessages: protectedProcedure.input(z.object({ sessionId: z.number().int().positive() })).query(async ({ ctx, input }) => {
+    requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
+    return getSessionMessages(input.sessionId);
+  }),
+  startNewSession: protectedProcedure.mutation(async ({ ctx }) => ({ session: await createBoardroomSession(ctx.user.id), success: true as const })),
 });
 
 const vaultRouter = router({
@@ -427,6 +490,55 @@ const vaultRouter = router({
     await appendForensicEvent({ action: `VAULT_DOCUMENT_${input.status.toUpperCase()}`, entityType: "vault_document", entityId: document.id, hash: reviewHash, previousHash, performedBy: ctx.user.id, details: { previousStatus, status: input.status, documentSha256: document.sha256Hash, reviewNote: input.reviewNote, technicalValidation: false, legalApproval: false } });
     await appendLedgerEntry({ eventType: "verification", description: `Vault document ${document.fileName} was marked ${input.status} by an administrator. The record concerns document intake status only; it does not establish technical validity, legal sufficiency, safety, performance, or release authorization.`, proofHash: reviewHash, relatedDocumentId: document.id, createdBy: ctx.user.id });
     return { success: true, reviewHash, status: input.status };
+  }),
+});
+
+const filesRouter = router({
+  listFiles: protectedProcedure.query(async ({ ctx }) => {
+    const documents = await listOwnedVaultDocuments(ctx.user.id);
+    return documents.filter(document => document.status !== "rejected").map(document => {
+      const metadata = document.metadata && typeof document.metadata === "object" ? document.metadata as Record<string, unknown> : {};
+      return {
+        ...document,
+        description: typeof metadata.description === "string" ? metadata.description : null,
+        tags: Array.isArray(metadata.tags) ? metadata.tags.filter((tag): tag is string => typeof tag === "string") : [],
+        isPublic: metadata.isPublic === true,
+      };
+    });
+  }),
+  uploadFile: protectedProcedure.input(z.object({
+    fileName: z.string().trim().min(1).max(512),
+    fileType: z.string().trim().max(128),
+    fileContent: z.string().min(1),
+    description: z.string().trim().max(2000).optional(),
+    tags: z.array(z.string().trim().min(1).max(64)).max(40).optional(),
+    isPublic: z.boolean().optional(),
+  })).mutation(async ({ ctx, input }) => {
+    const buffer = Buffer.from(input.fileContent, "base64");
+    if (!buffer.length || buffer.length > 5 * 1024 * 1024) throw new TRPCError({ code: "PAYLOAD_TOO_LARGE", message: "Boardroom files must be between 1 byte and 5 MB." });
+    const safeName = input.fileName.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const fileType = input.fileType || "application/octet-stream";
+    const contentHash = sha256(buffer);
+    const stored = await storagePut(`axi-sovereign/user-files/${ctx.user.id}/${Date.now()}-${safeName}`, buffer, fileType);
+    const documentId = await createVaultDocument({ fileName: safeName, fileType, fileSizeBytes: buffer.length, sha256Hash: contentHash, storageKey: stored.key, storageUrl: stored.url, classification: "internal", status: "pending", uploadedBy: ctx.user.id, metadata: { description: input.description ?? null, tags: input.tags ?? [], isPublic: input.isPublic === true, originalFileManager: true } });
+    const previousHash = await latestForensicHash();
+    await appendForensicEvent({ action: "BOARDROOM_FILE_UPLOADED", entityType: "vault_document", entityId: documentId, hash: sha256(`${previousHash ?? "GENESIS"}:BOARDROOM_FILE_UPLOADED:${documentId}:${contentHash}`), previousHash, performedBy: ctx.user.id, details: { fileName: safeName, sha256Hash: contentHash, originalFileManager: true } });
+    await appendLedgerEntry({ eventType: "vault_ingested", description: `Boardroom file ${safeName} uploaded through the restored original File Manager.`, proofHash: contentHash, relatedDocumentId: documentId, createdBy: ctx.user.id });
+    return { success: true as const, url: stored.url, sha256Hash: contentHash };
+  }),
+  downloadFile: protectedProcedure.input(z.object({ fileId: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
+    const document = await getOwnedVaultDocument(input.fileId, ctx.user.id);
+    if (!document || document.status === "rejected") throw new TRPCError({ code: "NOT_FOUND", message: "File not found." });
+    return { url: document.storageUrl, fileName: document.fileName };
+  }),
+  deleteFile: protectedProcedure.input(z.object({ fileId: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
+    const document = await getOwnedVaultDocument(input.fileId, ctx.user.id);
+    if (!document) throw new TRPCError({ code: "NOT_FOUND", message: "File not found." });
+    await updateVaultStatus(document.id, "rejected");
+    const previousHash = await latestForensicHash();
+    const removalHash = sha256(`${previousHash ?? "GENESIS"}:BOARDROOM_FILE_REMOVED:${document.id}:${document.sha256Hash}`);
+    await appendForensicEvent({ action: "BOARDROOM_FILE_REMOVED", entityType: "vault_document", entityId: document.id, hash: removalHash, previousHash, performedBy: ctx.user.id, details: { reversibleMetadataRemoval: true, objectBytesDeleted: false } });
+    return { success: true as const };
   }),
 });
 
@@ -1158,6 +1270,27 @@ const portabilityRouter = router({
 });
 
 const voiceRouter = router({
+  uploadAudio: protectedProcedure.input(z.object({
+    audioBase64: z.string().min(1),
+    mimeType: z.string().trim().max(128).default("audio/webm"),
+    fileName: z.string().trim().max(256).optional(),
+  })).mutation(async ({ ctx, input }) => {
+    const buffer = Buffer.from(input.audioBase64, "base64");
+    if (!buffer.length || buffer.length > 16 * 1024 * 1024) throw new TRPCError({ code: "PAYLOAD_TOO_LARGE", message: "Voice recordings must be between 1 byte and 16 MB." });
+    const ext = input.mimeType.includes("mp3") || input.mimeType.includes("mpeg") ? "mp3" : input.mimeType.includes("wav") ? "wav" : input.mimeType.includes("ogg") ? "ogg" : "webm";
+    const safeName = (input.fileName || `voice-${Date.now()}.${ext}`).replace(/[^a-zA-Z0-9._-]/g, "_");
+    const stored = await storagePut(`axi-sovereign/voice-input/${ctx.user.id}/${Date.now()}-${safeName}`, buffer, input.mimeType || "audio/webm");
+    return { url: stored.url, fileKey: stored.key };
+  }),
+  transcribe: protectedProcedure.input(z.object({
+    audioUrl: z.string().url(),
+    language: z.string().trim().min(2).max(16).optional(),
+    prompt: z.string().trim().max(500).optional(),
+  })).mutation(async ({ input }) => {
+    const result = await transcribeAudio({ audioUrl: input.audioUrl, language: input.language ?? "en", prompt: input.prompt ?? "Transcribe the Chairman's voice command for the Axi Sovereign Boardroom" });
+    if ("error" in result) throw new TRPCError({ code: "BAD_REQUEST", message: result.error });
+    return { text: result.text, language: result.language, duration: result.duration };
+  }),
   mappings: protectedProcedure.query(async () => {
     const activeSlugs = new Set((await getRecoveredAgents()).filter(agent => agent.status === "active").map(agent => agent.slug));
     return ELEVENLABS_AGENT_VOICE_MAPPINGS.filter(mapping => activeSlugs.has(mapping.agentSlug));
@@ -1186,6 +1319,32 @@ const voiceRouter = router({
   }),
 });
 
+const contactRouter = router({
+  submit: publicProcedure.input(z.object({
+    name: z.string().trim().min(1).max(256),
+    email: z.string().trim().email().max(320),
+    organization: z.string().trim().max(256).optional(),
+    title: z.string().trim().max(256).optional(),
+    requestType: z.enum(["demo", "nda", "partnership", "sbir", "general"]).default("general"),
+    message: z.string().trim().max(5000).optional(),
+  })).mutation(async ({ input }) => {
+    const domain = input.email.split("@")[1]?.toLowerCase() ?? "";
+    const isFederal = /\.(gov|mil)$/i.test(domain);
+    const id = await insertContactRequest({
+      name: input.name,
+      email: input.email,
+      organization: input.organization ?? null,
+      title: input.title ?? null,
+      requestType: input.requestType,
+      message: input.message ?? null,
+      domain,
+      isFederal,
+      status: "new",
+    });
+    return { success: true as const, id, isFederal };
+  }),
+});
+
 export const appRouter = router({
   system: systemRouter,
   auth: router({
@@ -1201,8 +1360,11 @@ export const appRouter = router({
     rosterEvidence: adminProcedure.query(() => VISIBLE_ROSTER_SCREENSHOT_EVIDENCE),
   }),
   agents: agentsRouter,
+  agent: agentRouter,
   boardroom: boardroomRouter,
+  session: sessionRouter,
   vault: vaultRouter,
+  files: filesRouter,
   licensing: licensingRouter,
   provenance: provenanceRouter,
   engineering: engineeringRouter,
@@ -1212,6 +1374,7 @@ export const appRouter = router({
   hiveWorker: hiveWorkerRouter,
   portability: portabilityRouter,
   voice: voiceRouter,
+  contact: contactRouter,
   ledger: router({ list: adminProcedure.query(async () => listLedgerEntries()) }),
 });
 

@@ -24,20 +24,44 @@ export const users = mysqlTable("users", {
   lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
 });
 
+/** Original public technology/demo inquiry form records. */
+export const contactRequests = mysqlTable("contact_requests", {
+  id: int("id").autoincrement().primaryKey(),
+  name: varchar("name", { length: 256 }).notNull(),
+  email: varchar("email", { length: 320 }).notNull(),
+  organization: varchar("organization", { length: 256 }),
+  title: varchar("title", { length: 256 }),
+  requestType: mysqlEnum("requestType", ["demo", "nda", "partnership", "sbir", "general"]).default("general").notNull(),
+  message: text("message"),
+  domain: varchar("domain", { length: 128 }),
+  isFederal: boolean("isFederal").default(false).notNull(),
+  status: mysqlEnum("status", ["new", "reviewed", "contacted", "archived"]).default("new").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type ContactRequest = typeof contactRequests.$inferSelect;
+export type InsertContactRequest = typeof contactRequests.$inferInsert;
+
 /** Source-backed profiles only; system prompts never leave protected server procedures. */
 export const agents = mysqlTable("agents", {
   id: int("id").autoincrement().primaryKey(),
+  originalAgentId: int("originalAgentId"),
   slug: varchar("slug", { length: 64 }).notNull().unique(),
   name: varchar("name", { length: 128 }).notNull(),
   title: varchar("title", { length: 256 }).notNull(),
   division: mysqlEnum("division", ["command", "legal", "assurance", "infrastructure", "engineering"]).notNull(),
   specialty: text("specialty").notNull(),
   systemPrompt: text("systemPrompt").notNull(),
+  cryptoHash: varchar("cryptoHash", { length: 64 }),
+  sourceRef: varchar("sourceRef", { length: 512 }),
   accent: varchar("accent", { length: 16 }).notNull(),
   status: mysqlEnum("status", ["active", "standby", "offline"]).default("active").notNull(),
   sortOrder: int("sortOrder").default(0).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  originalCreatedAt: timestamp("originalCreatedAt"),
+  originalUpdatedAt: timestamp("originalUpdatedAt"),
 });
 
 export const boardroomSessions = mysqlTable("boardroom_sessions", {
