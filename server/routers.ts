@@ -31,6 +31,7 @@ import {
   getAgentBySlug,
   getAdminOverview,
   getLicensePackage,
+  getOwnedLicenseOpportunity,
   getLicensePackageArtifact,
   getApprovedArtifactManifest,
   getEngineeringJobContract,
@@ -93,7 +94,7 @@ import { adminProcedure, protectedProcedure, publicProcedure, router } from "./_
 import { storagePut } from "./storage";
 import { COOKIE_NAME } from "../shared/const";
 import { parse as parseCookie } from "cookie";
-import { artifactEligibilityError, deliveryRecordEligibilityError, frozenManifestError, manifestFreezeEligibilityError, packageManifestMutationError, packageRestrictionError, prototypePackageEligibilityError } from "./licensingGuards";
+import { artifactEligibilityError, deliveryRecordEligibilityError, frozenManifestError, manifestFreezeEligibilityError, packageManifestMutationError, packageRestrictionError, prototypePackageEligibilityError, sourceOpportunityPackageEligibilityError } from "./licensingGuards";
 import { provenanceClassificationError, provenanceDocumentEligibilityError } from "./provenanceGuards";
 import { engineeringJobEligibilityError, engineeringOutputReviewEligibilityError, engineeringReceiptAttachmentError, machineSpecificGcodeReviewEligibilityError, simulationModelIdentityError, simulationRecordEligibilityError } from "./engineeringGuards";
 import { dynamicRootTradeSecretError, ipEvidenceCreationError, ipInitialEvidenceStatus, ipQualifiedReviewError, ipReleaseAuthorizationError } from "./ipEvidenceGuards";
@@ -440,6 +441,7 @@ const licensingRouter = router({
   prototypeEngagements: adminProcedure.query(async () => listPrototypeEngagements()),
   prototypeEvidence: adminProcedure.input(z.object({ prototypeEngagementId: z.number().int().positive() })).query(async ({ input }) => listPrototypeEvidence(input.prototypeEngagementId)),
   createPackage: adminProcedure.input(z.object({
+    sourceOpportunityId: z.number().int().positive().optional(),
     title: z.string().trim().min(3).max(256),
     purpose: z.enum(["evaluation", "prototype_proof", "research", "commercial_license"]),
     version: z.string().trim().min(1).max(32),
@@ -452,6 +454,12 @@ const licensingRouter = router({
     expiresAt: z.coerce.date().optional(),
     supersedesPackageId: z.number().int().positive().optional(),
   })).mutation(async ({ ctx, input }) => {
+    if (input.sourceOpportunityId) {
+      const opportunity = await getOwnedLicenseOpportunity(input.sourceOpportunityId, ctx.user.id);
+      if (!opportunity) throw new TRPCError({ code: "NOT_FOUND", message: "Source licensing opportunity not found." });
+      const sourceError = sourceOpportunityPackageEligibilityError(opportunity.status);
+      if (sourceError) throw new TRPCError({ code: "PRECONDITION_FAILED", message: sourceError });
+    }
     if (input.supersedesPackageId) {
       const predecessor = await getLicensePackage(input.supersedesPackageId);
       if (!predecessor) throw new TRPCError({ code: "NOT_FOUND", message: "Predecessor license package not found." });

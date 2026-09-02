@@ -7,6 +7,9 @@ export function packageRestrictionError(input: AnyRecord) {
 }
 export function packageManifestMutationError(status: unknown) { return status === "frozen" ? "The package manifest is frozen; create a superseding package for changes." : null; }
 export function frozenManifestError(input: AnyRecord) { return input.manifestStatus === "frozen" && typeof input.manifestHash === "string" && input.manifestHash.length === 64 ? null : "A frozen, hash-identified package manifest is required."; }
+export function sourceOpportunityPackageEligibilityError(status: unknown) {
+  return ["candidate", "counsel_review", "package_ready"].includes(String(status)) ? null : "The source opportunity must be advanced to candidate review before a technical package is created.";
+}
 export function artifactEligibilityError(input: AnyRecord) {
   if (input.documentStatus !== "verified") return "Only a verified Vault document may be added to a license package.";
   if (input.artifactRole === "gcode" && input.releaseStatus === "approved_for_prototype") return "G-code requires a machine-specific review before prototype release.";

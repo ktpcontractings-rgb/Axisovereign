@@ -1,0 +1,27 @@
+{
+  "manifestType": "open_working_manifest_not_release_authorization",
+  "sourceOpportunityId": 30001,
+  "sourceOpportunityNumber": "AXS-OPP-2026-MTIY6O4U",
+  "packageId": 1,
+  "packageNumber": "AXS-LIC-2026-MTIZ8JAN",
+  "packageVersion": "0.1",
+  "packageMetadataHash": "7b800f4515286b7bc0b81cdde969531524a21cbbdd662474e71fab50f1602398",
+  "manifestStatus": "open",
+  "agreementStatus": "unreviewed",
+  "artifacts": [
+    {
+      "id": 1,
+      "vaultDocumentId": 30001,
+      "fileName": "AXS-OPP-2026-MTIY6O4U_LPBF_PHYSICAL_VALIDATION_STAGING_v0.1.md",
+      "sha256Hash": "61a1235a942b05bc4478e44a7f6aa86b9ee5d250d456071dcc66a7d0ea550a22",
+      "role": "test_protocol",
+      "releaseStatus": "engineering_draft"
+    }
+  ],
+  "approvedPrototypeArtifactCount": 0,
+  "freezeBlocker": "Counsel-review or executed-agreement metadata is required before freezing a manifest.",
+  "technicalApprovalGranted": false,
+  "prototypeReleaseAuthorized": false,
+  "externalDeliveryAuthorized": false,
+  "workingManifestHash": "eb9e34e0f0504004092c5e242462ac1d15f0c1a98bd1293b1245bfdde81a0f16"
+}

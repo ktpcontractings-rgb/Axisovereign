@@ -221,6 +221,11 @@ export async function listLicenseOpportunities(ownerId: number) {
   return db ? db.select().from(licenseOpportunities).where(eq(licenseOpportunities.accountableOwnerId, ownerId)).orderBy(desc(licenseOpportunities.id)) : [];
 }
 
+export async function getOwnedLicenseOpportunity(id: number, ownerId: number) {
+  const db = await getDb();
+  return db ? (await db.select().from(licenseOpportunities).where(and(eq(licenseOpportunities.id, id), eq(licenseOpportunities.accountableOwnerId, ownerId))).limit(1))[0] : undefined;
+}
+
 export async function updateLicenseOpportunityStatus(input: { id: number; ownerId: number; status: "idea" | "research" | "candidate" | "counsel_review" | "package_ready" | "archived" }) {
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");

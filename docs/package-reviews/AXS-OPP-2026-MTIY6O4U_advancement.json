@@ -1,0 +1,40 @@
+{
+  "reviewType": "opportunity_to_technical_package_advancement",
+  "completedAt": "2026-09-01T18:07:33.542Z",
+  "opportunity": {
+    "id": 30001,
+    "opportunityNumber": "AXS-OPP-2026-MTIY6O4U",
+    "status": "candidate",
+    "hash": "970f5a8a9f416a702796d04d88607e4fbb6989f8f311bdaeb93fec41ce99b102"
+  },
+  "package": {
+    "id": 1,
+    "sourceOpportunityId": 30001,
+    "packageNumber": "AXS-LIC-2026-MTIZ8JAN",
+    "packageHash": "7b800f4515286b7bc0b81cdde969531524a21cbbdd662474e71fab50f1602398",
+    "version": "0.1",
+    "status": "draft",
+    "manifestStatus": "open",
+    "agreementStatus": "unreviewed"
+  },
+  "artifact": {
+    "id": 1,
+    "vaultDocumentId": 30001,
+    "fileName": "AXS-OPP-2026-MTIY6O4U_LPBF_PHYSICAL_VALIDATION_STAGING_v0.1.md",
+    "sha256Hash": "61a1235a942b05bc4478e44a7f6aa86b9ee5d250d456071dcc66a7d0ea550a22",
+    "storageKey": "axi-sovereign/vault/1/1788285873332-AXS-OPP-2026-MTIY6O4U_LPBF_PHYSICAL_VALIDATION_STAGING_v0.1.md",
+    "storageUrl": "https://d2xsxph8kpxj0f.cloudfront.net/310519663109750646/kx7skx3GjMM9wQSY2MZ2sQ/axi-sovereign/vault/1/1788285873332-AXS-OPP-2026-MTIY6O4U_LPBF_PHYSICAL_VALIDATION_STAGING_v0.1.md",
+    "role": "test_protocol",
+    "releaseStatus": "engineering_draft"
+  },
+  "manifest": {
+    "frozen": false,
+    "blocker": "Counsel-review or executed-agreement metadata is required before freezing a manifest.",
+    "workingManifestHash": "eb9e34e0f0504004092c5e242462ac1d15f0c1a98bd1293b1245bfdde81a0f16"
+  },
+  "technicalApprovalGranted": false,
+  "prototypeReleaseAuthorized": false,
+  "externalDeliveryAuthorized": false,
+  "externalCommunicationPerformed": false,
+  "dynamicRootSubstanceIncluded": false
+}

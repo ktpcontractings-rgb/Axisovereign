@@ -208,6 +208,7 @@ export const truthLedgerEntries = mysqlTable("truth_ledger_entries", {
 /** Draft technical packages; statuses do not themselves release artifacts or execute agreements. */
 export const licensePackages = mysqlTable("license_packages", {
   id: int("id").autoincrement().primaryKey(),
+  sourceOpportunityId: int("sourceOpportunityId"),
   packageNumber: varchar("packageNumber", { length: 48 }).notNull().unique(),
   title: varchar("title", { length: 256 }).notNull(),
   purpose: mysqlEnum("licensePurpose", ["evaluation", "prototype_proof", "research", "commercial_license"]).notNull(),

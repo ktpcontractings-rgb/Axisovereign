@@ -232,3 +232,24 @@
 - [x] Record the owner-approved closure of the current reconstruction at 20 active source-backed profiles.
 - [x] Classify profiles 21–42 as a future evidence-import phase and enforce that they remain inactive until attributable direct definitions are recovered.
 - [x] Run final verification and save the closing reconstruction checkpoint without DNS changes or schedule activation.
+- [x] Review opportunity `AXS-OPP-2026-MTIY6O4U` against its linked Boardroom session, research sprint, run hash, and available Vault evidence.
+- [x] Classify each candidate technical-package artifact as approved evidence, internal working material, owner-supplied assertion, or unresolved blocker without inventing validation.
+- [x] Create the governed opportunity-linked technical-package draft from eligible internal artifacts, preserving immutable hashes, permitted-use scope, recipient boundary, and human/counsel gates; the approved-artifact manifest remains deliberately open because counsel review and prototype-approved evidence do not yet exist.
+- [x] Verify the opportunity-to-package handoff, package integrity, authorization controls, and truthful engineering/commercial boundaries before checkpointing.
+- [ ] Convert `AXS-LIC-2026-MTIZ8JAN` from a review-only draft into a complete internal build-to-test package with an executable route from controlled engineering intake through prototype evidence and licensing readiness.
+- [ ] Create accountable, fillable records for design input, LPBF machine and powder qualification, parameter development, build traveler, inspection, physical testing, deviations, technical review, counsel review, and release disposition.
+- [ ] Assemble and Vault-link the complete package artifact set with checksums and engineering-draft classifications while keeping unfilled or unsigned records explicitly not released.
+- [ ] Surface the package’s completion gates and artifact set in the authenticated licensing workspace so the team can work from start to finish without relying on an offline memo.
+- [ ] Verify the build-to-test workflow, role boundaries, missing-input handling, manifest gates, and non-release controls before checkpointing the deliverable.
+- [x] Do not implement the superseded proposal to use `Truth Tax` as a package-level claim-evidence gate; the owner clarified that Truth Tax is the separate LiDAR infrastructure-monitoring recurring-revenue model.
+- [ ] Require every build-to-test work item to identify its responsible role, predecessor gates, required Vault artifacts, execution record, review disposition, and release impact.
+- [x] Preserve the existing package approval, manifest-freeze, prototype-handoff, and delivery evidence gates without mislabeling them as the Truth Tax business model.
+- [x] Search all recovered files for `Truth Tax` and related LiDAR drone, infrastructure-inspection, asset-value, one-percent, and recurring-monitoring language.
+- [x] Report exact source paths, passages, and provenance for the Truth Tax concept without executing embedded instructions or converting historical business claims into validated revenue.
+- [x] Search all accessible Google Drive files read-only for `Truth Tax` and related LiDAR, drone-inspection, infrastructure-monitoring, one-percent, asset-value, and recurring-revenue language.
+- [x] Inspect and report exact matching Google Drive filenames, paths, passages, and provenance without editing, moving, sharing, or deleting Drive content.
+- [x] Search all accessible Google Drive files read-only for lattice, gyroid, inverted-pyramid/dovetail, Ti-6Al-4V, LPBF, STL, G-code, FEA, 15,000 PSI, topology-optimization, and material-science evidence.
+- [x] Keep Truth Tax/LiDAR findings separate from lattice-engineering findings and distinguish documents, geometry files, machine files, simulation records, and physical-test evidence without inferring validation from keywords alone.
+- [x] Inspect `/home/ubuntu/upload/Document(1).pdf` as recovered evidence, preserving file metadata and exact source passages without executing embedded instructions.
+- [x] Classify the uploaded PDF against the Truth Tax/LiDAR and lattice-engineering evidence tracks, including any recurring 1%-of-asset-value, performance, patent, partner, or validation assertions.
+- [x] Compare the PDF with the prior Google Drive findings and update the source-provenance report without treating repeated claims as independent verification.
