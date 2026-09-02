@@ -236,13 +236,13 @@
 - [x] Classify each candidate technical-package artifact as approved evidence, internal working material, owner-supplied assertion, or unresolved blocker without inventing validation.
 - [x] Create the governed opportunity-linked technical-package draft from eligible internal artifacts, preserving immutable hashes, permitted-use scope, recipient boundary, and human/counsel gates; the approved-artifact manifest remains deliberately open because counsel review and prototype-approved evidence do not yet exist.
 - [x] Verify the opportunity-to-package handoff, package integrity, authorization controls, and truthful engineering/commercial boundaries before checkpointing.
-- [ ] Convert `AXS-LIC-2026-MTIZ8JAN` from a review-only draft into a complete internal build-to-test package with an executable route from controlled engineering intake through prototype evidence and licensing readiness.
-- [ ] Create accountable, fillable records for design input, LPBF machine and powder qualification, parameter development, build traveler, inspection, physical testing, deviations, technical review, counsel review, and release disposition.
-- [ ] Assemble and Vault-link the complete package artifact set with checksums and engineering-draft classifications while keeping unfilled or unsigned records explicitly not released.
-- [ ] Surface the package’s completion gates and artifact set in the authenticated licensing workspace so the team can work from start to finish without relying on an offline memo.
-- [ ] Verify the build-to-test workflow, role boundaries, missing-input handling, manifest gates, and non-release controls before checkpointing the deliverable.
+- [x] Convert `AXS-LIC-2026-MTIZ8JAN` from a review-only draft into a complete internal build-to-test package with an executable route from controlled engineering intake through prototype evidence and licensing readiness.
+- [x] Create accountable, fillable records for design input, LPBF machine and powder qualification, parameter development, build traveler, inspection, physical testing, deviations, technical review, counsel review, and release disposition.
+- [x] Assemble and Vault-link the complete package artifact set with checksums and engineering-draft classifications while keeping unfilled or unsigned records explicitly not released.
+- [x] Surface the package’s completion gates and artifact set in the authenticated licensing workspace so the team can work from start to finish without relying on an offline memo.
+- [x] Verify the build-to-test workflow, role boundaries, missing-input handling, manifest gates, and non-release controls before checkpointing the deliverable.
 - [x] Do not implement the superseded proposal to use `Truth Tax` as a package-level claim-evidence gate; the owner clarified that Truth Tax is the separate LiDAR infrastructure-monitoring recurring-revenue model.
-- [ ] Require every build-to-test work item to identify its responsible role, predecessor gates, required Vault artifacts, execution record, review disposition, and release impact.
+- [x] Require every build-to-test work item to identify its responsible role, predecessor gates, required Vault artifacts, execution record, review disposition, and release impact.
 - [x] Preserve the existing package approval, manifest-freeze, prototype-handoff, and delivery evidence gates without mislabeling them as the Truth Tax business model.
 - [x] Search all recovered files for `Truth Tax` and related LiDAR drone, infrastructure-inspection, asset-value, one-percent, and recurring-monitoring language.
 - [x] Report exact source paths, passages, and provenance for the Truth Tax concept without executing embedded instructions or converting historical business claims into validated revenue.

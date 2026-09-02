@@ -1,0 +1,50 @@
+{
+  "checkedAt": "2026-09-02T08:09:17.199Z",
+  "packageNumber": "AXS-LIC-2026-MTIZ8JAN",
+  "packageId": 1,
+  "planVersion": "AXS-BTT-1.0",
+  "stateUnchanged": true,
+  "summary": {
+    "planVersion": "AXS-BTT-1.0",
+    "total": 12,
+    "complete": 0,
+    "blocked": 0,
+    "percentComplete": 0,
+    "nextReadyWorkCodes": [],
+    "manifestBlocker": "Complete required build-to-test items before this action: BTT-01, BTT-02, BTT-03, BTT-04, BTT-05, BTT-06, BTT-11.",
+    "prototypeBlocker": "Complete required build-to-test items before this action: BTT-01, BTT-02, BTT-03, BTT-04, BTT-05, BTT-06, BTT-11.",
+    "deliveryBlocker": "Complete required build-to-test items before this action: BTT-01, BTT-02, BTT-03, BTT-04, BTT-05, BTT-06, BTT-07, BTT-08, BTT-09, BTT-10, BTT-11, BTT-12."
+  },
+  "checks": [
+    {
+      "name": "skip predecessor",
+      "blocked": true,
+      "code": "PRECONDITION_FAILED",
+      "message": "Complete predecessor work items before advancing BTT-02: BTT-01."
+    },
+    {
+      "name": "submit absent evidence",
+      "blocked": true,
+      "code": "PRECONDITION_FAILED",
+      "message": "Invalid work-item transition from ready to evidence_submitted."
+    },
+    {
+      "name": "freeze incomplete manifest",
+      "blocked": true,
+      "code": "PRECONDITION_FAILED",
+      "message": "Complete required build-to-test items before this action: BTT-01, BTT-02, BTT-03, BTT-04, BTT-05, BTT-06, BTT-11."
+    },
+    {
+      "name": "create premature prototype",
+      "blocked": true,
+      "code": "PRECONDITION_FAILED",
+      "message": "Counsel-review or executed-agreement metadata is required."
+    },
+    {
+      "name": "record premature delivery",
+      "blocked": true,
+      "code": "PRECONDITION_FAILED",
+      "message": "Executed-agreement metadata is required before recording delivery."
+    }
+  ]
+}

@@ -31,6 +31,7 @@ import {
   getAgentBySlug,
   getAdminOverview,
   getLicensePackage,
+  getLicensePackageWorkItem,
   getOwnedLicenseOpportunity,
   getLicensePackageArtifact,
   getApprovedArtifactManifest,
@@ -55,6 +56,7 @@ import {
   listLicensePackageArtifacts,
   listLicensePackages,
   listLicensePackageDeliveries,
+  listLicensePackageWorkItems,
   listMachineSpecificGcodeReviews,
   listBoardroomProposals,
   listEngineeringJobContracts,
@@ -76,6 +78,7 @@ import {
   getResearchSprint,
   updateResearchSprintState,
   listVaultDocuments,
+  listVerifiedVaultDocumentsByIds,
   markIpEvidenceLimitedRelease,
   countVerifiedPrototypeArtifacts,
   countVerifiedDeliverableArtifacts,
@@ -86,6 +89,8 @@ import {
   markLicensePackageSuperseded,
   updateVaultStatus,
   attachEngineeringJobReceipt,
+  ensureLicensePackageWorkItems,
+  updateLicensePackageWorkItem,
 } from "./db";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { invokeLLM } from "./_core/llm";
@@ -104,6 +109,8 @@ import { createHeartbeatJob, deleteHeartbeatJob, updateHeartbeatJob } from "./_c
 import { ELEVENLABS_AGENT_VOICE_MAPPINGS } from "../shared/elevenLabsVoices";
 import { ElevenLabsProviderError, listElevenLabsVoices, synthesizeAgentSpeech } from "./elevenLabs";
 import { buildLiveHiveRunHash, inferHiveOpportunitySector, mayCreateHiveOpportunity, prioritizeSourceBackedHiveSpecialists, type ObservedHiveResponse } from "./hiveCycle";
+import { BUILD_TO_TEST_PLAN, BUILD_TO_TEST_PLAN_VERSION } from "../shared/buildToTestPlan";
+import { buildToTestReleaseBlocker, nextReadyWorkCodes, normalizedStringArray, workItemCompletionError, workItemPredecessorError, workItemTransitionError } from "./buildToTestGuards";
 
 const sha256 = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
 const canonicalJson = (value: unknown): string => {
@@ -115,6 +122,23 @@ const canonicalJson = (value: unknown): string => {
 const continuityResponse = (agentName: string, agentRole: string, directive: string) => {
   const excerpt = directive.replace(/\s+/g, " ").trim().slice(0, 280);
   return `Continuity protocol — managed agent generation is unavailable. No generated analysis has been substituted.\n\n${agentName}, ${agentRole}, has recorded this fresh directive: “${excerpt}${directive.length > 280 ? "…" : ""}”\n\n1. Confirm the decision scope, evidence source, and accountable owner.\n2. Record constraints, assumptions, and any item requiring independent human or licensed-professional review.\n3. Re-run this consultation when the managed response service is available; this continuity note is a structured holding record, not agent advice.`;
+};
+
+const summarizeBuildToTestPlan = (items: Awaited<ReturnType<typeof listLicensePackageWorkItems>>) => {
+  const total = items.length;
+  const complete = items.filter(item => item.status === "complete").length;
+  const blocked = items.filter(item => item.status === "blocked").length;
+  return {
+    planVersion: BUILD_TO_TEST_PLAN_VERSION,
+    total,
+    complete,
+    blocked,
+    percentComplete: total ? Math.round((complete / total) * 100) : 0,
+    nextReadyWorkCodes: nextReadyWorkCodes(items),
+    manifestBlocker: buildToTestReleaseBlocker(items, ["blocks_manifest", "blocks_prototype"]),
+    prototypeBlocker: buildToTestReleaseBlocker(items, ["blocks_manifest", "blocks_prototype"]),
+    deliveryBlocker: buildToTestReleaseBlocker(items, ["blocks_manifest", "blocks_prototype", "blocks_delivery"]),
+  };
 };
 
 function requireOwnedSession(session: Awaited<ReturnType<typeof getOwnedSession>>) {
@@ -475,6 +499,124 @@ const licensingRouter = router({
     await appendLedgerEntry({ eventType: "custom", description: `Draft license package ${packageNumber} created for controlled technical delivery; no manufacturing or test result recorded.${input.supersedesPackageId ? ` It replaces the application record for package ${input.supersedesPackageId}; legal or contractual effect is not determined here.` : ""}`, proofHash: packageHash, createdBy: ctx.user.id });
     return { packageId, packageNumber, packageHash, status: "draft" as const, supersedesPackageId: input.supersedesPackageId ?? null, expiresAt: input.expiresAt ?? null };
   }),
+  buildToTestPlan: adminProcedure.input(z.object({ packageId: z.number().int().positive() })).query(async ({ ctx, input }) => {
+    const licensePackage = await getLicensePackage(input.packageId);
+    if (!licensePackage || licensePackage.preparedBy !== ctx.user.id) throw new TRPCError({ code: "NOT_FOUND", message: "License package not found." });
+    const items = await listLicensePackageWorkItems(input.packageId);
+    return { packageId: input.packageId, packageNumber: licensePackage.packageNumber, manifestStatus: licensePackage.manifestStatus, agreementStatus: licensePackage.agreementStatus, status: licensePackage.status, items, summary: summarizeBuildToTestPlan(items) };
+  }),
+  initializeBuildToTestPlan: adminProcedure.input(z.object({ packageId: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
+    const licensePackage = await getLicensePackage(input.packageId);
+    if (!licensePackage || licensePackage.preparedBy !== ctx.user.id) throw new TRPCError({ code: "NOT_FOUND", message: "License package not found." });
+    const manifestMutationError = packageManifestMutationError(licensePackage.manifestStatus);
+    if (manifestMutationError) throw new TRPCError({ code: "PRECONDITION_FAILED", message: manifestMutationError });
+    const existing = await listLicensePackageWorkItems(input.packageId);
+    const items = await ensureLicensePackageWorkItems(BUILD_TO_TEST_PLAN.map(item => ({
+      packageId: input.packageId,
+      workCode: item.workCode,
+      sequence: item.sequence,
+      stage: item.stage,
+      title: item.title,
+      responsibleRole: item.responsibleRole,
+      predecessorCodes: item.predecessorCodes,
+      requiredArtifactTypes: item.requiredArtifactTypes,
+      requiredPackageArtifactRoles: item.requiredPackageArtifactRoles,
+      completionCriteria: item.completionCriteria,
+      releaseImpact: item.releaseImpact,
+      status: item.predecessorCodes.length ? "planned" as const : "ready" as const,
+      evidenceVaultDocumentIds: [],
+      workItemHash: sha256(canonicalJson({ planVersion: BUILD_TO_TEST_PLAN_VERSION, packageId: input.packageId, ...item })),
+      createdBy: ctx.user.id,
+    })));
+    if (!existing.length) {
+      const planHash = sha256(canonicalJson({ planVersion: BUILD_TO_TEST_PLAN_VERSION, packageId: input.packageId, packageHash: licensePackage.packageHash, workItemHashes: items.map(item => item.workItemHash) }));
+      const previousHash = await latestForensicHash();
+      const eventHash = sha256(`${previousHash ?? "GENESIS"}:BUILD_TO_TEST_PLAN_INITIALIZED:${input.packageId}:${planHash}`);
+      await appendForensicEvent({ action: "BUILD_TO_TEST_PLAN_INITIALIZED", entityType: "license_package", entityId: input.packageId, hash: eventHash, previousHash, performedBy: ctx.user.id, details: { packageNumber: licensePackage.packageNumber, planVersion: BUILD_TO_TEST_PLAN_VERSION, workItemCount: items.length, planHash, externalExecutionPerformed: false } });
+      await appendLedgerEntry({ eventType: "custom", description: `Build-to-test work plan ${BUILD_TO_TEST_PLAN_VERSION} initialized for package ${licensePackage.packageNumber}. The plan assigns work and evidence gates; it does not record manufacturing, testing, technical validation, counsel approval, or release.`, proofHash: planHash, createdBy: ctx.user.id });
+    }
+    return { items, summary: summarizeBuildToTestPlan(items), created: existing.length === 0 };
+  }),
+  advanceBuildToTestWorkItem: adminProcedure.input(z.object({
+    workItemId: z.number().int().positive(),
+    status: z.enum(["ready", "in_progress", "evidence_submitted", "review_pending", "complete", "blocked"]),
+    assignedToName: z.string().trim().min(2).max(256).optional(),
+    executionReference: z.string().trim().min(3).max(512).optional(),
+    evidenceVaultDocumentIds: z.array(z.number().int().positive()).max(50).optional(),
+    reviewerRole: z.string().trim().min(2).max(256).optional(),
+    reviewerReference: z.string().trim().min(3).max(512).optional(),
+    reviewNote: z.string().trim().min(3).max(3000).optional(),
+  })).mutation(async ({ ctx, input }) => {
+    const item = await getLicensePackageWorkItem(input.workItemId);
+    if (!item) throw new TRPCError({ code: "NOT_FOUND", message: "Build-to-test work item not found." });
+    const licensePackage = await getLicensePackage(item.packageId);
+    if (!licensePackage || licensePackage.preparedBy !== ctx.user.id) throw new TRPCError({ code: "NOT_FOUND", message: "License package not found." });
+    const manifestMutationError = packageManifestMutationError(licensePackage.manifestStatus);
+    if (manifestMutationError && item.workCode !== "BTT-12") throw new TRPCError({ code: "PRECONDITION_FAILED", message: manifestMutationError });
+    const items = await listLicensePackageWorkItems(item.packageId);
+    const transitionError = workItemTransitionError(item.status, input.status);
+    if (transitionError) throw new TRPCError({ code: "PRECONDITION_FAILED", message: transitionError });
+    if (input.status !== "blocked") {
+      const predecessorError = workItemPredecessorError(item, items);
+      if (predecessorError) throw new TRPCError({ code: "PRECONDITION_FAILED", message: predecessorError });
+    }
+    const evidenceIds = Array.from(new Set(input.evidenceVaultDocumentIds ?? (Array.isArray(item.evidenceVaultDocumentIds) ? item.evidenceVaultDocumentIds.filter((value): value is number => typeof value === "number") : [])));
+    if (evidenceIds.length) {
+      const verified = await listVerifiedVaultDocumentsByIds(evidenceIds);
+      if (verified.length !== evidenceIds.length) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Every submitted work-item evidence file must be a currently verified Vault document." });
+    }
+    const packageArtifacts = await listLicensePackageArtifacts(item.packageId);
+    const verifiedArtifactDocuments = await listVerifiedVaultDocumentsByIds(packageArtifacts.map(artifact => artifact.vaultDocumentId));
+    const verifiedDocumentIds = new Set(verifiedArtifactDocuments.map(document => document.id));
+    const verifiedRoles = new Set(packageArtifacts.filter(artifact => verifiedDocumentIds.has(artifact.vaultDocumentId) && artifact.releaseStatus !== "revoked").map(artifact => artifact.artifactRole));
+    const requiredRoles = normalizedStringArray(item.requiredPackageArtifactRoles);
+    const missingRoles = requiredRoles.filter(role => !verifiedRoles.has(role as typeof packageArtifacts[number]["artifactRole"]));
+    if (["evidence_submitted", "review_pending", "complete"].includes(input.status) && missingRoles.length) throw new TRPCError({ code: "PRECONDITION_FAILED", message: `Link currently verified package artifacts before advancing ${item.workCode}: ${missingRoles.join(", ")}.` });
+    const merged = {
+      assignedToName: input.assignedToName ?? item.assignedToName,
+      executionReference: input.executionReference ?? item.executionReference,
+      evidenceVaultDocumentIds: evidenceIds,
+      reviewDisposition: input.status === "complete" ? "accepted" as const : item.reviewDisposition,
+      reviewerRole: input.reviewerRole ?? item.reviewerRole,
+      reviewerReference: input.reviewerReference ?? item.reviewerReference,
+      reviewNote: input.reviewNote ?? item.reviewNote,
+    };
+    if (["evidence_submitted", "review_pending", "complete"].includes(input.status) && (!merged.executionReference?.trim() || !evidenceIds.length)) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "An execution reference and at least one verified Vault evidence document are required for evidence review." });
+    if (input.status === "complete") {
+      const completionError = workItemCompletionError(merged);
+      if (completionError) throw new TRPCError({ code: "PRECONDITION_FAILED", message: completionError });
+      if (item.workCode === "BTT-11" && !["counsel_reviewed", "executed"].includes(licensePackage.agreementStatus)) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Record the counsel-review reference on the package before completing BTT-11." });
+      if (item.workCode === "BTT-12" && licensePackage.manifestStatus !== "frozen") throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Freeze the approved package manifest before completing BTT-12." });
+      if (item.workCode === "BTT-07" && !(await listPrototypeEngagements()).some(engagement => engagement.licensePackageId === item.packageId && engagement.status !== "cancelled")) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Record the independent prototype engagement before completing BTT-07." });
+    }
+    const workItemHash = sha256(canonicalJson({ previousWorkItemHash: item.workItemHash, packageId: item.packageId, workCode: item.workCode, status: input.status, ...merged, actorId: ctx.user.id }));
+    await updateLicensePackageWorkItem(item.id, {
+      status: input.status,
+      assignedToName: merged.assignedToName,
+      assignedToUserId: merged.assignedToName ? ctx.user.id : item.assignedToUserId,
+      assignedAt: merged.assignedToName && !item.assignedAt ? new Date() : item.assignedAt,
+      executionReference: merged.executionReference,
+      evidenceVaultDocumentIds: evidenceIds,
+      reviewDisposition: merged.reviewDisposition,
+      reviewerRole: merged.reviewerRole,
+      reviewerReference: merged.reviewerReference,
+      reviewNote: merged.reviewNote,
+      reviewedBy: input.status === "complete" ? ctx.user.id : item.reviewedBy,
+      reviewedAt: input.status === "complete" ? new Date() : item.reviewedAt,
+      workItemHash,
+    });
+    const updatedItems = await listLicensePackageWorkItems(item.packageId);
+    for (const readyCode of nextReadyWorkCodes(updatedItems)) {
+      const readyItem = updatedItems.find(candidate => candidate.workCode === readyCode);
+      if (readyItem) await updateLicensePackageWorkItem(readyItem.id, { status: "ready" });
+    }
+    const finalItems = await listLicensePackageWorkItems(item.packageId);
+    const previousHash = await latestForensicHash();
+    const eventHash = sha256(`${previousHash ?? "GENESIS"}:BUILD_TO_TEST_WORK_ITEM_${input.status.toUpperCase()}:${item.id}:${workItemHash}`);
+    await appendForensicEvent({ action: `BUILD_TO_TEST_WORK_ITEM_${input.status.toUpperCase()}`, entityType: "license_package_work_item", entityId: item.id, hash: eventHash, previousHash, performedBy: ctx.user.id, details: { packageNumber: licensePackage.packageNumber, workCode: item.workCode, status: input.status, workItemHash, evidenceVaultDocumentIds: evidenceIds, externalExecutionPerformedByApplication: false } });
+    await appendLedgerEntry({ eventType: "custom", description: `Build-to-test work item ${item.workCode} for package ${licensePackage.packageNumber} was moved to ${input.status}. Evidence and review references are recorded metadata; the application did not execute manufacturing or testing.`, proofHash: workItemHash, createdBy: ctx.user.id });
+    return { item: finalItems.find(candidate => candidate.id === item.id), summary: summarizeBuildToTestPlan(finalItems) };
+  }),
   recordCounselReview: adminProcedure.input(z.object({
     packageId: z.number().int().positive(),
     agreementReference: z.string().trim().min(3).max(256),
@@ -498,6 +640,9 @@ const licensingRouter = router({
     const licensePackage = await getLicensePackage(input.packageId);
     if (!licensePackage) throw new TRPCError({ code: "NOT_FOUND", message: "License package not found." });
     if (licensePackage.manifestStatus === "frozen") throw new TRPCError({ code: "PRECONDITION_FAILED", message: "This package manifest is already frozen. Create a superseding package record for a changed file set." });
+    const workItems = await listLicensePackageWorkItems(licensePackage.id);
+    const workPlanBlocker = buildToTestReleaseBlocker(workItems, ["blocks_manifest", "blocks_prototype"]);
+    if (workPlanBlocker) throw new TRPCError({ code: "PRECONDITION_FAILED", message: workPlanBlocker });
     const approvedArtifactManifest = await getApprovedArtifactManifest(licensePackage.id);
     const eligibilityError = manifestFreezeEligibilityError({ agreementStatus: licensePackage.agreementStatus, approvedArtifactCount: approvedArtifactManifest.length, packageStatus: licensePackage.status, expiresAt: licensePackage.expiresAt });
     if (eligibilityError) throw new TRPCError({ code: "PRECONDITION_FAILED", message: eligibilityError });
@@ -558,6 +703,9 @@ const licensingRouter = router({
     const verifiedPrototypeArtifactCount = await countVerifiedPrototypeArtifacts(licensePackage.id);
     const purposeError = prototypePackageEligibilityError({ packagePurpose: licensePackage.purpose, agreementStatus: licensePackage.agreementStatus, verifiedPrototypeArtifactCount });
     if (purposeError) throw new TRPCError({ code: "PRECONDITION_FAILED", message: purposeError });
+    const workItems = await listLicensePackageWorkItems(licensePackage.id);
+    const workPlanBlocker = buildToTestReleaseBlocker(workItems, ["blocks_manifest", "blocks_prototype"]);
+    if (workPlanBlocker) throw new TRPCError({ code: "PRECONDITION_FAILED", message: workPlanBlocker });
     const manifestError = frozenManifestError({ manifestStatus: licensePackage.manifestStatus, manifestHash: licensePackage.manifestHash });
     if (manifestError) throw new TRPCError({ code: "PRECONDITION_FAILED", message: manifestError });
     const prototypeEngagementId = await createPrototypeEngagement({ ...input, licensedPackageNumber: licensePackage.packageNumber, licensedPackageVersion: licensePackage.version, licensedPackageHash: licensePackage.packageHash, packageManifestHash: licensePackage.manifestHash!, approvedArtifactManifest: licensePackage.manifestSnapshot, independentFabricator: true, productionScale: false, createdBy: ctx.user.id });
@@ -580,6 +728,9 @@ const licensingRouter = router({
     const verifiedDeliverableArtifactCount = await countVerifiedDeliverableArtifacts(licensePackage.id);
     const eligibilityError = deliveryRecordEligibilityError({ agreementStatus: licensePackage.agreementStatus, verifiedDeliverableArtifactCount, packageStatus: licensePackage.status, expiresAt: licensePackage.expiresAt });
     if (eligibilityError) throw new TRPCError({ code: "PRECONDITION_FAILED", message: eligibilityError });
+    const workItems = await listLicensePackageWorkItems(licensePackage.id);
+    const workPlanBlocker = buildToTestReleaseBlocker(workItems, ["blocks_manifest", "blocks_prototype", "blocks_delivery"]);
+    if (workPlanBlocker) throw new TRPCError({ code: "PRECONDITION_FAILED", message: workPlanBlocker });
     const manifestError = frozenManifestError({ manifestStatus: licensePackage.manifestStatus, manifestHash: licensePackage.manifestHash });
     if (manifestError) throw new TRPCError({ code: "PRECONDITION_FAILED", message: manifestError });
     const deliveryId = await createLicensePackageDelivery({ ...input, licensePackageId: licensePackage.id, licensedPackageNumber: licensePackage.packageNumber, licensedPackageVersion: licensePackage.version, licensedPackageHash: licensePackage.packageHash, packageManifestHash: licensePackage.manifestHash!, recipientEmail: input.recipientEmail || null, status: "recorded", recordedBy: ctx.user.id });

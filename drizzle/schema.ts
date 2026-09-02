@@ -7,6 +7,7 @@ import {
   mysqlTable,
   text,
   timestamp,
+  uniqueIndex,
   varchar,
 } from "drizzle-orm/mysql-core";
 
@@ -249,6 +250,40 @@ export const licensePackageArtifacts = mysqlTable("license_package_artifacts", {
   addedBy: int("addedBy").notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
+
+/** Accountable start-to-finish work records. Completion requires verified Vault evidence and human review. */
+export const licensePackageWorkItems = mysqlTable("license_package_work_items", {
+  id: int("id").autoincrement().primaryKey(),
+  packageId: int("packageId").notNull(),
+  workCode: varchar("workCode", { length: 32 }).notNull(),
+  sequence: int("sequence").notNull(),
+  stage: mysqlEnum("packageWorkStage", ["intake", "design_control", "process_development", "build", "inspection", "testing", "disposition", "counsel", "release"]).notNull(),
+  title: varchar("title", { length: 256 }).notNull(),
+  responsibleRole: varchar("responsibleRole", { length: 256 }).notNull(),
+  predecessorCodes: json("predecessorCodes").notNull(),
+  requiredArtifactTypes: json("requiredArtifactTypes").notNull(),
+  requiredPackageArtifactRoles: json("requiredPackageArtifactRoles").notNull(),
+  completionCriteria: text("completionCriteria").notNull(),
+  releaseImpact: mysqlEnum("packageWorkReleaseImpact", ["blocks_manifest", "blocks_prototype", "blocks_delivery", "advisory"]).notNull(),
+  status: mysqlEnum("packageWorkStatus", ["planned", "ready", "in_progress", "evidence_submitted", "review_pending", "complete", "blocked", "waived"]).default("planned").notNull(),
+  assignedToName: varchar("assignedToName", { length: 256 }),
+  assignedToUserId: int("assignedToUserId"),
+  assignedAt: timestamp("assignedAt"),
+  executionReference: varchar("executionReference", { length: 512 }),
+  evidenceVaultDocumentIds: json("evidenceVaultDocumentIds").notNull(),
+  reviewDisposition: mysqlEnum("packageWorkReviewDisposition", ["unreviewed", "accepted", "requires_revision", "rejected", "not_applicable"]).default("unreviewed").notNull(),
+  reviewerRole: varchar("reviewerRole", { length: 256 }),
+  reviewerReference: varchar("reviewerReference", { length: 512 }),
+  reviewNote: text("reviewNote"),
+  reviewedBy: int("reviewedBy"),
+  reviewedAt: timestamp("reviewedAt"),
+  workItemHash: varchar("workItemHash", { length: 64 }).notNull(),
+  createdBy: int("createdBy").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, table => ({
+  packageWorkCodeUnique: uniqueIndex("license_package_work_code_unique").on(table.packageId, table.workCode),
+}));
 
 /** Human-recorded transfer metadata only; no file portal, entitlement, or acceptance is created by this record. */
 export const licensePackageDeliveries = mysqlTable("license_package_deliveries", {

@@ -1,0 +1,12 @@
+step_number,phase,required_action,planned_value,actual_value,units,equipment_or_machine,calibration_reference,powder_lot_or_material,operator,started_at_utc,completed_at_utc,monitoring_reference,deviation_id,acceptance_result,signature_reference
+1,pre_build,Confirm controlled geometry revision,,,,,,,,,,,,,
+2,pre_build,Confirm machine firmware and calibration,,,,,,,,,,,,,
+3,pre_build,Confirm powder lot and reuse history,,,,,,,,,,,,,
+4,pre_build,Confirm slicer and parameter-set revisions,,,,,,,,,,,,,
+5,pre_build,Confirm build orientation supports and coupon map,,,,,,,,,,,,,
+6,pre_build,Confirm shielding gas oxygen limit and safety envelope,,,,,,,,,,,,,
+7,build,Record actual build start and monitored conditions,,,,,,,,,,,,,
+8,build,Record interruptions anomalies and stop-rule events,,,,,,,,,,,,,
+9,post_build,Record build completion and actual log locations,,,,,,,,,,,,,
+10,post_build,Assign build coupon and specimen identifiers,,,,,,,,,,,,,
+11,post_build,Record removal post-processing and evidence return,,,,,,,,,,,,,

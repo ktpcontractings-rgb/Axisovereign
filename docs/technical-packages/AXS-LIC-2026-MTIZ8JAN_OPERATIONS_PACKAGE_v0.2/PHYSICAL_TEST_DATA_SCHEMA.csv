@@ -1,0 +1,2 @@
+record_type,test_id,build_id,coupon_id,specimen_revision,test_method,engineering_quantity,units,target_value,acceptance_rule,fixture_id,instrument_id,calibration_reference,timestamp_utc,commanded_value,measured_value,displacement,strain,temperature,cycle_count,failure_or_termination_code,raw_data_reference,uncertainty,operator,witness,notes
+metadata,,,,,,,,,,,,,,,,,,,,,,,,,

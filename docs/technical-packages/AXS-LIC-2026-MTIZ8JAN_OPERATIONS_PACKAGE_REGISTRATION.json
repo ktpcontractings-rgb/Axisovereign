@@ -1,0 +1,44 @@
+{
+  "recordedAt": "2026-09-02T08:13:42.087Z",
+  "package": {
+    "id": 1,
+    "packageNumber": "AXS-LIC-2026-MTIZ8JAN",
+    "version": "0.1",
+    "status": "draft",
+    "manifestStatus": "open"
+  },
+  "operationsArchive": {
+    "fileName": "AXS-LIC-2026-MTIZ8JAN_OPERATIONS_PACKAGE_v0.2.zip",
+    "vaultDocumentId": 60001,
+    "sha256Hash": "3bcf73b776436496d151f2869ca1c2eecd7550055c878a6f9e66e5cca863ac19",
+    "storageKey": "axi-sovereign/vault/1/1788336821380-AXS-LIC-2026-MTIZ8JAN_OPERATIONS_PACKAGE_v0.2.zip",
+    "storageUrl": "https://d2xsxph8kpxj0f.cloudfront.net/310519663109750646/kx7skx3GjMM9wQSY2MZ2sQ/axi-sovereign/vault/1/1788336821380-AXS-LIC-2026-MTIZ8JAN_OPERATIONS_PACKAGE_v0.2.zip",
+    "status": "verified",
+    "classification": "confidential"
+  },
+  "packageArtifact": {
+    "id": 30001,
+    "role": "specification",
+    "version": "0.2",
+    "releaseStatus": "engineering_draft"
+  },
+  "workPlanSummary": {
+    "planVersion": "AXS-BTT-1.0",
+    "total": 12,
+    "complete": 0,
+    "blocked": 0,
+    "percentComplete": 0,
+    "nextReadyWorkCodes": [],
+    "manifestBlocker": "Complete required build-to-test items before this action: BTT-01, BTT-02, BTT-03, BTT-04, BTT-05, BTT-06, BTT-11.",
+    "prototypeBlocker": "Complete required build-to-test items before this action: BTT-01, BTT-02, BTT-03, BTT-04, BTT-05, BTT-06, BTT-11.",
+    "deliveryBlocker": "Complete required build-to-test items before this action: BTT-01, BTT-02, BTT-03, BTT-04, BTT-05, BTT-06, BTT-07, BTT-08, BTT-09, BTT-10, BTT-11, BTT-12."
+  },
+  "boundaries": {
+    "engineeringDraft": true,
+    "approvedForPrototype": false,
+    "approvedForDelivery": false,
+    "manufacturingExecuted": false,
+    "physicalTestingExecuted": false,
+    "counselReviewInferred": false
+  }
+}

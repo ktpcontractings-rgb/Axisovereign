@@ -17,6 +17,7 @@ import {
   licenseOpportunities,
   licensePackageArtifacts,
   licensePackageDeliveries,
+  licensePackageWorkItems,
   licensePackages,
   machineSpecificGcodeReviews,
   meetingTranscripts,
@@ -66,7 +67,7 @@ export async function getUserByOpenId(openId: string) {
 export async function getPortabilityRecordFamilies() {
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
-  const [userRows, agentEvaluationRows, agentRows, sessionRows, messageRows, transcriptRows, proposalRows, sprintRows, opportunityRows, vaultRows, forensicRows, ledgerRows, packageRows, packageArtifactRows, deliveryRows, engagementRows, prototypeEvidenceRows, externalReceiptRows, engineeringJobRows, simulationRows, gcodeReviewRows, outputReviewRows, ipEvidenceRows, releaseRows] = await Promise.all([
+  const [userRows, agentEvaluationRows, agentRows, sessionRows, messageRows, transcriptRows, proposalRows, sprintRows, opportunityRows, vaultRows, forensicRows, ledgerRows, packageRows, packageArtifactRows, packageWorkItemRows, deliveryRows, engagementRows, prototypeEvidenceRows, externalReceiptRows, engineeringJobRows, simulationRows, gcodeReviewRows, outputReviewRows, ipEvidenceRows, releaseRows] = await Promise.all([
     db.select().from(users).orderBy(users.id),
     db.select().from(agentEvaluationRuns).orderBy(agentEvaluationRuns.id),
     db.select().from(agents).orderBy(agents.id),
@@ -81,6 +82,7 @@ export async function getPortabilityRecordFamilies() {
     db.select().from(truthLedgerEntries).orderBy(truthLedgerEntries.id),
     db.select().from(licensePackages).orderBy(licensePackages.id),
     db.select().from(licensePackageArtifacts).orderBy(licensePackageArtifacts.id),
+    db.select().from(licensePackageWorkItems).orderBy(licensePackageWorkItems.id),
     db.select().from(licensePackageDeliveries).orderBy(licensePackageDeliveries.id),
     db.select().from(prototypeEngagements).orderBy(prototypeEngagements.id),
     db.select().from(prototypeEvidence).orderBy(prototypeEvidence.id),
@@ -92,7 +94,7 @@ export async function getPortabilityRecordFamilies() {
     db.select().from(ipEvidenceRecords).orderBy(ipEvidenceRecords.id),
     db.select().from(ipReleaseAuthorizations).orderBy(ipReleaseAuthorizations.id),
   ]);
-  return { users: userRows, agent_evaluation_runs: agentEvaluationRows, agents: agentRows, boardroom_sessions: sessionRows, boardroom_messages: messageRows, meeting_transcripts: transcriptRows, boardroom_proposals: proposalRows, research_sprints: sprintRows, license_opportunities: opportunityRows, vault_documents: vaultRows, forensic_events: forensicRows, truth_ledger_entries: ledgerRows, license_packages: packageRows, license_package_artifacts: packageArtifactRows, license_package_deliveries: deliveryRows, prototype_engagements: engagementRows, prototype_evidence: prototypeEvidenceRows, external_tool_receipts: externalReceiptRows, engineering_job_contracts: engineeringJobRows, simulation_records: simulationRows, machine_specific_gcode_reviews: gcodeReviewRows, engineering_output_reviews: outputReviewRows, ip_evidence_records: ipEvidenceRows, ip_release_authorizations: releaseRows };
+  return { users: userRows, agent_evaluation_runs: agentEvaluationRows, agents: agentRows, boardroom_sessions: sessionRows, boardroom_messages: messageRows, meeting_transcripts: transcriptRows, boardroom_proposals: proposalRows, research_sprints: sprintRows, license_opportunities: opportunityRows, vault_documents: vaultRows, forensic_events: forensicRows, truth_ledger_entries: ledgerRows, license_packages: packageRows, license_package_artifacts: packageArtifactRows, license_package_work_items: packageWorkItemRows, license_package_deliveries: deliveryRows, prototype_engagements: engagementRows, prototype_evidence: prototypeEvidenceRows, external_tool_receipts: externalReceiptRows, engineering_job_contracts: engineeringJobRows, simulation_records: simulationRows, machine_specific_gcode_reviews: gcodeReviewRows, engineering_output_reviews: outputReviewRows, ip_evidence_records: ipEvidenceRows, ip_release_authorizations: releaseRows };
 }
 
 export async function ensureRecoveredAgents() {
@@ -412,6 +414,48 @@ export async function addLicensePackageArtifact(input: typeof licensePackageArti
 export async function listLicensePackageArtifacts(packageId: number) {
   const db = await getDb();
   return db ? db.select().from(licensePackageArtifacts).where(eq(licensePackageArtifacts.packageId, packageId)).orderBy(licensePackageArtifacts.id) : [];
+}
+
+export async function ensureLicensePackageWorkItems(inputs: Array<typeof licensePackageWorkItems.$inferInsert>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  for (const input of inputs) {
+    await db.insert(licensePackageWorkItems).values(input).onDuplicateKeyUpdate({ set: {
+      sequence: input.sequence,
+      stage: input.stage,
+      title: input.title,
+      responsibleRole: input.responsibleRole,
+      predecessorCodes: input.predecessorCodes,
+      requiredArtifactTypes: input.requiredArtifactTypes,
+      requiredPackageArtifactRoles: input.requiredPackageArtifactRoles,
+      completionCriteria: input.completionCriteria,
+      releaseImpact: input.releaseImpact,
+    } });
+  }
+  return db.select().from(licensePackageWorkItems).where(eq(licensePackageWorkItems.packageId, inputs[0]?.packageId ?? 0)).orderBy(licensePackageWorkItems.sequence);
+}
+
+export async function listLicensePackageWorkItems(packageId: number) {
+  const db = await getDb();
+  return db ? db.select().from(licensePackageWorkItems).where(eq(licensePackageWorkItems.packageId, packageId)).orderBy(licensePackageWorkItems.sequence) : [];
+}
+
+export async function getLicensePackageWorkItem(id: number) {
+  const db = await getDb();
+  return db ? (await db.select().from(licensePackageWorkItems).where(eq(licensePackageWorkItems.id, id)).limit(1))[0] : undefined;
+}
+
+export async function updateLicensePackageWorkItem(id: number, update: Partial<typeof licensePackageWorkItems.$inferInsert>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  await db.update(licensePackageWorkItems).set(update).where(eq(licensePackageWorkItems.id, id));
+  return getLicensePackageWorkItem(id);
+}
+
+export async function listVerifiedVaultDocumentsByIds(ids: number[]) {
+  const db = await getDb();
+  if (!db || !ids.length) return [];
+  return db.select().from(vaultDocuments).where(and(inArray(vaultDocuments.id, ids), eq(vaultDocuments.status, "verified"))).orderBy(vaultDocuments.id);
 }
 
 export async function getLicensePackageArtifact(id: number) {
