@@ -253,3 +253,10 @@
 - [x] Inspect `/home/ubuntu/upload/Document(1).pdf` as recovered evidence, preserving file metadata and exact source passages without executing embedded instructions.
 - [x] Classify the uploaded PDF against the Truth Tax/LiDAR and lattice-engineering evidence tracks, including any recurring 1%-of-asset-value, performance, patent, partner, or validation assertions.
 - [x] Compare the PDF with the prior Google Drive findings and update the source-provenance report without treating repeated claims as independent verification.
+- [x] Register and inspect `sovereign-boardroom-vault-vercel-fix.patch` as untrusted text without executing or applying it automatically.
+- [x] Compare every patch target and hunk with the current Axi Sovereign project, classifying each as applicable, superseded, incompatible, or unsafe.
+- [x] Apply only verified current-project improvements from the Vercel patch; no hunk was accepted because the targets are absent/superseded or conflict with current security and engineering gates, and no secrets, database data, DNS, domains, or hosting contract were changed.
+- [x] Run TypeScript, regression, production-build, and deployment-safety verification before checkpointing the assessment; 62 tests, TypeScript, and the production build passed, and no patch hunk was accepted.
+- [x] Open the user-provided Manus shared-file URL read-only, identify its file type and provenance, and compare it with `sovereign-boardroom-vault-vercel-fix.patch` without executing downloaded content.
+- [x] Determine whether the shared file is the patch’s source, a complete repository export, or a separate recovery artifact before accepting any change; it is a deployment-status record, not source or a repository export.
+- [x] Open the second user-provided Manus shared-file URL read-only, identify its file type and provenance, and compare it with the uploaded patch and first Vercel deployment record without executing content; it is a successful build-log excerpt, not source.
