@@ -1,0 +1,34 @@
+{
+  "source": "neon://weathered-snow-97238238/br-soft-sky-aip9iiob/neondb/public",
+  "sourceSha256": {
+    "boardroomSessions": "95c82c5a4d6d9c847179f4545f48696569a362d1da63a9a2263299c3b4f5bab8",
+    "boardroomMessages": "58b8cad76781653adceee2986bbf0d5201a1bcea35932277142a552a6c19ef2e",
+    "meetingTranscripts": "10edf4f11d37dc04f3893ef428b9c1a469cea2ed0fb1dbd1258b38ed94920766"
+  },
+  "sourceCounts": {
+    "sessions": 89,
+    "messages": 11507,
+    "transcripts": 25
+  },
+  "runChanges": {
+    "sessionsInserted": 0,
+    "sessionsUpdated": 89,
+    "messagesInserted": 6807,
+    "transcriptsInserted": 25
+  },
+  "verifiedImportedCounts": {
+    "sessions": 89,
+    "messages": 11507,
+    "transcripts": 25
+  },
+  "ownerMapping": {
+    "historicalUserId": 1,
+    "currentOwnerUserId": 1
+  },
+  "activeStatePolicy": "Historical originalIsActive is preserved; imported sessions are inactive continuity and do not replace the current live room.",
+  "preImportSnapshots": [
+    "boardroom_sessions_pre_original_import_20260902",
+    "boardroom_messages_pre_original_import_20260902",
+    "meeting_transcripts_pre_original_import_20260902"
+  ]
+}

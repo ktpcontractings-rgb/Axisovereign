@@ -3,6 +3,7 @@ import {
   boolean,
   int,
   json,
+  longtext,
   mysqlEnum,
   mysqlTable,
   text,
@@ -66,21 +67,32 @@ export const agents = mysqlTable("agents", {
 
 export const boardroomSessions = mysqlTable("boardroom_sessions", {
   id: int("id").autoincrement().primaryKey(),
+  originalSessionId: int("originalSessionId").unique(),
   userId: int("userId").notNull(),
   title: varchar("title", { length: 256 }).default("Boardroom Session").notNull(),
   isActive: boolean("isActive").default(true).notNull(),
+  originalIsActive: boolean("originalIsActive"),
+  summary: text("summary"),
+  sourceRef: varchar("sourceRef", { length: 512 }),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  originalCreatedAt: timestamp("originalCreatedAt"),
+  originalUpdatedAt: timestamp("originalUpdatedAt"),
 });
 
 export const boardroomMessages = mysqlTable("boardroom_messages", {
   id: int("id").autoincrement().primaryKey(),
+  originalMessageId: int("originalMessageId").unique(),
+  originalSessionId: int("originalSessionId"),
+  originalAgentId: int("originalAgentId"),
   sessionId: int("sessionId").notNull(),
   agentId: int("agentId"),
   userId: int("userId"),
   role: mysqlEnum("role", ["user", "assistant", "system"]).notNull(),
-  content: text("content").notNull(),
+  content: longtext("content").notNull(),
+  sourceRef: varchar("sourceRef", { length: 512 }),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
+  originalCreatedAt: timestamp("originalCreatedAt"),
 });
 
 /** Human-authored working record; never an autonomous or authoritative decision. */
@@ -209,15 +221,21 @@ export const forensicEvents = mysqlTable("forensic_events", {
 
 export const meetingTranscripts = mysqlTable("meeting_transcripts", {
   id: int("id").autoincrement().primaryKey(),
+  originalTranscriptId: int("originalTranscriptId").unique(),
+  originalSessionId: int("originalSessionId"),
   sessionId: int("sessionId").notNull(),
   userId: int("userId").notNull(),
-  title: varchar("title", { length: 256 }).notNull(),
+  title: varchar("title", { length: 512 }).notNull(),
   messageCount: int("messageCount").notNull(),
+  agentsSummoned: json("agentsSummoned"),
   transcriptHash: varchar("transcriptHash", { length: 64 }).notNull(),
   previousTranscriptHash: varchar("previousTranscriptHash", { length: 64 }),
   storageKey: text("storageKey"),
   storageUrl: text("storageUrl"),
+  duration: int("duration"),
+  sourceRef: varchar("sourceRef", { length: 512 }),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
+  originalArchivedAt: timestamp("originalArchivedAt"),
 });
 
 export const truthLedgerEntries = mysqlTable("truth_ledger_entries", {

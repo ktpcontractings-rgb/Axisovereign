@@ -268,6 +268,14 @@
 - [ ] Validate the restored website against the original source and visual evidence on desktop and mobile before deploying it.
 - [x] Search the original repository, Vercel configuration, and available connectors for the historical Neon/PostgreSQL database reference without printing or copying credentials into source.
 - [x] If the original Neon database is reachable, inspect it read-only for schema, agent, Boardroom session, message, Vault, Ledger, and configuration continuity before any migration or write.
-- [ ] Compare surviving Neon records with the current recovery database and restore original data only through an explicit, reversible, provenance-preserving import plan; the 42-agent roster is imported with a 20-row pre-import snapshot, while historical sessions/messages/Vault/Ledger remain pending.
+- [ ] Compare surviving Neon records with the current recovery database and restore original data only through explicit, reversible, provenance-preserving domain imports; the 42-agent roster plus 89 Boardroom sessions, 11,507 messages, and 25 transcript records are imported, while historical Vault objects/metadata, Ledger, and research-context domains remain pending.
 - [x] Review `/home/ubuntu/upload/pasted_content.txt` against the canonical original repository, recovered 42-agent Neon roster, historical Boardroom schema, and restoration requirements.
 - [x] Classify the supplied text as authentic source, useful planning material, conflicting reconstruction, or unsupported claim; do not let it replace verified original code or database evidence.
+- [x] Preserve pre-import TiDB snapshots, checksum-verify local Neon COPY exports, and import the original 89 Boardroom sessions, 11,507 messages, and 25 meeting transcript records with owner-scoped provenance IDs.
+- [x] Keep all imported historical sessions inactive in the present runtime while retaining their original active-state metadata, so the current one-room Boardroom cannot be displaced.
+- [x] Widen restored Boardroom message content to LONGTEXT and verify the largest original record at 96,839 characters without truncation.
+- [x] Record a bounded historical import receipt containing exact counts, source checksums, owner mapping, snapshot names, and active-session policy without message bodies or protected prompts.
+- [x] Remove the temporary failed-import diagnostic after successful remediation so historical message content is not retained in local terminal logs.
+- [x] Verify the restored canonical Boardroom after history import on desktop and mobile, including SIGMA, Archimedes, the 42-agent summon directory, the current live room, session/history and archive controls, voice controls, and the mobile composer.
+- [ ] Verify the 25 recovered transcript object pointers against original object storage and preserve unavailable objects as metadata-only records without fabricating replacements.
+- [ ] Complete source-by-source restoration of original live meeting, voice interruption, referral, Vault/file, archive, research-context, forensic-ledger, and Truth Tax ledger behavior before any redesign or upgrade.
