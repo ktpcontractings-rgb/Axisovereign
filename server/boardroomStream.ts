@@ -62,7 +62,7 @@ export async function handleBoardroomStream(req: Request, res: Response) {
     }
 
     await appendMessage({ sessionId, userId: user.id, role: "user", content });
-    const historicalMemoryRows = await getHistoricalAgentMemory(selected.map(agent => agent.id));
+    const historicalMemoryRows = await getHistoricalAgentMemory(user.id, selected.map(agent => agent.id));
     const memoryByAgent = new Map<number, string>();
     for (const memory of historicalMemoryRows) {
       if (!memory.agentId) continue;

@@ -152,11 +152,11 @@ export async function getAgentBySlug(slug: string) {
 }
 
 /** Historical memory is server-side continuity context, never a browser roster field. */
-export async function getHistoricalAgentMemory(agentIds: number[], limitPerAgent = 4) {
+export async function getHistoricalAgentMemory(ownerId: number, agentIds: number[], limitPerAgent = 4) {
   const db = await getDb();
   if (!db || agentIds.length === 0) return [];
   const rows = await db.select().from(historicalAgentMemory)
-    .where(and(inArray(historicalAgentMemory.agentId, agentIds), eq(historicalAgentMemory.isActive, true)))
+    .where(and(eq(historicalAgentMemory.ownerId, ownerId), inArray(historicalAgentMemory.agentId, agentIds), eq(historicalAgentMemory.isActive, true)))
     .orderBy(desc(historicalAgentMemory.originalUpdatedAt), desc(historicalAgentMemory.originalCreatedAt));
   const counts = new Map<number, number>();
   return rows.filter(row => {
@@ -166,6 +166,22 @@ export async function getHistoricalAgentMemory(agentIds: number[], limitPerAgent
     counts.set(row.agentId, countForAgent + 1);
     return true;
   });
+}
+
+/**
+ * Format only bounded, mapped historical context for a protected agent prompt.
+ * Raw memory remains server-side; Dynamic Root material is withheld.
+ */
+export function buildHistoricalAgentContext(rows: Awaited<ReturnType<typeof getHistoricalAgentMemory>>, agentId: number) {
+  return rows
+    .filter(row => row.agentId === agentId)
+    .map(row => {
+      const raw = [row.title, row.summary, row.content].filter((value): value is string => Boolean(value && value.trim())).join("\n");
+      if (/dynamic\s+root/i.test(raw)) return "[Historical memory excerpt withheld under the protected trade-secret boundary.]";
+      return raw.replace(/\s+/g, " ").slice(0, 1600);
+    })
+    .filter(Boolean)
+    .reduce((context, excerpt) => `${context}${context ? "\n\n" : ""}- ${excerpt}`.slice(0, 5200), "");
 }
 
 export async function getHistoricalAgentMemorySummary(ownerId: number) {

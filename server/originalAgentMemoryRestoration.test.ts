@@ -16,7 +16,7 @@ describe("original agent memory restoration", () => {
     expect(receipt.counts.knowledge).toBe(81);
     expect(receipt.counts.learningSource).toBe(92);
     expect(receipt.counts.agentDocument).toBe(1107);
-    expect(receipt.counts.unmappedAgents).toBe(56);
+    expect(receipt.counts.unmappedAgents).toBe(54);
     expect(receipt.dumpSha256).toMatch(/^[a-f0-9]{64}$/);
     expect(receipt.runtimeUse).toContain("server-side historical continuity only");
     expect(receipt.contentBodiesInReceipt).toBe(false);
@@ -32,11 +32,14 @@ describe("original agent memory restoration", () => {
     const importer = read("scripts/import-original-neon-agent-memory.ts");
     expect(schema).toContain('export const historicalAgentMemory = mysqlTable("historical_agent_memory"');
     expect(schema).toContain('content: longtext("content")');
-    expect(db).toContain("getHistoricalAgentMemory(agentIds");
+    expect(db).toContain("getHistoricalAgentMemory(ownerId: number, agentIds");
+    expect(db).toContain("historicalAgentMemory.ownerId");
     expect(router).toContain("memorySummary: protectedProcedure");
     expect(router).not.toContain("memorySummary: publicProcedure");
     expect(stream).toContain("Historical agent memory is restored continuity evidence");
     expect(stream).toContain("protected trade-secret boundary");
+    expect(router).toContain("getHistoricalAgentMemory(ctx.user.id");
+    expect(router).toContain("buildHistoricalAgentContext");
     expect(importer).toContain('memoryType: "knowledge_entry"');
     expect(importer).toContain('memoryType: "learning_source"');
     expect(importer).toContain('memoryType: "agent_document"');
@@ -46,7 +49,8 @@ describe("original agent memory restoration", () => {
   it("does not make unmapped historical agent records active runtime profiles", () => {
     const importer = read("scripts/import-original-neon-agent-memory.ts");
     const schema = read("drizzle/schema.ts");
-    expect(importer).toContain("const mappedAgentId = agentMap.get(originalAgentId) ?? null");
+    expect(importer).toContain("const mapHistoricalAgentId = (sourceAgentId: string)");
+    expect(importer).toContain("agentNameMap");
     expect(importer).toContain("unmappedAgents");
     expect(schema).toContain('isActive: boolean("isActive").default(true).notNull()');
   });

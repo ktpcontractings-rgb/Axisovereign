@@ -304,3 +304,7 @@
 
 - [x] Add conservative adaptive ambient-noise gating to Live Meeting so background noise alone does not create transcription segments; preserve clear speech capture without claiming biometric speaker identification.
 - [x] Improve Live Meeting failed-segment handling and regression coverage so transcription failures are surfaced once, queued segments are not duplicated, and noise-only segments are discarded before any Boardroom send; focused regression coverage passes.
+
+- [x] Verify why the imported 1,280 memory records were not uniformly recognized by live agents: 50 knowledge records initially lacked current-agent mappings because their source identifiers were not present slugs; six exact current-name aliases are now mapped, while 48 knowledge and six document records remain intentionally unmapped. Also confirmed only the SSE path originally injected memory; protected single-agent, roundtable, and Hive-cycle paths now use the same bounded context.
+- [x] Repair the live memory retrieval/context path with owner-scoped queries across SSE and non-stream Boardroom transports, shared bounded formatting, exact alias remapping only, server-side raw memory, unmapped-agent nulls, and Dynamic Root withholding.
+- [ ] Validate continuity with a safe authenticated Boardroom test and source-level assertions that do not expose raw memory bodies or protected prompts; do not claim the agents remember content until the live path is proven.

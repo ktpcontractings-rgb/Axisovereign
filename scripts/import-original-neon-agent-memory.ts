@@ -96,9 +96,11 @@ async function main() {
   const ownerRows = await db.select({ id: users.id, openId: users.openId }).from(users);
   const ownerId = ownerRows.find(row => row.openId === OWNER_OPEN_ID)?.id;
   if (!ownerId) throw new Error("Owner user mapping unavailable");
-  const agentRows = await db.select({ id: agents.id, slug: agents.slug, originalAgentId: agents.originalAgentId }).from(agents);
+  const agentRows = await db.select({ id: agents.id, slug: agents.slug, name: agents.name, originalAgentId: agents.originalAgentId }).from(agents);
   const agentMap = new Map(agentRows.map(row => [row.slug, row.id]));
+  const agentNameMap = new Map(agentRows.map(row => [row.name.trim().toLowerCase(), row.id]));
   const numericAgentMap = new Map(agentRows.filter(row => row.originalAgentId !== null).map(row => [String(row.originalAgentId), row.id]));
+  const mapHistoricalAgentId = (sourceAgentId: string) => agentMap.get(sourceAgentId) ?? agentNameMap.get(sourceAgentId.trim().toLowerCase()) ?? numericAgentMap.get(sourceAgentId) ?? null;
   const batches: Array<typeof historicalAgentMemory.$inferInsert> = [];
   const counts = { knowledge: 0, learningSource: 0, agentDocument: 0, unmappedAgents: 0 };
 
@@ -107,7 +109,7 @@ async function main() {
   for (const row of knowledge.rows) {
     const originalRecordId = Number(field(row, knowledgeIndexes, "id"));
     const originalAgentId = String(field(row, knowledgeIndexes, "agentId") ?? "");
-    const mappedAgentId = agentMap.get(originalAgentId) ?? null;
+    const mappedAgentId = mapHistoricalAgentId(originalAgentId);
     if (!mappedAgentId) counts.unmappedAgents += 1;
     const payload = {
       ownerId,
@@ -164,7 +166,7 @@ async function main() {
   for (const row of learning.rows) {
     const originalRecordId = Number(field(row, learningIndexes, "id"));
     const originalAgentId = String(field(row, learningIndexes, "agentId") ?? "");
-    const mappedAgentId = agentMap.get(originalAgentId) ?? null;
+    const mappedAgentId = mapHistoricalAgentId(originalAgentId);
     if (!mappedAgentId) counts.unmappedAgents += 1;
     const payload = {
       ownerId,
