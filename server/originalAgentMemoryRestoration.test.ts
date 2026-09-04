@@ -37,9 +37,12 @@ describe("original agent memory restoration", () => {
     expect(router).toContain("memorySummary: protectedProcedure");
     expect(router).not.toContain("memorySummary: publicProcedure");
     expect(stream).toContain("Historical agent memory is restored continuity evidence");
+    expect(stream).toContain("getHistoricalAgentMemory(user.id, selected.map(agent => agent.id))");
+    expect(stream).toContain("`\\nRecovered historical memory:\\n${memoryByAgent.get(agent.id)}`");
     expect(stream).toContain("protected trade-secret boundary");
     expect(router).toContain("getHistoricalAgentMemory(ctx.user.id");
     expect(router).toContain("buildHistoricalAgentContext");
+    expect(router).toContain("getHistoricalAgentMemory(ctx.user.id, selectedAgents.map(agent => agent.id))");
     expect(importer).toContain('memoryType: "knowledge_entry"');
     expect(importer).toContain('memoryType: "learning_source"');
     expect(importer).toContain('memoryType: "agent_document"');
