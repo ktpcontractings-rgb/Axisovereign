@@ -8,14 +8,15 @@ const read = (relativePath: string) => fs.readFileSync(path.join(root, relativeP
 describe("original agent memory restoration", () => {
   it("preserves the checksum-verified knowledge and learning-source counts without memory bodies in the receipt", () => {
     const receipt = JSON.parse(read("docs/original-restoration/ORIGINAL_AGENT_MEMORY_IMPORT_RECEIPT_2026-09-04.json")) as {
-      counts: { knowledge: number; learningSource: number; unmappedAgents: number };
+      counts: { knowledge: number; learningSource: number; agentDocument: number; unmappedAgents: number };
       dumpSha256: string;
       runtimeUse: string;
       contentBodiesInReceipt: boolean;
     };
     expect(receipt.counts.knowledge).toBe(81);
     expect(receipt.counts.learningSource).toBe(92);
-    expect(receipt.counts.unmappedAgents).toBe(50);
+    expect(receipt.counts.agentDocument).toBe(1107);
+    expect(receipt.counts.unmappedAgents).toBe(56);
     expect(receipt.dumpSha256).toMatch(/^[a-f0-9]{64}$/);
     expect(receipt.runtimeUse).toContain("server-side historical continuity only");
     expect(receipt.contentBodiesInReceipt).toBe(false);
@@ -38,6 +39,7 @@ describe("original agent memory restoration", () => {
     expect(stream).toContain("protected trade-secret boundary");
     expect(importer).toContain('memoryType: "knowledge_entry"');
     expect(importer).toContain('memoryType: "learning_source"');
+    expect(importer).toContain('memoryType: "agent_document"');
     expect(importer).toContain("onDuplicateKeyUpdate");
   });
 

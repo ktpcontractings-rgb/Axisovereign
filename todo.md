@@ -296,5 +296,5 @@
 - [ ] Diagnose and repair Live Meeting hands-free capture so speech segments reliably produce audio, transcription, and one Boardroom submission without requiring a second button press.
 - [ ] Add regression coverage and validate Live Meeting VAD start/silence/stop behavior with an authenticated browser microphone test before checkpointing the combined voice repair.
 
-- [x] Prioritize and complete the first direct source-backed agent-memory restoration milestone before further non-blocking voice refinements: 81 knowledge entries and 92 learning sources are imported, provenance-linked, server-side only, and available as bounded historical context to selected Boardroom agents.
+- [x] Prioritize and complete the first direct source-backed agent-memory restoration milestone before further non-blocking voice refinements: 81 knowledge entries, 92 learning sources, and 1,107 agent documents are imported, provenance-linked, server-side only, and available as bounded historical context to selected Boardroom agents.
 - [x] Preserve the completed agent-memory import as owner-scoped, reversible, provenance-linked historical evidence; unmapped source agent IDs remain null and are not activated as runtime profiles, and no missing dialogue, prompts, artifacts, or claims were invented.

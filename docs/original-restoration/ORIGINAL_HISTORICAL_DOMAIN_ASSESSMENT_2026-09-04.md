@@ -14,6 +14,7 @@ This note records the current state of the original Axi Sovereign restoration af
 | Transcript archives | 25 historical transcript records | Archive metadata and messages are available; stale object pointers are not exposed as download URLs |
 | Vault metadata | 9 historical Neon Vault records inserted into the current Vault table with original IDs, timestamps, hashes, and source references | All 9 are restricted, pending, and `authorization_required`; no historical object bytes were copied or fabricated |
 | Truth Tax ledger | 502 historical records in an isolated read-only table | 476 `forensic_verification` and 26 `quantum_validation` records; amounts, cumulative values, nested metadata, provenance paths, and original IDs stay server-side |
+| Agent memory | 81 knowledge entries, 92 learning sources, and 1,107 agent documents restored into a separate provenance table | Selected mapped records are available only as bounded historical continuity context in protected server-side Boardroom prompts; unmapped records remain null and no memory bodies are exposed through browser roster responses |
 
 ## Vault object audit
 
@@ -25,9 +26,9 @@ The historical `truth_tax_ledger` table is a production verification ledger whos
 
 ## Source inventory and remaining domains
 
-The preserved pg_dump archive contains additional historical tables including 156 research sprints, 52 research tasks, 52 research hypotheses, 52 research handoffs, 2,001 forensic-log records, 74 user-file records, 81 agent-knowledge entries, 92 learning-source records, 1,107 agent-document records, and 55 action items. The protected `content-export/` directory currently contains row exports for users, Boardroom sessions/messages, transcripts, Vault documents, and Truth Tax ledger only. The aggregate counts are recorded in `ORIGINAL_NEON_REMAINING_DOMAIN_COUNTS_2026-09-04.json`; no row bodies were written to that receipt.
+The preserved pg_dump archive contains additional historical tables including 156 research sprints, 52 research tasks, 52 research hypotheses, 52 research handoffs, 2,001 forensic-log records, 74 user-file records, and 55 action items. It also contained 81 agent-knowledge entries, 92 learning-source records, and 1,107 agent-document records, which are now restored in the separate historical agent-memory table. The protected `content-export/` directory currently contains row exports for users, Boardroom sessions/messages, transcripts, Vault documents, and Truth Tax ledger only. The aggregate counts are recorded in `ORIGINAL_NEON_REMAINING_DOMAIN_COUNTS_2026-09-04.json`; no row bodies were written to that receipt.
 
-No current import has been made for research, forensic-log, user-file object bytes, session-context, task-progress, external API keys, outreach, invoices, agent knowledge, or other remaining domains. No raw historical credentials or external-service secrets are to be restored. Any future extraction must be schema-first, owner-scoped, reversible, and metadata-only where object availability is not proven.
+No current import has been made for research, forensic-log, user-file object bytes, session-context, task-progress, external API keys, outreach, invoices, action items, or other remaining domains. The restored agent-memory table intentionally does not activate unmapped profiles or expose source pointers through browser contracts. No raw historical credentials or external-service secrets are to be restored. Any future extraction must be schema-first, owner-scoped, reversible, and metadata-only where object availability is not proven.
 
 ## Visual verification record
 
@@ -35,7 +36,7 @@ The canonical original-shell Vault route rendered successfully after the nine-ro
 
 ## Validation
 
-The historical Vault/Truth Tax changes passed TypeScript, all 78 tests across 26 test files, and the production build. Live count-only verification confirmed 502 historical Truth Tax rows (476 `forensic_verification`, 26 `quantum_validation`), including 16 source-defined unassigned-agent sentinel rows, while the clean current ledger remained at 14 rows. The build emitted only the existing Vite large-chunk warnings. No DNS, external deployment, external communication, paused Hive schedule, or Dynamic Root disclosure occurred.
+The historical Vault, Truth Tax, and agent-memory changes passed TypeScript, all 83 tests across 27 test files, and the production build. Live count-only verification confirmed 502 historical Truth Tax rows (476 `forensic_verification`, 26 `quantum_validation`), including 16 source-defined unassigned-agent sentinel rows, while the clean current ledger remained at 14 rows. It also confirmed 81 knowledge entries, 92 learning sources, and 1,107 agent documents in the separate historical-memory table; 56 records remain unmapped to current profiles and therefore do not become active runtime agents. The build emitted only the existing Vite large-chunk warnings. No DNS, external deployment, external communication, paused Hive schedule, or Dynamic Root disclosure occurred.
 
 ## Voice transcription repair — 2026-09-04
 

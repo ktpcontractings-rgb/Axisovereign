@@ -96,10 +96,11 @@ async function main() {
   const ownerRows = await db.select({ id: users.id, openId: users.openId }).from(users);
   const ownerId = ownerRows.find(row => row.openId === OWNER_OPEN_ID)?.id;
   if (!ownerId) throw new Error("Owner user mapping unavailable");
-  const agentRows = await db.select({ id: agents.id, slug: agents.slug }).from(agents);
+  const agentRows = await db.select({ id: agents.id, slug: agents.slug, originalAgentId: agents.originalAgentId }).from(agents);
   const agentMap = new Map(agentRows.map(row => [row.slug, row.id]));
+  const numericAgentMap = new Map(agentRows.filter(row => row.originalAgentId !== null).map(row => [String(row.originalAgentId), row.id]));
   const batches: Array<typeof historicalAgentMemory.$inferInsert> = [];
-  const counts = { knowledge: 0, learningSource: 0, unmappedAgents: 0 };
+  const counts = { knowledge: 0, learningSource: 0, agentDocument: 0, unmappedAgents: 0 };
 
   const knowledge = tableRows("agent_knowledge_entries");
   const knowledgeIndexes = indexColumns(knowledge.columns);
@@ -131,6 +132,31 @@ async function main() {
     } satisfies typeof historicalAgentMemory.$inferInsert;
     batches.push(payload);
     counts.knowledge += 1;
+  }
+
+  const documents = tableRows("agent_documents");
+  const documentIndexes = indexColumns(documents.columns);
+  for (const row of documents.rows) {
+    const originalRecordId = Number(field(row, documentIndexes, "id"));
+    const originalAgentId = String(field(row, documentIndexes, "agentId") ?? "");
+    const mappedAgentId = numericAgentMap.get(originalAgentId) ?? null;
+    if (!mappedAgentId) counts.unmappedAgents += 1;
+    const payload = {
+      ownerId,
+      originalRecordId,
+      memoryType: "agent_document",
+      originalAgentId,
+      agentId: mappedAgentId,
+      title: field(row, documentIndexes, "title"),
+      content: field(row, documentIndexes, "content"),
+      sourceType: field(row, documentIndexes, "documentType"),
+      isActive: true,
+      originalCreatedAt: asDate(field(row, documentIndexes, "createdAt")),
+      memoryHash: memoryHash("agent_document", Object.fromEntries(documentIndexes.keys().filter(column => !["storageKey", "storageUrl"].includes(column)).map(column => [column, field(row, documentIndexes, column)]))),
+      sourceRef: `original-neon:agent_documents/${originalRecordId}`,
+    } satisfies typeof historicalAgentMemory.$inferInsert;
+    batches.push(payload);
+    counts.agentDocument += 1;
   }
 
   const learning = tableRows("agent_learning_sources");
@@ -187,7 +213,7 @@ async function main() {
     importedAt: new Date().toISOString(),
     ownerId,
     counts,
-    runtimeUse: "server-side historical continuity only; not automatically injected into active prompts",
+    runtimeUse: "server-side historical continuity only; bounded labeled context for selected agents; never a browser field or instruction source",
     contentBodiesInReceipt: false,
   }, null, 2) + "\n", { mode: 0o600 });
   console.log(JSON.stringify({ counts, dumpSha256: dumpHash, receipt: RECEIPT }));

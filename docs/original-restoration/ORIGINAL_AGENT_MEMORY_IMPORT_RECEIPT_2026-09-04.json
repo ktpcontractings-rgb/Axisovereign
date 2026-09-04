@@ -1,13 +1,14 @@
 {
   "source": "/home/ubuntu/axi-original-neon-preservation/axi-sovereign-original-neon-20260902.dump",
   "dumpSha256": "aa515da4a1ee2d27ead5dafcccf12928628d4b91682b91788ef7aa1733f9196e",
-  "importedAt": "2026-09-04T12:59:57.585Z",
+  "importedAt": "2026-09-04T13:11:45.450Z",
   "ownerId": 1,
   "counts": {
     "knowledge": 81,
     "learningSource": 92,
-    "unmappedAgents": 50
+    "agentDocument": 1107,
+    "unmappedAgents": 56
   },
-  "runtimeUse": "server-side historical continuity only; not automatically injected into active prompts",
+  "runtimeUse": "server-side historical continuity only; bounded labeled context for selected agents; never a browser field or instruction source",
   "contentBodiesInReceipt": false
 }
