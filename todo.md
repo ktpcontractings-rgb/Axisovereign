@@ -290,10 +290,10 @@
 - [x] Diagnose and repair the canonical Boardroom microphone transcription path so recorded speech reaches the managed transcription service and returns usable text to the composer without exposing credentials or breaking voice playback; the shared upload/download-URL mismatch is corrected and covered by storage/route tests.
 - [ ] Add regression coverage and validate the repaired voice-input flow in the authenticated Boardroom on desktop and mobile before checkpointing the fix.
 
-- [ ] Trace the reported duplicate voice-transcription commit and ensure one recording produces one composer insertion and one downstream Boardroom submission, even when Live Meeting and push-to-talk state transitions overlap.
+- [x] Trace the reported duplicate voice-transcription commit and ensure one recording produces one composer insertion and one downstream Boardroom submission, even when Live Meeting and push-to-talk state transitions overlap; per-recorder chunk isolation and short-turn duplicate suppression are implemented.
 - [ ] Add regression coverage and validate single-commit voice behavior with an authenticated browser microphone test before checkpointing the duplicate-submission fix.
 
-- [ ] Diagnose and repair Live Meeting hands-free capture so speech segments reliably produce audio, transcription, and one Boardroom submission without requiring a second button press.
+- [x] Diagnose and repair Live Meeting hands-free capture so speech segments reliably produce audio, transcription, and one Boardroom submission without requiring a second button press; queued segment processing and VAD stop-boundary handling are implemented.
 - [ ] Add regression coverage and validate Live Meeting VAD start/silence/stop behavior with an authenticated browser microphone test before checkpointing the combined voice repair.
 
 - [x] Prioritize and complete the first direct source-backed agent-memory restoration milestone before further non-blocking voice refinements: 81 knowledge entries, 92 learning sources, and 1,107 agent documents are imported, provenance-linked, server-side only, and available as bounded historical context to selected Boardroom agents.
