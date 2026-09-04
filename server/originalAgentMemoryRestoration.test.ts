@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { buildOriginalLatticeKnowledgeContext, isLatticeDomainAgent } from "./originalLatticeKnowledge";
 
 const root = path.resolve(import.meta.dirname, "..");
 const read = (relativePath: string) => fs.readFileSync(path.join(root, relativePath), "utf8");
@@ -38,7 +39,9 @@ describe("original agent memory restoration", () => {
     expect(router).not.toContain("memorySummary: publicProcedure");
     expect(stream).toContain("Historical agent memory is restored continuity evidence");
     expect(stream).toContain("getHistoricalAgentMemory(user.id, selected.map(agent => agent.id))");
-    expect(stream).toContain("`\\nRecovered historical memory:\\n${memoryByAgent.get(agent.id)}`");
+    expect(stream).toContain("const systemPrompt = [");
+    expect(stream).toContain("Recovered historical memory:");
+    expect(stream).toContain("Canonical original-repository lattice knowledge:");
     expect(stream).toContain("protected trade-secret boundary");
     expect(router).toContain("getHistoricalAgentMemory(ctx.user.id");
     expect(router).toContain("buildHistoricalAgentContext");
@@ -47,6 +50,21 @@ describe("original agent memory restoration", () => {
     expect(importer).toContain('memoryType: "learning_source"');
     expect(importer).toContain('memoryType: "agent_document"');
     expect(importer).toContain("onDuplicateKeyUpdate");
+  });
+
+  it("restores source-faithful lattice context without exposing protected material", () => {
+    const context = buildOriginalLatticeKnowledgeContext("Ti-6Al-4V gyroid LPBF lattice validation");
+    const router = read("server/routers.ts");
+    const stream = read("server/boardroomStream.ts");
+    const knowledgeModule = read("server/originalLatticeKnowledge.ts");
+    expect(context).toContain("TPMS");
+    expect(context).toContain("Gyroid");
+    expect(context).toContain("Historical/source context only");
+    expect(context).not.toContain("Dynamic Root");
+    expect(isLatticeDomainAgent({ slug: "lattice-engineering-agent", title: "Lattice Engineering Agent", domains: ["additive manufacturing"] })).toBe(true);
+    expect(router).toContain("buildOriginalLatticeKnowledgeContext");
+    expect(stream).toContain("buildOriginalLatticeKnowledgeContext");
+    expect(knowledgeModule).not.toContain("DYNAMIC_ROUTING");
   });
 
   it("does not make unmapped historical agent records active runtime profiles", () => {
