@@ -193,18 +193,25 @@ export const hiveWorkerJobs = mysqlTable("hive_worker_jobs", {
 /** Fresh, access-controlled file metadata. Object bytes live in managed object storage. */
 export const vaultDocuments = mysqlTable("vault_documents", {
   id: int("id").autoincrement().primaryKey(),
+  originalVaultDocumentId: int("originalVaultDocumentId").unique(),
+  originalUploadedBy: int("originalUploadedBy"),
   fileName: varchar("fileName", { length: 512 }).notNull(),
   fileType: varchar("fileType", { length: 128 }).notNull(),
   fileSizeBytes: bigint("fileSizeBytes", { mode: "number" }).notNull(),
   sha256Hash: varchar("sha256Hash", { length: 64 }).notNull(),
   storageKey: text("storageKey").notNull(),
   storageUrl: text("storageUrl").notNull(),
+  objectAvailability: mysqlEnum("objectAvailability", ["managed", "authorization_required", "missing"]).default("managed").notNull(),
   classification: mysqlEnum("classification", ["internal", "confidential", "restricted"]).default("internal").notNull(),
   status: mysqlEnum("status", ["pending", "verified", "rejected"]).default("pending").notNull(),
+  originalStatus: varchar("originalStatus", { length: 32 }),
+  sourceRef: varchar("sourceRef", { length: 512 }),
   metadata: json("metadata"),
   uploadedBy: int("uploadedBy").notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  originalCreatedAt: timestamp("originalCreatedAt"),
+  originalUpdatedAt: timestamp("originalUpdatedAt"),
 });
 
 export const forensicEvents = mysqlTable("forensic_events", {
@@ -246,6 +253,23 @@ export const truthLedgerEntries = mysqlTable("truth_ledger_entries", {
   relatedDocumentId: int("relatedDocumentId"),
   createdBy: int("createdBy"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+/** Read-only continuity records from the original production Truth Tax verification ledger. */
+export const historicalTruthTaxLedger = mysqlTable("historical_truth_tax_ledger", {
+  id: int("id").autoincrement().primaryKey(),
+  originalLedgerId: int("originalLedgerId").notNull().unique(),
+  originalAgentId: int("originalAgentId"),
+  agentId: int("agentId"),
+  originalUserId: int("originalUserId"),
+  userId: int("userId").notNull(),
+  eventType: varchar("eventType", { length: 64 }).notNull(),
+  amount: varchar("amount", { length: 64 }),
+  cumulativeTotal: varchar("cumulativeTotal", { length: 64 }),
+  sha256Proof: varchar("sha256Proof", { length: 64 }).notNull(),
+  metadata: json("metadata"),
+  sourceRef: varchar("sourceRef", { length: 512 }).notNull(),
+  createdAt: timestamp("createdAt").notNull(),
 });
 
 /** Draft technical packages; statuses do not themselves release artifacts or execute agreements. */

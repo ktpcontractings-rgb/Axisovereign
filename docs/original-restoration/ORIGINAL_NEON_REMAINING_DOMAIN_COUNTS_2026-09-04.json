@@ -1,0 +1,24 @@
+{
+  "auditDate": "2026-09-04",
+  "source": "axi-sovereign-original-neon-20260902.dump",
+  "method": "pg_restore data-only selection with aggregate COPY-row counting; no row bodies written to the receipt",
+  "tableCounts": {
+    "research_sprints": 156,
+    "research_tasks": 52,
+    "research_hypotheses": 52,
+    "research_handoffs": 52,
+    "forensic_log": 2001,
+    "user_files": 74,
+    "agent_conversations": 0,
+    "agent_knowledge_entries": 81,
+    "agent_learning_sources": 92,
+    "agent_documents": 1107,
+    "action_items": 55,
+    "session_context": 0,
+    "task_progress_updates": 0,
+    "quantum_simulations": 0,
+    "quantum_verification_results": 0
+  },
+  "interpretation": "These counts establish that additional historical source data exists in the preserved custom-format dump. They do not verify the content, status, claims, or current authority of any record.",
+  "next_boundary": "Selective domain-specific extraction and reversible adapters remain pending. No raw research, forensic, knowledge, user-file, or credential data was imported by this assessment."
+}

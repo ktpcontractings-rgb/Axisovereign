@@ -41,4 +41,14 @@ describe("original Boardroom history restoration", () => {
     expect(importer).toContain("existingMessageIds.has(originalMessageId)");
     expect(importer).toContain("Missing local agent mapping");
   });
+
+  it("keeps authorization-gated historical object pointers out of the browser archive contract", () => {
+    const router = read("server/routers.ts");
+    const boardroom = read("client/src/pages/Boardroom.tsx");
+    expect(router).toContain("storageUrl: transcript.originalTranscriptId ? null : transcript.storageUrl");
+    expect(router).toContain('? "authorization_required" as const');
+    expect(router).toContain("objectAvailability: transcript.originalTranscriptId");
+    expect(boardroom).toContain('objectAvailability: "managed" | "authorization_required" | "unavailable"');
+    expect(boardroom).toContain("Original archive object is preserved by hash and metadata.");
+  });
 });

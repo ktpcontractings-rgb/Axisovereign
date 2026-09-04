@@ -19,10 +19,15 @@ import ResearchSprintsPage from "./pages/ResearchSprintsPage";
 import AgentEvaluationsPage from "./pages/AgentEvaluationsPage";
 import LicenseOpportunitiesPage from "./pages/LicenseOpportunitiesPage";
 import OriginalBoardroom from "./pages/Boardroom";
+import HistoricalLedger from "./pages/HistoricalLedger";
 import { DashboardLayout as OriginalDashboardLayout } from "./components/OriginalDashboardLayout";
 
 function RestoredOriginalBoardroom() {
   return <OriginalDashboardLayout><OriginalBoardroom/></OriginalDashboardLayout>;
+}
+
+function RestoredOriginalLedger() {
+  return <OriginalDashboardLayout><HistoricalLedger/></OriginalDashboardLayout>;
 }
 
 function Router() {
@@ -46,7 +51,7 @@ function Router() {
     <Route path="/agents" component={AgentsPage}/>
     <Route path="/lattice" component={LatticePage}/>
     <Route path="/vault" component={VaultPage}/>
-    <Route path="/ledger" component={LedgerPage}/>
+    <Route path="/ledger" component={RestoredOriginalLedger}/>
     <Route path="/recovery" component={RecoveryPage}/>
     <Route path="/admin" component={AdminPage}/>
     <Route component={Home}/>

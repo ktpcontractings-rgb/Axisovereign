@@ -1,0 +1,17 @@
+{
+  "source": "neon://weathered-snow-97238238/br-soft-sky-aip9iiob/neondb/public",
+  "sourceSha256": "77e27df30b10fa4a29dd619a12d76ed3debf0bf4da103b46f550ea3230cd3cfa",
+  "sourceRows": 502,
+  "rowsInserted": 254,
+  "verifiedImportedRows": 502,
+  "eventTypeCounts": {
+    "forensic_verification": 476,
+    "quantum_validation": 26
+  },
+  "ownerMapping": {
+    "historicalUserId": 1,
+    "currentOwnerUserId": 1
+  },
+  "interpretationBoundary": "These are historical production verification-ledger records. They are not the owner-described LiDAR infrastructure-monitoring Truth Tax business model, and they do not independently verify technical, financial, commercial, legal, or performance claims.",
+  "browserBoundary": "Only original record ID, event type, mapped agent name, proof hash, and timestamp are exposed. Amounts, cumulative values, nested metadata, provenance paths, and original user or agent IDs remain server-side."
+}

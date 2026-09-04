@@ -54,6 +54,8 @@ import {
   latestForensicHash,
   latestTranscriptHash,
   listForensicEvents,
+  listHistoricalTruthTaxEntries,
+  getHistoricalTruthTaxSummary,
   listLedgerEntries,
   listAllPrototypeEvidence,
   listLicensePackageArtifacts,
@@ -388,8 +390,19 @@ const boardroomRouter = router({
       const first = messages[0]?.createdAt;
       const last = messages.at(-1)?.createdAt;
       return {
-        ...transcript,
+        id: transcript.id,
+        sessionId: transcript.sessionId,
+        title: transcript.title,
+        messageCount: transcript.messageCount,
         agentsSummoned: summoned,
+        transcriptHash: transcript.transcriptHash,
+        previousTranscriptHash: transcript.previousTranscriptHash,
+        storageUrl: transcript.originalTranscriptId ? null : transcript.storageUrl,
+        objectAvailability: transcript.originalTranscriptId
+          ? "authorization_required" as const
+          : transcript.storageUrl
+            ? "managed" as const
+            : "unavailable" as const,
         duration: first && last ? Math.max(0, Math.floor((last.getTime() - first.getTime()) / 1000)) : null,
         archivedAt: transcript.createdAt,
       };
@@ -447,7 +460,17 @@ const sessionRouter = router({
 });
 
 const vaultRouter = router({
-  list: adminProcedure.query(async () => listVaultDocuments()),
+  list: adminProcedure.query(async () => (await listVaultDocuments()).map(document => ({
+    id: document.id,
+    fileName: document.fileName,
+    fileType: document.fileType,
+    fileSizeBytes: document.fileSizeBytes,
+    sha256Hash: document.sha256Hash,
+    classification: document.classification,
+    status: document.status,
+    objectAvailability: document.objectAvailability,
+    createdAt: document.createdAt,
+  }))),
   upload: adminProcedure.input(z.object({
     fileName: z.string().min(1).max(256),
     fileType: z.string().min(1).max(128),
@@ -483,6 +506,7 @@ const vaultRouter = router({
   })).mutation(async ({ ctx, input }) => {
     const document = await getVaultDocument(input.id);
     if (!document) throw new TRPCError({ code: "NOT_FOUND", message: "Vault document not found." });
+    if (document.objectAvailability !== "managed") throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Historical metadata cannot be verified as an available Vault document until the original object bytes are recovered into managed storage and their checksum is confirmed." });
     const previousStatus = document.status;
     await updateVaultStatus(input.id, input.status);
     const previousHash = await latestForensicHash();
@@ -499,7 +523,15 @@ const filesRouter = router({
     return documents.filter(document => document.status !== "rejected").map(document => {
       const metadata = document.metadata && typeof document.metadata === "object" ? document.metadata as Record<string, unknown> : {};
       return {
-        ...document,
+        id: document.id,
+        fileName: document.fileName,
+        fileType: document.fileType,
+        fileSizeBytes: document.fileSizeBytes,
+        sha256Hash: document.sha256Hash,
+        classification: document.classification,
+        status: document.status,
+        objectAvailability: document.objectAvailability,
+        createdAt: document.createdAt,
         description: typeof metadata.description === "string" ? metadata.description : null,
         tags: Array.isArray(metadata.tags) ? metadata.tags.filter((tag): tag is string => typeof tag === "string") : [],
         isPublic: metadata.isPublic === true,
@@ -529,6 +561,7 @@ const filesRouter = router({
   downloadFile: protectedProcedure.input(z.object({ fileId: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
     const document = await getOwnedVaultDocument(input.fileId, ctx.user.id);
     if (!document || document.status === "rejected") throw new TRPCError({ code: "NOT_FOUND", message: "File not found." });
+    if (document.objectAvailability !== "managed") throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The historical Vault record is restored, but the original object requires its former storage authorization and cannot be downloaded from this deployment." });
     return { url: document.storageUrl, fileName: document.fileName };
   }),
   deleteFile: protectedProcedure.input(z.object({ fileId: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
@@ -540,6 +573,23 @@ const filesRouter = router({
     await appendForensicEvent({ action: "BOARDROOM_FILE_REMOVED", entityType: "vault_document", entityId: document.id, hash: removalHash, previousHash, performedBy: ctx.user.id, details: { reversibleMetadataRemoval: true, objectBytesDeleted: false } });
     return { success: true as const };
   }),
+});
+
+const historicalLedgerRouter = router({
+  list: adminProcedure.query(async () => listLedgerEntries()),
+  historicalEntries: protectedProcedure.query(async ({ ctx }) => {
+    const [entries, agents] = await Promise.all([listHistoricalTruthTaxEntries(ctx.user.id), getRecoveredAgents()]);
+    const agentNames = new Map(agents.map(agent => [agent.id, agent.name]));
+    return entries.map(entry => ({
+      id: entry.id,
+      originalLedgerId: entry.originalLedgerId,
+      eventType: entry.eventType,
+      sha256Proof: entry.sha256Proof,
+      agentName: entry.agentId ? agentNames.get(entry.agentId) ?? null : null,
+      createdAt: entry.createdAt,
+    }));
+  }),
+  historicalSummary: protectedProcedure.query(async ({ ctx }) => getHistoricalTruthTaxSummary(ctx.user.id)),
 });
 
 const licensingRouter = router({
@@ -1375,7 +1425,7 @@ export const appRouter = router({
   portability: portabilityRouter,
   voice: voiceRouter,
   contact: contactRouter,
-  ledger: router({ list: adminProcedure.query(async () => listLedgerEntries()) }),
+  ledger: historicalLedgerRouter,
 });
 
 export type AppRouter = typeof appRouter;

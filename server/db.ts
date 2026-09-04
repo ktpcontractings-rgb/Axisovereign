@@ -4,6 +4,7 @@ import {
   agentEvaluationRuns,
   agents,
   hiveWorkerJobs,
+  historicalTruthTaxLedger,
   boardroomMessages,
   boardroomProposals,
   boardroomSessions,
@@ -404,6 +405,30 @@ export async function appendLedgerEntry(input: typeof truthLedgerEntries.$inferI
   if (!db) throw new Error("Database unavailable");
   const result = await db.insert(truthLedgerEntries).values(input);
   return Number(result[0].insertId);
+}
+
+export async function listHistoricalTruthTaxEntries(userId: number) {
+  const db = await getDb();
+  return db ? db.select({
+    id: historicalTruthTaxLedger.id,
+    originalLedgerId: historicalTruthTaxLedger.originalLedgerId,
+    originalAgentId: historicalTruthTaxLedger.originalAgentId,
+    agentId: historicalTruthTaxLedger.agentId,
+    eventType: historicalTruthTaxLedger.eventType,
+    sha256Proof: historicalTruthTaxLedger.sha256Proof,
+    createdAt: historicalTruthTaxLedger.createdAt,
+  }).from(historicalTruthTaxLedger).where(eq(historicalTruthTaxLedger.userId, userId)).orderBy(desc(historicalTruthTaxLedger.createdAt)) : [];
+}
+
+export async function getHistoricalTruthTaxSummary(userId: number) {
+  const entries = await listHistoricalTruthTaxEntries(userId);
+  const eventTypeCounts = Object.fromEntries([...new Set(entries.map(entry => entry.eventType))].sort().map(eventType => [eventType, entries.filter(entry => entry.eventType === eventType).length]));
+  return {
+    entryCount: entries.length,
+    eventTypeCounts,
+    firstCreatedAt: entries.at(-1)?.createdAt ?? null,
+    lastCreatedAt: entries[0]?.createdAt ?? null,
+  };
 }
 
 export async function createLicensePackage(input: typeof licensePackages.$inferInsert) {

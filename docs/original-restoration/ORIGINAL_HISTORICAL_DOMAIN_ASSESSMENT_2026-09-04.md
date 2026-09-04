@@ -1,0 +1,38 @@
+# Original Historical Domain Assessment — 2026-09-04
+
+## Scope
+
+This note records the current state of the original Axi Sovereign restoration after the checksum-verified Boardroom, Vault metadata, and Truth Tax continuity work. Historical rows remain data only. No historical instruction, commercial statement, technical result, or metadata value is treated as present-day verification.
+
+## Completed continuity domains
+
+| Domain | Restored state | Boundary |
+|---|---|---|
+| Original agent directory | 42 provenance-backed active profiles, including SIGMA and Archimedes | Browser receives safe identity/role metadata only; prompts and source references remain server-side |
+| Boardroom sessions | 89 historical sessions | Imported continuity sessions remain inactive so the current live room cannot be displaced |
+| Boardroom messages | 11,507 distinct historical messages | Content is preserved in LONGTEXT; browser access remains owner-scoped through the canonical history UI |
+| Transcript archives | 25 historical transcript records | Archive metadata and messages are available; stale object pointers are not exposed as download URLs |
+| Vault metadata | 9 historical Neon Vault records inserted into the current Vault table with original IDs, timestamps, hashes, and source references | All 9 are restricted, pending, and `authorization_required`; no historical object bytes were copied or fabricated |
+| Truth Tax ledger | 502 historical records in an isolated read-only table | 476 `forensic_verification` and 26 `quantum_validation` records; amounts, cumulative values, nested metadata, provenance paths, and original IDs stay server-side |
+
+## Vault object audit
+
+The checksum-verified nine-row Vault pointer audit found six HTTPS pointers returning authorization-required status on the historical CloudFront host and three relative pointers. The audit wrote only aggregate host/status counts. The canonical File Manager disables unavailable-object downloads and displays recovered records as metadata-only; managed-storage downloads remain available for newly archived records.
+
+## Truth Tax interpretation boundary
+
+The historical `truth_tax_ledger` table is a production verification ledger whose actual event types are `forensic_verification` and `quantum_validation`. It is not evidence of the owner-described LiDAR infrastructure-monitoring business model or its proposed recurring pricing formula. The restored Ledger page is read-only and exposes only original record ID, event type, mapped agent name when available, proof hash, and timestamp.
+
+## Source inventory and remaining domains
+
+The preserved pg_dump archive contains additional historical tables including 156 research sprints, 52 research tasks, 52 research hypotheses, 52 research handoffs, 2,001 forensic-log records, 74 user-file records, 81 agent-knowledge entries, 92 learning-source records, 1,107 agent-document records, and 55 action items. The protected `content-export/` directory currently contains row exports for users, Boardroom sessions/messages, transcripts, Vault documents, and Truth Tax ledger only. The aggregate counts are recorded in `ORIGINAL_NEON_REMAINING_DOMAIN_COUNTS_2026-09-04.json`; no row bodies were written to that receipt.
+
+No current import has been made for research, forensic-log, user-file object bytes, session-context, task-progress, external API keys, outreach, invoices, agent knowledge, or other remaining domains. No raw historical credentials or external-service secrets are to be restored. Any future extraction must be schema-first, owner-scoped, reversible, and metadata-only where object availability is not proven.
+
+## Visual verification record
+
+The canonical original-shell Vault route rendered successfully after the nine-row import and showed the recovered inventory without exposing storage keys or stale URLs. The original public landing page and canonical one-room Boardroom also rendered successfully in the final 390px mobile capture, including the live-room composer, SIGMA and Archimedes controls, summon directory, voice controls, and archive controls. The follow-up Ledger capture required an authenticated session in the browser context; the browser correctly redirected unauthenticated access to the managed login page. The route’s TypeScript contract, 78-test suite, and source-level privacy assertions passed; authenticated Ledger visual review remains a follow-up check rather than a claim of completion.
+
+## Validation
+
+The historical Vault/Truth Tax changes passed TypeScript, all 78 tests across 26 test files, and the production build. Live count-only verification confirmed 502 historical Truth Tax rows (476 `forensic_verification`, 26 `quantum_validation`), including 16 source-defined unassigned-agent sentinel rows, while the clean current ledger remained at 14 rows. The build emitted only the existing Vite large-chunk warnings. No DNS, external deployment, external communication, paused Hive schedule, or Dynamic Root disclosure occurred.

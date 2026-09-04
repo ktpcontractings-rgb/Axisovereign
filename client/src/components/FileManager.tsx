@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
-import { Download, Trash2, Upload, FileText, Plus } from "lucide-react";
+import { Download, Trash2, FileText, Plus, Lock } from "lucide-react";
 
 export function FileManager() {
   const [isOpen, setIsOpen] = useState(false);
@@ -165,13 +165,19 @@ export function FileManager() {
                 <p className="text-xs text-muted-foreground">
                   {(file.fileSizeBytes / 1024).toFixed(2)} KB • {new Date(file.createdAt).toLocaleDateString()}
                 </p>
+                {file.objectAvailability === "authorization_required" && (
+                  <p className="mt-1 flex items-center gap-1 text-[10px] text-amber-500/70">
+                    <Lock className="h-3 w-3" /> Historical metadata recovered; original object authorization required
+                  </p>
+                )}
               </div>
               <div className="flex items-center gap-2 ml-2">
                 <Button
                   size="sm"
                   variant="ghost"
                   onClick={() => downloadFileMutation.mutate({ fileId: file.id })}
-                  disabled={downloadFileMutation.isPending}
+                  disabled={downloadFileMutation.isPending || file.objectAvailability !== "managed"}
+                  title={file.objectAvailability === "managed" ? "Download file" : "Original object authorization required"}
                 >
                   <Download className="w-4 h-4" />
                 </Button>

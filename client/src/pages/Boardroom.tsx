@@ -64,6 +64,7 @@ type TranscriptRecord = {
   transcriptHash: string;
   previousTranscriptHash: string | null;
   storageUrl: string | null;
+  objectAvailability: "managed" | "authorization_required" | "unavailable";
   duration: number | null;
   archivedAt: Date;
 };
@@ -560,6 +561,11 @@ function TranscriptArchivePanel({
                     <FileText className="h-3 w-3" />
                     Download raw transcript
                   </a>
+                )}
+                {!t.storageUrl && t.objectAvailability === "authorization_required" && (
+                  <div className="rounded border border-primary/15 bg-primary/[0.03] px-3 py-2 text-[9px] font-mono leading-relaxed text-muted-foreground/60">
+                    Original archive object is preserved by hash and metadata. Direct object access now requires the historical storage authorization; use the session history above to review the restored dialogue.
+                  </div>
                 )}
               </div>
             )}

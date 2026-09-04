@@ -1,0 +1,17 @@
+{
+  "auditDate": "2026-09-03",
+  "source": "protected local COPY export from the preserved historical Neon database",
+  "sourceSha256": "acd4004b0440263edb651716ec6e85bb393562fb94442d5ff17b183df6d496fc",
+  "vaultRecords": 9,
+  "recordsWithStorageUrl": 9,
+  "recordsWithStorageKey": 9,
+  "outcomeCounts": {
+    "authorization_required": 6,
+    "relative_pointer": 3
+  },
+  "hostCounts": {
+    "d2xsxph8kpxj0f.cloudfront.net": 6,
+    "relative": 3
+  },
+  "disclosureBoundary": "Aggregate host and status counts only; no filenames, URL paths, storage keys, object bytes, nested metadata, credentials, or signed query parameters are written."
+}

@@ -1,0 +1,22 @@
+{
+  "source": "neon://weathered-snow-97238238/br-soft-sky-aip9iiob/neondb/public",
+  "sourceSha256": "acd4004b0440263edb651716ec6e85bb393562fb94442d5ff17b183df6d496fc",
+  "sourceRows": 9,
+  "runChanges": {
+    "inserted": 9,
+    "linkedByHash": 0,
+    "refreshed": 0
+  },
+  "verifiedImportedRows": 9,
+  "objectAvailability": {
+    "managed": 0,
+    "authorization_required": 9,
+    "missing": 0
+  },
+  "ownerMapping": {
+    "historicalUserId": 1,
+    "currentOwnerUserId": 1
+  },
+  "preImportSnapshot": "vault_documents_pre_original_import_20260903",
+  "evidenceBoundary": "Original object pointers and identity hashes are preserved server-side. Nested historical metadata is withheld. Authorization-gated objects remain pending/restricted and are not represented as verified or downloadable."
+}
