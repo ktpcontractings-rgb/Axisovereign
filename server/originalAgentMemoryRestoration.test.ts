@@ -1,0 +1,51 @@
+import fs from "node:fs";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+
+const root = path.resolve(import.meta.dirname, "..");
+const read = (relativePath: string) => fs.readFileSync(path.join(root, relativePath), "utf8");
+
+describe("original agent memory restoration", () => {
+  it("preserves the checksum-verified knowledge and learning-source counts without memory bodies in the receipt", () => {
+    const receipt = JSON.parse(read("docs/original-restoration/ORIGINAL_AGENT_MEMORY_IMPORT_RECEIPT_2026-09-04.json")) as {
+      counts: { knowledge: number; learningSource: number; unmappedAgents: number };
+      dumpSha256: string;
+      runtimeUse: string;
+      contentBodiesInReceipt: boolean;
+    };
+    expect(receipt.counts.knowledge).toBe(81);
+    expect(receipt.counts.learningSource).toBe(92);
+    expect(receipt.counts.unmappedAgents).toBe(50);
+    expect(receipt.dumpSha256).toMatch(/^[a-f0-9]{64}$/);
+    expect(receipt.runtimeUse).toContain("server-side historical continuity only");
+    expect(receipt.contentBodiesInReceipt).toBe(false);
+    expect(Object.keys(receipt)).not.toContain("knowledgeEntries");
+    expect(Object.keys(receipt)).not.toContain("memoryBodies");
+  });
+
+  it("keeps historical memory separate from active agent prompts and browser roster metadata", () => {
+    const schema = read("drizzle/schema.ts");
+    const router = read("server/routers.ts");
+    const db = read("server/db.ts");
+    const stream = read("server/boardroomStream.ts");
+    const importer = read("scripts/import-original-neon-agent-memory.ts");
+    expect(schema).toContain('export const historicalAgentMemory = mysqlTable("historical_agent_memory"');
+    expect(schema).toContain('content: longtext("content")');
+    expect(db).toContain("getHistoricalAgentMemory(agentIds");
+    expect(router).toContain("memorySummary: protectedProcedure");
+    expect(router).not.toContain("memorySummary: publicProcedure");
+    expect(stream).toContain("Historical agent memory is restored continuity evidence");
+    expect(stream).toContain("protected trade-secret boundary");
+    expect(importer).toContain('memoryType: "knowledge_entry"');
+    expect(importer).toContain('memoryType: "learning_source"');
+    expect(importer).toContain("onDuplicateKeyUpdate");
+  });
+
+  it("does not make unmapped historical agent records active runtime profiles", () => {
+    const importer = read("scripts/import-original-neon-agent-memory.ts");
+    const schema = read("drizzle/schema.ts");
+    expect(importer).toContain("const mappedAgentId = agentMap.get(originalAgentId) ?? null");
+    expect(importer).toContain("unmappedAgents");
+    expect(schema).toContain('isActive: boolean("isActive").default(true).notNull()');
+  });
+});

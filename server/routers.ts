@@ -56,6 +56,7 @@ import {
   listForensicEvents,
   listHistoricalTruthTaxEntries,
   getHistoricalTruthTaxSummary,
+  getHistoricalAgentMemorySummary,
   listLedgerEntries,
   listAllPrototypeEvidence,
   listLicensePackageArtifacts,
@@ -104,7 +105,7 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { invokeLLM } from "./_core/llm";
 import { systemRouter } from "./_core/systemRouter";
 import { adminProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
-import { storagePut } from "./storage";
+import { storageGet, storagePut } from "./storage";
 import { COOKIE_NAME } from "../shared/const";
 import { parse as parseCookie } from "cookie";
 import { artifactEligibilityError, deliveryRecordEligibilityError, frozenManifestError, manifestFreezeEligibilityError, packageManifestMutationError, packageRestrictionError, prototypePackageEligibilityError, sourceOpportunityPackageEligibilityError } from "./licensingGuards";
@@ -178,6 +179,7 @@ const agentsRouter = router({
       };
     });
   }),
+  memorySummary: protectedProcedure.query(({ ctx }) => getHistoricalAgentMemorySummary(ctx.user.id)),
   suggest: protectedProcedure.input(z.object({ query: z.string().trim().min(2).max(6000), excludeSlugs: z.array(z.string().max(64)).max(20).default([]) })).query(({ input }) =>
     suggestRecoveredAgentProfilesFast(input.query, input.excludeSlugs).map(profile => ({
       slug: profile.slug,
@@ -1330,7 +1332,8 @@ const voiceRouter = router({
     const ext = input.mimeType.includes("mp3") || input.mimeType.includes("mpeg") ? "mp3" : input.mimeType.includes("wav") ? "wav" : input.mimeType.includes("ogg") ? "ogg" : "webm";
     const safeName = (input.fileName || `voice-${Date.now()}.${ext}`).replace(/[^a-zA-Z0-9._-]/g, "_");
     const stored = await storagePut(`axi-sovereign/voice-input/${ctx.user.id}/${Date.now()}-${safeName}`, buffer, input.mimeType || "audio/webm");
-    return { url: stored.url, fileKey: stored.key };
+    const downloadable = await storageGet(stored.key);
+    return { url: downloadable.url, fileKey: stored.key };
   }),
   transcribe: protectedProcedure.input(z.object({
     audioUrl: z.string().url(),

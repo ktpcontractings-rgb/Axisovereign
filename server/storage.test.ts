@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { storagePut } from "./storage";
+import { storageGet, storagePut } from "./storage";
 
 describe("managed storage adapter", () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -18,5 +18,19 @@ describe("managed storage adapter", () => {
     expect(init.body).toBeInstanceOf(FormData);
     expect((init.headers as Record<string, string>).Authorization).toMatch(/^Bearer /);
     expect(result).toEqual({ key: "owner/package.md", url: "/manus-storage/owner/package.md" });
+  });
+
+  it("resolves a stored key through the authenticated download-URL contract", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ url: "https://storage.example.test/presigned/audio.webm" }), { status: 200, headers: { "content-type": "application/json" } }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await storageGet("/owner/voice/audio.webm");
+    const [requestUrl, init] = fetchMock.mock.calls[0] as unknown as [URL, RequestInit];
+
+    expect(requestUrl.pathname).toBe("/v1/storage/downloadUrl");
+    expect(requestUrl.searchParams.get("path")).toBe("owner/voice/audio.webm");
+    expect(init.method).toBe("GET");
+    expect((init.headers as Record<string, string>).Authorization).toMatch(/^Bearer /);
+    expect(result).toEqual({ key: "owner/voice/audio.webm", url: "https://storage.example.test/presigned/audio.webm" });
   });
 });

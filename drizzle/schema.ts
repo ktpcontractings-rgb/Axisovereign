@@ -65,6 +65,35 @@ export const agents = mysqlTable("agents", {
   originalUpdatedAt: timestamp("originalUpdatedAt"),
 });
 
+/** Historical agent memory restored from Neon; server-side continuity only until human review enables any runtime use. */
+export const historicalAgentMemory = mysqlTable("historical_agent_memory", {
+  id: int("id").autoincrement().primaryKey(),
+  ownerId: int("ownerId").notNull(),
+  originalRecordId: int("originalRecordId").notNull(),
+  memoryType: varchar("memoryType", { length: 48 }).notNull(),
+  originalAgentId: varchar("originalAgentId", { length: 100 }).notNull(),
+  agentId: int("agentId"),
+  title: varchar("title", { length: 1000 }),
+  content: longtext("content"),
+  summary: text("summary"),
+  sourceName: varchar("sourceName", { length: 500 }),
+  sourceType: varchar("sourceType", { length: 64 }),
+  trustLevel: varchar("trustLevel", { length: 32 }),
+  domains: json("domains"),
+  sourceUrl: text("sourceUrl"),
+  citationRef: varchar("citationRef", { length: 500 }),
+  isActive: boolean("isActive").default(true).notNull(),
+  originalVerifiedAt: timestamp("originalVerifiedAt"),
+  originalCreatedAt: timestamp("originalCreatedAt"),
+  originalUpdatedAt: timestamp("originalUpdatedAt"),
+  memoryHash: varchar("memoryHash", { length: 64 }).notNull(),
+  sourceRef: varchar("sourceRef", { length: 512 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, table => ({
+  historicalAgentMemoryOwnerRecordType: uniqueIndex("historical_agent_memory_owner_record_type").on(table.ownerId, table.originalRecordId, table.memoryType),
+}));
+
 export const boardroomSessions = mysqlTable("boardroom_sessions", {
   id: int("id").autoincrement().primaryKey(),
   originalSessionId: int("originalSessionId").unique(),

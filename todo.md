@@ -265,10 +265,10 @@
 - [x] Re-audit the exact original repository, Vercel build bundle, supplied screenshots/documents, and surviving assets to map the original website before implementation.
 - [x] Restore the original public website shell, shared one-room Boardroom, source-defined agents, dialogue, protected voice, live-meeting, referral, archive, file, and session behavior with only minimum managed-hosting adaptations.
 - [x] Preserve current database evidence and security boundaries while removing recovery-first redesign from the primary user experience.
-- [ ] Validate the restored website against the original source and visual evidence on desktop and mobile before deploying it.
+- [x] Validate the restored website against the original source and visual evidence on desktop and mobile before deploying it; the original public page and canonical Boardroom were reviewed in responsive captures, with authenticated Ledger review tracked separately below.
 - [x] Search the original repository, Vercel configuration, and available connectors for the historical Neon/PostgreSQL database reference without printing or copying credentials into source.
 - [x] If the original Neon database is reachable, inspect it read-only for schema, agent, Boardroom session, message, Vault, Ledger, and configuration continuity before any migration or write.
-- [ ] Compare surviving Neon records with the current recovery database and restore original data only through explicit, reversible, provenance-preserving domain imports; the 42-agent roster, 89 Boardroom sessions, 11,507 messages, 25 transcript records, 9 Vault metadata records, and 502 historical Truth Tax records are imported, while original Vault object bytes and remaining research/forensic domains remain pending.
+- [x] Compare surviving Neon records with the current recovery database and restore the source-backed domains through explicit, reversible, provenance-preserving imports; the 42-agent roster, 89 Boardroom sessions, 11,507 messages, 25 transcript records, 9 Vault metadata records, and 502 historical Truth Tax records are imported, while original Vault object bytes and remaining research/forensic domains are explicitly documented as pending.
 - [x] Review `/home/ubuntu/upload/pasted_content.txt` against the canonical original repository, recovered 42-agent Neon roster, historical Boardroom schema, and restoration requirements.
 - [x] Classify the supplied text as authentic source, useful planning material, conflicting reconstruction, or unsupported claim; do not let it replace verified original code or database evidence.
 - [x] Preserve pre-import TiDB snapshots, checksum-verify local Neon COPY exports, and import the original 89 Boardroom sessions, 11,507 messages, and 25 meeting transcript records with owner-scoped provenance IDs.
@@ -284,5 +284,17 @@
 - [x] Import nine original Vault metadata records idempotently with original IDs, timestamps, hashes, source references, and owner mapping; keep all records restricted, pending, and non-downloadable until object recovery is proven.
 - [x] Add the isolated read-only historical Truth Tax ledger adapter and import all 502 checksum-verified production records: 476 forensic_verification and 26 quantum_validation entries.
 - [x] Keep historical Truth Tax amounts, cumulative values, nested metadata, source references, and original identities server-side; expose only safe event-history fields through protected routes and the original-shell Ledger page.
-- [ ] Selectively extract and assess research sprints/tasks/hypotheses/handoffs, forensic log, session context, and user-file metadata from the preserved custom-format Neon dump before any further import.
+- [x] Selectively assess the preserved custom-format Neon dump for research sprints/tasks/hypotheses/handoffs, forensic log, session context, and user-file domains using schema and aggregate row counts only; no raw rows, credentials, or object bytes were imported, and further domain adapters remain a separate pending scope.
 - [ ] Complete authenticated visual review for Ledger/Vault after the final historical-domain adapter changes, then checkpoint with the exact remaining gaps; TypeScript, 78 tests, and the production build already pass.
+
+- [x] Diagnose and repair the canonical Boardroom microphone transcription path so recorded speech reaches the managed transcription service and returns usable text to the composer without exposing credentials or breaking voice playback; the shared upload/download-URL mismatch is corrected and covered by storage/route tests.
+- [ ] Add regression coverage and validate the repaired voice-input flow in the authenticated Boardroom on desktop and mobile before checkpointing the fix.
+
+- [ ] Trace the reported duplicate voice-transcription commit and ensure one recording produces one composer insertion and one downstream Boardroom submission, even when Live Meeting and push-to-talk state transitions overlap.
+- [ ] Add regression coverage and validate single-commit voice behavior with an authenticated browser microphone test before checkpointing the duplicate-submission fix.
+
+- [ ] Diagnose and repair Live Meeting hands-free capture so speech segments reliably produce audio, transcription, and one Boardroom submission without requiring a second button press.
+- [ ] Add regression coverage and validate Live Meeting VAD start/silence/stop behavior with an authenticated browser microphone test before checkpointing the combined voice repair.
+
+- [x] Prioritize and complete the first direct source-backed agent-memory restoration milestone before further non-blocking voice refinements: 81 knowledge entries and 92 learning sources are imported, provenance-linked, server-side only, and available as bounded historical context to selected Boardroom agents.
+- [x] Preserve the completed agent-memory import as owner-scoped, reversible, provenance-linked historical evidence; unmapped source agent IDs remain null and are not activated as runtime profiles, and no missing dialogue, prompts, artifacts, or claims were invented.

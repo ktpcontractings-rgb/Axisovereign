@@ -88,7 +88,6 @@ export function useLiveMeeting(
   const audioContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
   const animFrameRef = useRef<number>(0);
 
   // VAD state refs
@@ -97,6 +96,8 @@ export function useLiveMeeting(
   const isSpeakingRef = useRef(false);
   const isActiveRef = useRef(false);
   const isTranscribingRef = useRef(false);
+  const pendingAudioRef = useRef<Blob | null>(null);
+  const lastSubmittedTranscriptRef = useRef<{ text: string; at: number } | null>(null);
   const isStreamingRef = useRef(false);
 
   // tRPC mutations
@@ -112,7 +113,11 @@ export function useLiveMeeting(
   // --- Process recorded audio: upload → transcribe → callback (with retry) ---
   const processAudio = useCallback(
     async (audioBlob: Blob) => {
-      if (isTranscribingRef.current) return; // Don't double-process
+      if (isTranscribingRef.current) {
+        // Preserve the next completed segment instead of silently dropping it while Whisper is busy.
+        pendingAudioRef.current = audioBlob;
+        return;
+      }
       isTranscribingRef.current = true;
       setIsTranscribing(true);
       onProcessingStart?.();
@@ -151,8 +156,14 @@ export function useLiveMeeting(
               onInterrupt();
             }
 
-            // Always send the transcription (server handles interrupt detection too)
-            onTranscription(text);
+            // A VAD boundary can be observed twice around MediaRecorder stop. Do not submit the
+            // same recognized phrase twice within one short turn, while allowing intentional repeats later.
+            const now = Date.now();
+            const previous = lastSubmittedTranscriptRef.current;
+            if (!previous || previous.text !== text || now - previous.at > 4000) {
+              lastSubmittedTranscriptRef.current = { text, at: now };
+              onTranscription(text);
+            }
           }
           // Success — exit retry loop
           break;
@@ -196,6 +207,10 @@ export function useLiveMeeting(
       isTranscribingRef.current = false;
       setIsTranscribing(false);
       onProcessingEnd?.();
+
+      const queuedAudio = pendingAudioRef.current;
+      pendingAudioRef.current = null;
+      if (queuedAudio) void processAudio(queuedAudio);
     },
     [onTranscription, onInterrupt, onProcessingStart, onProcessingEnd, uploadAudio, transcribe]
   );
@@ -218,23 +233,19 @@ export function useLiveMeeting(
         mimeType ? { mimeType } : undefined
       );
       mediaRecorderRef.current = recorder;
-      chunksRef.current = [];
+      const segmentChunks: Blob[] = [];
 
       recorder.ondataavailable = (e) => {
-        if (e.data.size > 0) {
-          chunksRef.current.push(e.data);
-        }
+        if (e.data.size > 0) segmentChunks.push(e.data);
       };
 
       recorder.onstop = () => {
-        if (chunksRef.current.length > 0) {
-          const blob = new Blob(chunksRef.current, { type: mimeType || "audio/webm" });
-          // Only process if blob has meaningful content
-          if (blob.size > 1000) {
-            processAudio(blob);
-          }
-        }
-        chunksRef.current = [];
+        if (mediaRecorderRef.current === recorder) mediaRecorderRef.current = null;
+        if (segmentChunks.length === 0) return;
+        const blob = new Blob(segmentChunks, { type: mimeType || "audio/webm" });
+        segmentChunks.length = 0;
+        // Only process if blob has meaningful content
+        if (blob.size > 1000) void processAudio(blob);
       };
 
       recorder.start(250); // Collect in 250ms chunks
@@ -346,6 +357,8 @@ export function useLiveMeeting(
     }
 
     analyserRef.current = null;
+    pendingAudioRef.current = null;
+    lastSubmittedTranscriptRef.current = null;
     setAudioLevel(0);
     setIsSpeaking(false);
     isSpeakingRef.current = false;

@@ -36,3 +36,9 @@ The canonical original-shell Vault route rendered successfully after the nine-ro
 ## Validation
 
 The historical Vault/Truth Tax changes passed TypeScript, all 78 tests across 26 test files, and the production build. Live count-only verification confirmed 502 historical Truth Tax rows (476 `forensic_verification`, 26 `quantum_validation`), including 16 source-defined unassigned-agent sentinel rows, while the clean current ledger remained at 14 rows. The build emitted only the existing Vite large-chunk warnings. No DNS, external deployment, external communication, paused Hive schedule, or Dynamic Root disclosure occurred.
+
+## Voice transcription repair — 2026-09-04
+
+The reported Boardroom voice-input failure was traced to a contract mismatch in the shared push-to-talk and live-meeting pipeline. Managed storage upload responses can be relative browser paths, while the protected transcription procedure validates `audioUrl` as an absolute URL and the server-side Whisper helper must fetch the object itself. The repaired path now uploads the audio, resolves the stored key through the authenticated managed `v1/storage/downloadUrl` endpoint, returns only that temporary fetchable URL to the protected transcription mutation, and keeps the storage key server-side in the mutation response.
+
+The repair covers both `useVoiceInput` and `useLiveMeeting`, which share the same upload-to-transcription contract. Storage and route regression tests now verify the authenticated download-URL request, relative-key normalization, absolute-URL boundary, and protected route contract. TypeScript, all tests, and the production build pass. A real microphone capture still requires authenticated browser permission and owner testing; no voice recording or credential was fabricated for automated validation.

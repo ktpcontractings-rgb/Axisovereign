@@ -4,6 +4,7 @@ import {
   agentEvaluationRuns,
   agents,
   hiveWorkerJobs,
+  historicalAgentMemory,
   historicalTruthTaxLedger,
   boardroomMessages,
   boardroomProposals,
@@ -148,6 +149,39 @@ export async function getAgentBySlug(slug: string) {
   await ensureRecoveredAgents();
   const db = await getDb();
   return db ? (await db.select().from(agents).where(eq(agents.slug, slug)).limit(1))[0] : undefined;
+}
+
+/** Historical memory is server-side continuity context, never a browser roster field. */
+export async function getHistoricalAgentMemory(agentIds: number[], limitPerAgent = 4) {
+  const db = await getDb();
+  if (!db || agentIds.length === 0) return [];
+  const rows = await db.select().from(historicalAgentMemory)
+    .where(and(inArray(historicalAgentMemory.agentId, agentIds), eq(historicalAgentMemory.isActive, true)))
+    .orderBy(desc(historicalAgentMemory.originalUpdatedAt), desc(historicalAgentMemory.originalCreatedAt));
+  const counts = new Map<number, number>();
+  return rows.filter(row => {
+    if (!row.agentId) return false;
+    const countForAgent = counts.get(row.agentId) ?? 0;
+    if (countForAgent >= limitPerAgent) return false;
+    counts.set(row.agentId, countForAgent + 1);
+    return true;
+  });
+}
+
+export async function getHistoricalAgentMemorySummary(ownerId: number) {
+  const db = await getDb();
+  if (!db) return { total: 0, byType: {}, mappedAgentRecords: 0, unmappedAgentRecords: 0 };
+  const rows = await db.select({ memoryType: historicalAgentMemory.memoryType, agentId: historicalAgentMemory.agentId })
+    .from(historicalAgentMemory)
+    .where(eq(historicalAgentMemory.ownerId, ownerId));
+  const byType: Record<string, number> = {};
+  for (const row of rows) byType[row.memoryType] = (byType[row.memoryType] ?? 0) + 1;
+  return {
+    total: rows.length,
+    byType,
+    mappedAgentRecords: rows.filter(row => row.agentId !== null).length,
+    unmappedAgentRecords: rows.filter(row => row.agentId === null).length,
+  };
 }
 
 export async function getOrCreateBoardroomSession(userId: number) {

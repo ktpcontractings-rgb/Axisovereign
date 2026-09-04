@@ -8,6 +8,13 @@
       "when": 1788285355182,
       "tag": "0000_parallel_vampiro",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1788526262301,
+      "tag": "0001_soft_speed_demon",
+      "breakpoints": true
     }
   ]
 }
