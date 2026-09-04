@@ -98,6 +98,8 @@ export function useLiveMeeting(
   const isTranscribingRef = useRef(false);
   const pendingAudioRef = useRef<Blob | null>(null);
   const lastSubmittedTranscriptRef = useRef<{ text: string; at: number } | null>(null);
+  const ambientNoiseFloorRef = useRef(0);
+  const speechPeakRef = useRef(0);
   const isStreamingRef = useRef(false);
 
   // tRPC mutations
@@ -164,6 +166,9 @@ export function useLiveMeeting(
               lastSubmittedTranscriptRef.current = { text, at: now };
               onTranscription(text);
             }
+          } else {
+            setError("No clear speech detected; continuing to listen.");
+            setTimeout(() => setError(null), 2500);
           }
           // Success — exit retry loop
           break;
@@ -244,8 +249,10 @@ export function useLiveMeeting(
         if (segmentChunks.length === 0) return;
         const blob = new Blob(segmentChunks, { type: mimeType || "audio/webm" });
         segmentChunks.length = 0;
-        // Only process if blob has meaningful content
-        if (blob.size > 1000) void processAudio(blob);
+        const speechThreshold = Math.max(vadThreshold * 1.25, ambientNoiseFloorRef.current * 2.2 + 0.006);
+        // Discard noise-only segments before upload; this is adaptive energy gating, not speaker identification.
+        if (blob.size > 1000 && speechPeakRef.current >= speechThreshold) void processAudio(blob);
+        speechPeakRef.current = 0;
       };
 
       recorder.start(250); // Collect in 250ms chunks
@@ -288,12 +295,23 @@ export function useLiveMeeting(
 
       const now = Date.now();
       const wasSpeaking = isSpeakingRef.current;
+      if (!wasSpeaking) {
+        ambientNoiseFloorRef.current = Math.min(
+          0.05,
+          ambientNoiseFloorRef.current === 0
+            ? rms
+            : ambientNoiseFloorRef.current * 0.97 + rms * 0.03,
+        );
+      }
+      const dynamicThreshold = Math.max(vadThreshold, ambientNoiseFloorRef.current * 2.2 + 0.006);
+      if (wasSpeaking) speechPeakRef.current = Math.max(speechPeakRef.current, rms);
 
-      if (rms > vadThreshold) {
+      if (rms > dynamicThreshold) {
         // Speech detected
         if (!wasSpeaking) {
           // Speech just started
           isSpeakingRef.current = true;
+          speechPeakRef.current = rms;
           setIsSpeaking(true);
           speechStartRef.current = now;
           silenceStartRef.current = 0;
@@ -359,6 +377,8 @@ export function useLiveMeeting(
     analyserRef.current = null;
     pendingAudioRef.current = null;
     lastSubmittedTranscriptRef.current = null;
+    ambientNoiseFloorRef.current = 0;
+    speechPeakRef.current = 0;
     setAudioLevel(0);
     setIsSpeaking(false);
     isSpeakingRef.current = false;
@@ -369,15 +389,25 @@ export function useLiveMeeting(
     setError(null);
 
     try {
-      // Request microphone with echo cancellation
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-          sampleRate: 16000,
-        },
-      });
+      // Request microphone with echo cancellation. Retry with browser-selected defaults
+      // when a real device rejects advanced constraints such as sampleRate.
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw Object.assign(new Error("Microphone access is unavailable in this browser."), { name: "NotSupportedError" });
+      }
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+            sampleRate: 16000,
+          },
+        });
+      } catch (constraintError: any) {
+        if (!["OverconstrainedError", "NotFoundError"].includes(constraintError?.name)) throw constraintError;
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      }
 
       setPermissionGranted(true);
       streamRef.current = stream;

@@ -141,15 +141,25 @@ export function useVoiceInput(
     setError(null);
 
     try {
-      // Request microphone permission
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-          sampleRate: 16000,
-        },
-      });
+      // Request microphone permission. Some browsers/devices reject advanced constraints
+      // even when a microphone exists, so retry with browser-selected defaults.
+      if (!navigator.mediaDevices?.getUserMedia) {
+        throw Object.assign(new Error("Microphone access is unavailable in this browser."), { name: "NotSupportedError" });
+      }
+      let stream: MediaStream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+            sampleRate: 16000,
+          },
+        });
+      } catch (constraintError: any) {
+        if (!["OverconstrainedError", "NotFoundError"].includes(constraintError?.name)) throw constraintError;
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      }
 
       setPermissionGranted(true);
       streamRef.current = stream;

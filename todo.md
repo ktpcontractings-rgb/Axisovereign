@@ -298,3 +298,9 @@
 
 - [x] Prioritize and complete the first direct source-backed agent-memory restoration milestone before further non-blocking voice refinements: 81 knowledge entries, 92 learning sources, and 1,107 agent documents are imported, provenance-linked, server-side only, and available as bounded historical context to selected Boardroom agents.
 - [x] Preserve the completed agent-memory import as owner-scoped, reversible, provenance-linked historical evidence; unmapped source agent IDs remain null and are not activated as runtime profiles, and no missing dialogue, prompts, artifacts, or claims were invented.
+
+- [x] Resolve the reported `No microphone found` condition at the code boundary by distinguishing unsupported browser APIs and advanced-constraint rejection from permission/no-device errors, then retrying with browser-selected audio defaults without weakening the protected transcription boundary.
+- [ ] Re-test regular push-to-talk and Live Meeting after a microphone device is visible to the browser; do not mark authenticated voice validation complete from source-level tests alone.
+
+- [x] Add conservative adaptive ambient-noise gating to Live Meeting so background noise alone does not create transcription segments; preserve clear speech capture without claiming biometric speaker identification.
+- [x] Improve Live Meeting failed-segment handling and regression coverage so transcription failures are surfaced once, queued segments are not duplicated, and noise-only segments are discarded before any Boardroom send; focused regression coverage passes.
