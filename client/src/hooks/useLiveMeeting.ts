@@ -413,8 +413,17 @@ export function useLiveMeeting(
       streamRef.current = stream;
 
       // Set up Web Audio API for VAD
-      const audioContext = new AudioContext({ sampleRate: 16000 });
+      const AudioContextConstructor =
+        window.AudioContext ||
+        (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioContextConstructor) {
+        throw Object.assign(new Error("Live Meeting audio processing is unavailable in this browser."), { name: "NotSupportedError" });
+      }
+      const audioContext = new AudioContextConstructor();
       audioContextRef.current = audioContext;
+      if (audioContext.state === "suspended") {
+        await audioContext.resume();
+      }
 
       const source = audioContext.createMediaStreamSource(stream);
       const analyser = audioContext.createAnalyser();

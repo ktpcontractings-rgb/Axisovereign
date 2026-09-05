@@ -84,14 +84,13 @@ export function useBoardroomSSE() {
       content: string;
       targetAgentSlugs?: string[];
       userId?: number;
-    }) => {
+    }): Promise<boolean> => {
       if (data.type === "ping") {
         // Just do a health check
-        await checkHealth();
-        return;
+        return checkHealth();
       }
 
-      if (data.type !== "boardroom_message") return;
+      if (data.type !== "boardroom_message") return false;
 
       // Abort any existing stream
       if (abortRef.current) {
@@ -120,14 +119,14 @@ export function useBoardroomSSE() {
           const errText = await response.text();
           emit({ type: "error", message: `Server error: ${response.status} ${errText}` });
           setConnectionState("connected");
-          return;
+          return false;
         }
 
         const reader = response.body?.getReader();
         if (!reader) {
           emit({ type: "error", message: "No response body" });
           setConnectionState("connected");
-          return;
+          return false;
         }
 
         const decoder = new TextDecoder();
@@ -173,10 +172,14 @@ export function useBoardroomSSE() {
           console.error("[SSE] Stream error:", err);
           emit({ type: "error", message: "Connection lost during streaming" });
         }
+        abortRef.current = null;
+        setConnectionState("connected");
+        return false;
       }
 
       abortRef.current = null;
       setConnectionState("connected");
+      return true;
     },
     [checkHealth, emit]
   );

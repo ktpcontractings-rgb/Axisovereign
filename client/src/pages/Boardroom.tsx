@@ -580,6 +580,8 @@ function TranscriptArchivePanel({
 export default function Boardroom() {
   const { user } = useAuth();
   const [message, setMessage] = useState("");
+  const [liveSendError, setLiveSendError] = useState<string | null>(null);
+  const liveSendPendingRef = useRef(false);
   const [selectedAgents, setSelectedAgents] = useState<string[]>([]);
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamingAgents, setStreamingAgents] = useState<Map<string, StreamingAgent>>(new Map());
@@ -651,9 +653,14 @@ export default function Boardroom() {
 
   // --- Live Meeting Mode: continuous listening with VAD ---
   const handleLiveTranscription = useCallback((text: string) => {
-    if (!sessionId) return;
+    if (!sessionId) {
+      setLiveSendError("Live Meeting captured speech before a Boardroom session was ready.");
+      return;
+    }
     autoScrollRef.current = true;
     setSmartRouting(null);
+    setLiveSendError(null);
+    liveSendPendingRef.current = true;
 
     const mentionedSlugs = extractMentionedSlugs(text, agentDefinitions);
     const effectiveTargets = mentionedSlugs.length > 0
@@ -666,15 +673,15 @@ export default function Boardroom() {
     const contextualContent = agentContextWithPersistence
       ? `[CONTEXT: ${agentContextWithPersistence}]\n\n${text}`
       : text;
-    
-    send({
+
+    void send({
       type: "boardroom_message",
       sessionId,
       content: contextualContent,
       targetAgentSlugs: effectiveTargets,
       userId: user?.id,
     });
-  }, [sessionId, selectedAgents, user, send]);
+  }, [sessionId, selectedAgents, user, send, agentDefinitions, agentContextWithPersistence]);
 
   const handleLiveInterrupt = useCallback(() => {
     abort();
@@ -850,6 +857,7 @@ export default function Boardroom() {
 
         case "all_agents_complete":
           setIsStreaming(false);
+          liveSendPendingRef.current = false;
           setTimeout(() => {
             messagesQuery.refetch();
             setStreamingAgents(new Map());
@@ -858,6 +866,10 @@ export default function Boardroom() {
 
         case "error":
           setIsStreaming(false);
+          if (liveSendPendingRef.current) {
+            liveSendPendingRef.current = false;
+            setLiveSendError(`Live Meeting send failed: ${msg.message}`);
+          }
           break;
       }
     });
@@ -1472,6 +1484,17 @@ export default function Boardroom() {
           </Button>
         </div>
         {/* Live Meeting Mode status bar */}
+        {liveSendError && (
+          <div className="mt-2 px-3 py-1.5 rounded-md text-xs font-mono bg-red-500/10 text-red-400 flex items-center gap-2">
+            <span>{liveSendError}</span>
+            <button
+              onClick={() => setLiveSendError(null)}
+              className="ml-auto text-red-400/70 hover:text-red-400 text-[10px] uppercase tracking-wider"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
         {liveMeetingState.isActive && (
           <div className={`mt-2 px-3 py-2 rounded-md text-xs font-mono flex items-center gap-2 ${
             liveMeetingState.isSpeaking

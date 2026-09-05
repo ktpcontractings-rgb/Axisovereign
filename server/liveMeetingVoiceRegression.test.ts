@@ -43,4 +43,22 @@ describe("Live Meeting voice continuity", () => {
     expect(callback).toContain('type: "boardroom_message"');
     expect(boardroom).toContain("onTranscription: handleLiveTranscription");
   });
+
+  it("resumes a browser-compatible AudioContext for hands-free capture", () => {
+    const liveMeeting = read("client/src/hooks/useLiveMeeting.ts");
+    expect(liveMeeting).toContain("window.AudioContext");
+    expect(liveMeeting).toContain("webkitAudioContext");
+    expect(liveMeeting).toContain('if (audioContext.state === "suspended")');
+    expect(liveMeeting).toContain("await audioContext.resume()");
+  });
+
+  it("surfaces a downstream Live Meeting send failure", () => {
+    const boardroom = read("client/src/pages/Boardroom.tsx");
+    const sse = read("client/src/hooks/useOriginalBoardroomSSE.ts");
+    expect(boardroom).toContain("liveSendPendingRef");
+    expect(boardroom).toContain("Live Meeting send failed:");
+    expect(sse).toContain("): Promise<boolean>");
+    expect(sse).toContain("return false;");
+    expect(sse).toContain("return true;");
+  });
 });

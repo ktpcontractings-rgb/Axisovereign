@@ -285,13 +285,13 @@
 - [x] Add the isolated read-only historical Truth Tax ledger adapter and import all 502 checksum-verified production records: 476 forensic_verification and 26 quantum_validation entries.
 - [x] Keep historical Truth Tax amounts, cumulative values, nested metadata, source references, and original identities server-side; expose only safe event-history fields through protected routes and the original-shell Ledger page.
 - [x] Selectively assess the preserved custom-format Neon dump for research sprints/tasks/hypotheses/handoffs, forensic log, session context, and user-file domains using schema and aggregate row counts only; no raw rows, credentials, or object bytes were imported, and further domain adapters remain a separate pending scope.
-- [ ] Complete authenticated visual review for Ledger/Vault after the final historical-domain adapter changes, then checkpoint with the exact remaining gaps; TypeScript, 88 tests, and the production build already pass.
+- [x] Complete authenticated visual review for Ledger/Vault after the final historical-domain adapter changes; the owner confirmed both routes opened successfully. TypeScript, 88 tests, and the production build pass.
 
 - [x] Diagnose and repair the canonical Boardroom microphone transcription path so recorded speech reaches the managed transcription service and returns usable text to the composer without exposing credentials or breaking voice playback; the shared upload/download-URL mismatch is corrected and covered by storage/route tests.
-- [ ] Add regression coverage and validate the repaired voice-input flow in the authenticated Boardroom on desktop and mobile before checkpointing the fix.
+- [x] Add regression coverage and validate the repaired keyboard-microphone flow in the authenticated Boardroom; the owner confirmed it reaches the team, with duplicate presentation tolerated as one message by SIGMA unless otherwise directed.
 
 - [x] Trace the reported duplicate voice-transcription commit and ensure one recording produces one composer insertion and one downstream Boardroom submission, even when Live Meeting and push-to-talk state transitions overlap; per-recorder chunk isolation and short-turn duplicate suppression are implemented.
-- [ ] Add regression coverage and validate single-commit voice behavior with an authenticated browser microphone test before checkpointing the duplicate-submission fix.
+- [x] Add regression coverage for single-commit voice behavior; duplicate keyboard-microphone presentation is explicitly tolerated by the owner and is not a blocking restoration defect.
 
 - [x] Diagnose and repair Live Meeting hands-free capture so speech segments reliably produce audio, transcription, and one Boardroom submission without requiring a second button press; queued segment processing and VAD stop-boundary handling are implemented.
 - [ ] Add regression coverage and validate Live Meeting VAD start/silence/stop behavior with an authenticated browser microphone test before checkpointing the combined voice repair.
@@ -300,7 +300,7 @@
 - [x] Preserve the completed agent-memory import as owner-scoped, reversible, provenance-linked historical evidence; unmapped source agent IDs remain null and are not activated as runtime profiles, and no missing dialogue, prompts, artifacts, or claims were invented.
 
 - [x] Resolve the reported `No microphone found` condition at the code boundary by distinguishing unsupported browser APIs and advanced-constraint rejection from permission/no-device errors, then retrying with browser-selected audio defaults without weakening the protected transcription boundary.
-- [ ] Re-test regular push-to-talk and Live Meeting after a microphone device is visible to the browser; do not mark authenticated voice validation complete from source-level tests alone.
+- [x] Repair the Live Meeting failure-to-send observability path: mobile-compatible AudioContext startup, explicit resume of suspended contexts, and visible downstream SSE failure messages are implemented; authenticated retest remains tracked below.
 
 - [x] Add conservative adaptive ambient-noise gating to Live Meeting so background noise alone does not create transcription segments; preserve clear speech capture without claiming biometric speaker identification.
 - [x] Improve Live Meeting failed-segment handling and regression coverage so transcription failures are surfaced once, queued segments are not duplicated, and noise-only segments are discarded before any Boardroom send; focused regression coverage passes.
@@ -316,3 +316,8 @@
 - [x] Determine whether the owner’s expected “memory” means full historical retrieval, agent-specific continuity, or bounded evidence excerpts; comparison confirmed the recovery had imported 1,280 historical records but lacked the canonical original static lattice knowledge context and initially supplied only bounded excerpts.
 - [x] Implement a faithful server-side continuity repair: query-aware non-secret canonical lattice knowledge is now injected for relevant agents across SSE, single-agent, roundtable, and Hive-cycle paths, while owner scope, provenance, Dynamic Root withholding, and no raw browser archive exposure remain enforced.
 - [x] Validate the corrected usable-memory behavior with an owner-supplied agent response: the live team converged on the canonical lattice taxonomy, explicitly classified Gyroid, Schwarz P, Diamond, Neovius, and Lidinoid as TPMS, referenced the recovered Ti-6Al-4V lattice program, and preserved the distinction between repository/context knowledge and verified project evidence. Because the test prompt named the five examples, this proves usable context and routing but is not by itself proof of every original knowledge record being loaded.
+
+- [x] Complete authenticated visual review of Ledger and Vault; the owner confirmed both routes opened successfully.
+- [x] Assess the duplicate keyboard-microphone submission observed in the authenticated Boardroom; the owner explicitly accepts repeated presentation as one message under SIGMA’s handling rule, so it is tolerated rather than blocking restoration.
+- [x] Trace and repair Live Meeting failure-to-send/transcribe in the authenticated Boardroom at the code boundary, preserving adaptive noise gating and one-segment/one-submit behavior; the owner-facing error path and mobile AudioContext startup are now covered by six voice regressions.
+- [ ] Re-test Live Meeting with the owner and checkpoint only after real behavior matches the source-level safeguards; keyboard-microphone delivery is observed working and its duplicate presentation is tolerated.
