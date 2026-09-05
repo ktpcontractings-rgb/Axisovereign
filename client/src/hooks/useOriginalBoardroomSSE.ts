@@ -83,6 +83,8 @@ export function useBoardroomSSE() {
       sessionId: number;
       content: string;
       targetAgentSlugs?: string[];
+      attachmentFileId?: number;
+      attachmentFileName?: string;
       userId?: number;
     }): Promise<boolean> => {
       if (data.type === "ping") {
@@ -110,6 +112,8 @@ export function useBoardroomSSE() {
             sessionId: data.sessionId,
             content: data.content,
             targetAgentSlugs: data.targetAgentSlugs,
+            attachmentFileId: data.attachmentFileId,
+            attachmentFileName: data.attachmentFileName,
           }),
           signal: controller.signal,
           credentials: "include", // Send cookies for auth

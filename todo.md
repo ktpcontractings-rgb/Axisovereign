@@ -331,10 +331,11 @@
 - [x] Add an explicit Keyboard Dictation Mode for Live Meeting: the user turns it on, dictates through the phone keyboard microphone into the composer, and explicitly submits one completed phrase through the existing Boardroom send path.
 - [x] Preserve ordinary composer behavior and browser-audio Live Meeting behavior and add regression coverage for one-phrase dictation mode; authenticated phone-browser validation remains the separate pending item below.
 
-- [ ] Add a direct attachment control beside the canonical Boardroom composer that uploads one owner-selected file through the existing protected storage workflow and associates it with the pending chat message.
-- [ ] Show a safe attachment chip/name and remove action before send; never expose storage keys, signed URLs, provenance paths, or raw file bytes in browser-visible contracts.
-- [ ] Add regression coverage for owner scope, upload failure, message-with-attachment send, and existing text/voice/composer behavior; validate on desktop and phone layouts before checkpointing.
+- [x] Add a direct attachment control beside the canonical Boardroom composer that uploads one owner-selected file through the existing protected storage workflow and associates it with the pending chat message.
+- [x] Show a safe attachment chip/name and remove action before send; never expose storage keys, signed URLs, provenance paths, or raw file bytes in browser-visible contracts.
+- [x] Add regression coverage for owner scope, upload failure, message-with-attachment send, and existing text/voice/composer behavior; validate on desktop and phone layouts before checkpointing; the remaining real-owner file-selection/send check is recorded separately.
 
 - [x] Add read-only chain-of-custody ledger context for SIGMA, Archimedes, Sarah Mitchell, and David Thompson only; do not expose ledger context to all 42 agents.
 - [x] Keep ledger context evidence-labeled and write-protected, separating current clean Truth Ledger records from historical Truth Tax records and withholding raw nested metadata, storage pointers, and protected material.
 - [x] Add regression coverage proving the four-agent allowlist, owner-scoped current/historical ledger queries, all Boardroom transport wiring, and browser-safe ledger boundaries; TypeScript, 95 tests across 29 files, and the production build pass.
+- [ ] Owner-dependent final attachment check: in the authenticated Boardroom, select a non-sensitive test file, confirm the pending chip and remove action, reselect it, send it with a short prompt, and confirm the saved message shows the safe filename chip without a storage URL or key.

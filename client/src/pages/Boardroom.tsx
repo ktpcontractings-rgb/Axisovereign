@@ -9,7 +9,7 @@ import {
   Shield, Send, Crown, Loader2, Users, Wifi, WifiOff,
   Zap, UserPlus, ArrowRight, Sparkles, GitBranch, Globe,
   Volume2, VolumeX, Mic, MicOff, Keyboard, Archive, Plus, Hash,
-  Clock, ChevronDown, ChevronUp, FileText, Lock,
+  Clock, ChevronDown, ChevronUp, FileText, Lock, Paperclip, X,
   Microscope, Scale,
 } from "lucide-react";
 import { FileManager } from "@/components/FileManager";
@@ -28,6 +28,8 @@ type MessageItem = {
   role: string;
   content: string;
   agentId?: number | null;
+  attachmentFileId?: number | null;
+  attachmentFileName?: string | null;
   createdAt: Date;
 };
 
@@ -591,6 +593,9 @@ export default function Boardroom() {
   const [showArchive, setShowArchive] = useState(false);
   const [isArchiving, setIsArchiving] = useState(false);
   const [showFileManager, setShowFileManager] = useState(false);
+  const [pendingAttachment, setPendingAttachment] = useState<{ documentId: number; fileName: string; sha256Hash: string } | null>(null);
+  const [attachmentError, setAttachmentError] = useState<string | null>(null);
+  const attachmentInputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [cursorPosition, setCursorPosition] = useState(0);
@@ -616,6 +621,13 @@ export default function Boardroom() {
     enabled: showArchive,
   });
   const utils = trpc.useUtils();
+  const attachmentUploadMutation = trpc.files.uploadFile.useMutation({
+    onSuccess: (data) => {
+      setPendingAttachment({ documentId: data.documentId, fileName: data.fileName, sha256Hash: data.sha256Hash });
+      setAttachmentError(null);
+    },
+    onError: (error) => setAttachmentError(error.message),
+  });
 
   const [sessionId, setSessionId] = useState<number | null>(null);
   const [sessionContext, setSessionContext] = useState<string>("");
@@ -888,9 +900,41 @@ export default function Boardroom() {
     return unsub;
   }, [subscribe, voiceActions]);
 
+  const handleAttachmentSelect = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (file.size <= 0 || file.size > 5 * 1024 * 1024) {
+      setAttachmentError("Boardroom attachments must be between 1 byte and 5 MB.");
+      return;
+    }
+    setPendingAttachment(null);
+    setAttachmentError(null);
+    const reader = new FileReader();
+    reader.onerror = () => setAttachmentError("The selected file could not be read.");
+    reader.onload = () => {
+      const encoded = String(reader.result ?? "");
+      const commaIndex = encoded.indexOf(",");
+      const fileContent = commaIndex >= 0 ? encoded.slice(commaIndex + 1) : encoded;
+      attachmentUploadMutation.mutate({
+        fileName: file.name,
+        fileType: file.type,
+        fileContent,
+        description: "Attached from the canonical Boardroom composer.",
+        isPublic: false,
+      });
+    };
+    reader.readAsDataURL(file);
+  }, [attachmentUploadMutation]);
+
+  const removePendingAttachment = useCallback(() => {
+    setPendingAttachment(null);
+    setAttachmentError(null);
+  }, []);
+
   // Send message — with @-mention parsing and interrupt detection
   const handleSend = useCallback(() => {
-    if (!message.trim() || !sessionId) return;
+    if ((!message.trim() && !pendingAttachment) || !sessionId) return;
     const content = message.trim();
 
     // Check if this is an interrupt command while agents are streaming
@@ -914,6 +958,8 @@ export default function Boardroom() {
 
     setMessage("");
     setCursorPosition(0);
+    setPendingAttachment(null);
+    setAttachmentError(null);
     setSmartRouting(null);
     autoScrollRef.current = true;
 
@@ -930,9 +976,11 @@ export default function Boardroom() {
       sessionId,
       content,
       targetAgentSlugs: effectiveTargets,
+      attachmentFileId: pendingAttachment?.documentId,
+      attachmentFileName: pendingAttachment?.fileName,
       userId: user?.id,
     });
-  }, [message, sessionId, isStreaming, selectedAgents, user, send, abort, voiceActions]);
+  }, [message, pendingAttachment, sessionId, isStreaming, selectedAgents, user, send, abort, voiceActions]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -1299,6 +1347,13 @@ export default function Boardroom() {
                       </Badge>
                     </div>
                   )}
+                  {msg.attachmentFileName && (
+                    <div className="mb-2 inline-flex max-w-full items-center gap-2 rounded-md border border-amber-500/25 bg-amber-500/5 px-2 py-1 text-[10px] font-mono text-amber-200/90" title="Owner Vault attachment">
+                      <Paperclip className="h-3 w-3 shrink-0" />
+                      <span className="truncate">{msg.attachmentFileName}</span>
+                      <span className="text-[9px] uppercase tracking-wider text-amber-200/50">Vault file</span>
+                    </div>
+                  )}
                   <div className="text-xs md:text-sm leading-relaxed break-words overflow-wrap-anywhere">
                     <Streamdown>{isUser ? msg.content : cleanContent}</Streamdown>
                   </div>
@@ -1400,6 +1455,16 @@ export default function Boardroom() {
       <div className="pt-4 border-t border-border/30 shrink-0">
         <div className="flex gap-2 items-end">
           <div className="flex-1 relative">
+            {pendingAttachment && (
+              <div className="mb-2 flex max-w-full items-center gap-2 rounded-md border border-primary/25 bg-primary/5 px-3 py-2 text-[10px] font-mono text-primary">
+                <Paperclip className="h-3 w-3 shrink-0" />
+                <span className="min-w-0 flex-1 truncate" title={pendingAttachment.fileName}>{pendingAttachment.fileName}</span>
+                <span className="hidden text-[9px] uppercase tracking-wider text-primary/60 sm:inline">Ready to send</span>
+                <button type="button" onClick={removePendingAttachment} className="shrink-0 text-primary/60 hover:text-primary" aria-label="Remove pending attachment" title="Remove attachment">
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            )}
             <MentionAutocomplete
               inputRef={inputRef}
               value={message}
@@ -1423,6 +1488,16 @@ export default function Boardroom() {
               className="w-full resize-none rounded-lg border border-border/50 bg-card/50 px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-primary/50 font-mono disabled:opacity-50"
             />
           </div>
+          <input ref={attachmentInputRef} type="file" className="hidden" onChange={handleAttachmentSelect} disabled={attachmentUploadMutation.isPending || isStreaming || liveMeetingState.isActive} />
+          <Button
+            onClick={() => attachmentInputRef.current?.click()}
+            disabled={!sessionId || isStreaming || attachmentUploadMutation.isPending || liveMeetingState.isActive}
+            className="h-[46px] px-3 bg-card/80 hover:bg-card text-muted-foreground hover:text-foreground border border-border/50"
+            title="Attach a file to the next Boardroom message"
+          >
+            {attachmentUploadMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}
+            <span className="hidden sm:inline ml-1 text-[10px] uppercase tracking-wider">Attach</span>
+          </Button>
           {/* Explicit phone-keyboard dictation fallback */}
           <Button
             onClick={toggleKeyboardDictationMode}
@@ -1500,7 +1575,7 @@ export default function Boardroom() {
           {/* Send button */}
           <Button
             onClick={handleSend}
-            disabled={!message.trim() || !sessionId || (connectionState !== "connected" && connectionState !== "streaming")}
+            disabled={(!message.trim() && !pendingAttachment) || !sessionId || attachmentUploadMutation.isPending || (connectionState !== "connected" && connectionState !== "streaming")}
             className="h-[46px] px-4 bg-primary text-primary-foreground"
           >
             {isStreaming ? (
@@ -1514,6 +1589,12 @@ export default function Boardroom() {
         {keyboardDictationMode && (
           <div className="mt-2 px-3 py-2 rounded-md text-xs font-mono bg-primary/10 text-primary border border-primary/20">
             Keyboard Dictation Mode is active. Use the phone keyboard microphone in the composer, then press Send once when the phrase is complete.
+          </div>
+        )}
+        {attachmentError && (
+          <div className="mt-2 px-3 py-1.5 rounded-md text-xs font-mono bg-red-500/10 text-red-400 flex items-center gap-2">
+            <span>{attachmentError}</span>
+            <button onClick={() => setAttachmentError(null)} className="ml-auto text-red-400/70 hover:text-red-400 text-[10px] uppercase tracking-wider">Dismiss</button>
           </div>
         )}
         {liveSendError && (

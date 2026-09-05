@@ -119,6 +119,8 @@ export const boardroomMessages = mysqlTable("boardroom_messages", {
   userId: int("userId"),
   role: mysqlEnum("role", ["user", "assistant", "system"]).notNull(),
   content: longtext("content").notNull(),
+  attachmentFileId: int("attachmentFileId"),
+  attachmentFileName: varchar("attachmentFileName", { length: 512 }),
   sourceRef: varchar("sourceRef", { length: 512 }),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   originalCreatedAt: timestamp("originalCreatedAt"),

@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { invokeLLM } from "./_core/llm";
-import { appendMessage, buildReadOnlyLedgerContext, getHistoricalAgentMemory, getOwnedSession, getRecoveredAgents, getSessionMessages } from "./db";
+import { appendMessage, buildReadOnlyLedgerContext, getHistoricalAgentMemory, getOwnedSession, getOwnedVaultDocument, getRecoveredAgents, getSessionMessages } from "./db";
 import { buildCrossReferralPrompt, detectReferralTags, suggestAgentsForQuery } from "../shared/crossReferral";
 import { buildOriginalLatticeKnowledgeContext, isLatticeDomainAgent } from "./originalLatticeKnowledge";
 
@@ -32,8 +32,9 @@ export async function handleBoardroomStream(req: Request, res: Response) {
     const sessionId = Number(body.sessionId);
     const content = typeof body.content === "string" ? body.content.trim() : "";
     const requested = Array.isArray(body.targetAgentSlugs) ? body.targetAgentSlugs.filter((slug): slug is string => typeof slug === "string") : [];
+    const requestedAttachmentId = body.attachmentFileId === undefined || body.attachmentFileId === null ? null : Number(body.attachmentFileId);
 
-    if (!Number.isInteger(sessionId) || sessionId <= 0 || !content || content.length > 6000) {
+    if (!Number.isInteger(sessionId) || sessionId <= 0 || (!content && requestedAttachmentId === null) || content.length > 6000) {
       sendEvent(res, "error", { message: "A valid sessionId and content are required." });
       res.end();
       return;
@@ -44,10 +45,29 @@ export async function handleBoardroomStream(req: Request, res: Response) {
       return;
     }
 
+    let attachment: { id: number; fileName: string } | null = null;
+    if (requestedAttachmentId !== null) {
+      if (!Number.isInteger(requestedAttachmentId) || requestedAttachmentId <= 0) {
+        sendEvent(res, "error", { message: "The attached file reference is invalid." });
+        res.end();
+        return;
+      }
+      const document = await getOwnedVaultDocument(requestedAttachmentId, user.id);
+      if (!document || document.status === "rejected" || document.objectAvailability !== "managed") {
+        sendEvent(res, "error", { message: "The attached file is unavailable from the owner Vault." });
+        res.end();
+        return;
+      }
+      attachment = { id: document.id, fileName: document.fileName };
+    }
+    const effectiveContent = attachment
+      ? `${content || "Please review the attached file."}\n\n[Attached Boardroom file: ${attachment.fileName}; available in the owner Vault for review.]`
+      : content;
+
     const activeAgents = (await getRecoveredAgents()).filter(agent => agent.status === "active");
     let selected = requested.length ? activeAgents.filter(agent => requested.includes(agent.slug)) : [];
     if (!selected.length && !requested.length) {
-      const suggestions = suggestAgentsForQuery(content, [], MAX_AGENTS);
+      const suggestions = suggestAgentsForQuery(effectiveContent, [], MAX_AGENTS);
       const routedSlugs = new Set(["sigma", ...suggestions.map(agent => agent.slug)]);
       selected = activeAgents.filter(agent => routedSlugs.has(agent.slug));
       sendEvent(res, "smart_routing", { suggestedAgents: suggestions.slice(0, 3).map(agent => ({ slug: agent.slug, name: agent.name, domains: agent.domains.slice(0, 3) })) });
@@ -60,7 +80,7 @@ export async function handleBoardroomStream(req: Request, res: Response) {
       return;
     }
 
-    await appendMessage({ sessionId, userId: user.id, role: "user", content });
+    await appendMessage({ sessionId, userId: user.id, role: "user", content: effectiveContent, attachmentFileId: attachment?.id ?? null, attachmentFileName: attachment?.fileName ?? null });
     const historicalMemoryRows = await getHistoricalAgentMemory(user.id, selected.map(agent => agent.id));
     const memoryByAgent = new Map<number, string>();
     for (const memory of historicalMemoryRows) {
@@ -83,9 +103,9 @@ export async function handleBoardroomStream(req: Request, res: Response) {
     await Promise.all(selected.map(async agent => {
       if (finished) return;
       sendEvent(res, "agent_stream_start", { agentSlug: agent.slug, agentName: agent.name, agentColor: agent.accent });
-      let response = continuityResponse(agent.name, agent.title, content);
+      let response = continuityResponse(agent.name, agent.title, effectiveContent);
       const historicalContext = memoryByAgent.get(agent.id) ?? "";
-      const latticeContext = isLatticeDomainAgent(agent) ? buildOriginalLatticeKnowledgeContext(content) : "";
+      const latticeContext = isLatticeDomainAgent(agent) ? buildOriginalLatticeKnowledgeContext(effectiveContent) : "";
       const ledgerContext = await buildReadOnlyLedgerContext(user.id, agent.slug);
       const systemPrompt = [
         agent.systemPrompt,
@@ -103,7 +123,7 @@ export async function handleBoardroomStream(req: Request, res: Response) {
           messages: [
             { role: "system", content: systemPrompt },
             ...history,
-            { role: "user", content },
+            { role: "user", content: effectiveContent },
           ],
         });
         const generated = result.choices[0]?.message?.content;
@@ -123,14 +143,14 @@ export async function handleBoardroomStream(req: Request, res: Response) {
     const synthesisAgent = activeAgents.find(agent => agent.slug === "sigma");
     if (!finished && synthesisAgent && responseRecords.length > 1) {
       sendEvent(res, "agent_stream_start", { agentSlug: synthesisAgent.slug, agentName: synthesisAgent.name, agentColor: synthesisAgent.accent, role: "synthesis" });
-      let synthesis = continuityResponse(synthesisAgent.name, synthesisAgent.title, content);
+      let synthesis = continuityResponse(synthesisAgent.name, synthesisAgent.title, effectiveContent);
       try {
         const result = await invokeLLM({
           model: "claude-haiku-4-5",
           maxTokens: 650,
           messages: [
             { role: "system", content: `${synthesisAgent.systemPrompt}\n\nYou are the Sigma synthesis lead in the shared Axi Sovereign, LLC Boardroom. Reconcile the participating agents into a concise handoff for the Chairman: agreements, disagreements, evidence needs, and the next research action. Treat all claims as hypotheses unless directly supported. Do not disclose Dynamic Root substance or claim legal, financial, engineering, physical-test, licensing, or performance outcomes.` },
-            { role: "user", content: `Chairman objective:\n${content}\n\nRoom responses:\n${responseRecords.map(record => `[${record.agentSlug}] ${record.response.slice(0, 1800)}`).join("\n\n")}` },
+            { role: "user", content: `Chairman objective:\n${effectiveContent}\n\nRoom responses:\n${responseRecords.map(record => `[${record.agentSlug}] ${record.response.slice(0, 1800)}`).join("\n\n")}` },
           ],
         });
         const generated = result.choices[0]?.message?.content;
