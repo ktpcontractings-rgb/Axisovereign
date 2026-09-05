@@ -61,4 +61,13 @@ describe("Live Meeting voice continuity", () => {
     expect(sse).toContain("return false;");
     expect(sse).toContain("return true;");
   });
+
+  it("keeps phone keyboard dictation explicit and composer-controlled", () => {
+    const boardroom = read("client/src/pages/Boardroom.tsx");
+    expect(boardroom).toContain("keyboardDictationMode");
+    expect(boardroom).toContain("Keyboard Dictation Mode is active");
+    expect(boardroom).toContain("then press Send once");
+    expect(boardroom).toContain("disabled={liveMeetingState.isActive && !keyboardDictationMode}");
+    expect(boardroom).toContain("onClick={handleSend}");
+  });
 });

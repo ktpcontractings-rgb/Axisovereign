@@ -321,3 +321,12 @@
 - [x] Assess the duplicate keyboard-microphone submission observed in the authenticated Boardroom; the owner explicitly accepts repeated presentation as one message under SIGMA’s handling rule, so it is tolerated rather than blocking restoration.
 - [x] Trace and repair Live Meeting failure-to-send/transcribe in the authenticated Boardroom at the code boundary, preserving adaptive noise gating and one-segment/one-submit behavior; the owner-facing error path and mobile AudioContext startup are now covered by six voice regressions.
 - [ ] Re-test Live Meeting with the owner and checkpoint only after real behavior matches the source-level safeguards; keyboard-microphone delivery is observed working and its duplicate presentation is tolerated.
+
+- [ ] Resolve the repeated browser-level `No microphone found` result by confirming a microphone device is visible to the authenticated browser and that site permission is granted; do not mark Live Meeting complete from code tests alone.
+- [ ] After a device is visible, re-test Live Meeting capture, transcription, and one downstream Boardroom send, then save a final checkpoint or document the remaining hardware/permission blocker.
+
+- [x] Keep the working phone keyboard-dictation path separate from browser Live Meeting audio capture; do not auto-submit dictated text from composer changes without explicit owner approval.
+- [x] The owner approved a keyboard-dictation fallback; an explicit user-controlled mode is implemented and source-tested without changing ordinary composer or agent-send behavior.
+
+- [x] Add an explicit Keyboard Dictation Mode for Live Meeting: the user turns it on, dictates through the phone keyboard microphone into the composer, and explicitly submits one completed phrase through the existing Boardroom send path.
+- [x] Preserve ordinary composer behavior and browser-audio Live Meeting behavior and add regression coverage for one-phrase dictation mode; authenticated phone-browser validation remains the separate pending item below.

@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   Shield, Send, Crown, Loader2, Users, Wifi, WifiOff,
   Zap, UserPlus, ArrowRight, Sparkles, GitBranch, Globe,
-  Volume2, VolumeX, Mic, MicOff, Archive, Plus, Hash,
+  Volume2, VolumeX, Mic, MicOff, Keyboard, Archive, Plus, Hash,
   Clock, ChevronDown, ChevronUp, FileText, Lock,
   Microscope, Scale,
 } from "lucide-react";
@@ -581,6 +581,7 @@ export default function Boardroom() {
   const { user } = useAuth();
   const [message, setMessage] = useState("");
   const [liveSendError, setLiveSendError] = useState<string | null>(null);
+  const [keyboardDictationMode, setKeyboardDictationMode] = useState(false);
   const liveSendPendingRef = useRef(false);
   const [selectedAgents, setSelectedAgents] = useState<string[]>([]);
   const [isStreaming, setIsStreaming] = useState(false);
@@ -698,6 +699,16 @@ export default function Boardroom() {
     minSpeechDuration: 500,
     vadThreshold: 0.015,
   });
+
+  const toggleKeyboardDictationMode = useCallback(() => {
+    if (!keyboardDictationMode && liveMeetingState.isActive) {
+      liveMeetingActions.stop();
+    }
+    setKeyboardDictationMode((active) => !active);
+    setLiveSendError(null);
+    setTimeout(() => inputRef.current?.focus(), 0);
+  }, [keyboardDictationMode, liveMeetingState.isActive, liveMeetingActions]);
+
   const messages = (messagesQuery.data ?? []) as MessageItem[];
 
   const agentMap = useMemo(() => {
@@ -1406,15 +1417,31 @@ export default function Boardroom() {
               onKeyDown={handleKeyDown}
               onSelect={(e) => setCursorPosition((e.target as HTMLTextAreaElement).selectionStart ?? 0)}
               onClick={(e) => setCursorPosition((e.target as HTMLTextAreaElement).selectionStart ?? 0)}
-              placeholder={liveMeetingState.isActive ? (liveMeetingState.isSpeaking ? "Listening..." : liveMeetingState.isTranscribing ? "Transcribing..." : "Live Meeting Mode — speak freely") : isStreaming ? "Agents responding... type \"stop\" to halt" : "Address the team... (type @ to mention an agent)"}
+              placeholder={keyboardDictationMode ? "Keyboard Dictation Mode — dictate, then tap Send" : liveMeetingState.isActive ? (liveMeetingState.isSpeaking ? "Listening..." : liveMeetingState.isTranscribing ? "Transcribing..." : "Live Meeting Mode — speak freely") : isStreaming ? "Agents responding... type \"stop\" to halt" : "Address the team... (type @ to mention an agent)"}
               rows={1}
-              disabled={liveMeetingState.isActive}
+              disabled={liveMeetingState.isActive && !keyboardDictationMode}
               className="w-full resize-none rounded-lg border border-border/50 bg-card/50 px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-1 focus:ring-primary/50 font-mono disabled:opacity-50"
             />
           </div>
+          {/* Explicit phone-keyboard dictation fallback */}
+          <Button
+            onClick={toggleKeyboardDictationMode}
+            disabled={!sessionId || isStreaming}
+            className={`h-[46px] px-3 transition-all duration-200 ${
+              keyboardDictationMode
+                ? "bg-primary hover:bg-primary/90 text-primary-foreground"
+                : "bg-card/80 hover:bg-card text-muted-foreground hover:text-foreground border border-border/50"
+            }`}
+            title={keyboardDictationMode ? "Keyboard Dictation Mode ON — dictate, then press Send" : "Use the phone keyboard microphone for one explicit dictated message"}
+          >
+            <Keyboard className="h-4 w-4" />
+            <span className="hidden sm:inline ml-1 text-[10px] uppercase tracking-wider">{keyboardDictationMode ? "Dictate" : "Keyboard"}</span>
+          </Button>
           {/* Live Meeting Mode toggle */}
           <Button
             onClick={() => {
+              if (keyboardDictationMode) setKeyboardDictationMode(false);
+
               if (liveMeetingState.isActive) {
                 liveMeetingActions.stop();
               } else {
@@ -1422,7 +1449,7 @@ export default function Boardroom() {
                 liveMeetingActions.start();
               }
             }}
-            disabled={voiceInputState.isProcessing || !sessionId}
+            disabled={keyboardDictationMode || voiceInputState.isProcessing || !sessionId}
             className={`h-[46px] px-3 transition-all duration-200 ${
               liveMeetingState.isActive
                 ? liveMeetingState.isSpeaking
@@ -1484,6 +1511,11 @@ export default function Boardroom() {
           </Button>
         </div>
         {/* Live Meeting Mode status bar */}
+        {keyboardDictationMode && (
+          <div className="mt-2 px-3 py-2 rounded-md text-xs font-mono bg-primary/10 text-primary border border-primary/20">
+            Keyboard Dictation Mode is active. Use the phone keyboard microphone in the composer, then press Send once when the phrase is complete.
+          </div>
+        )}
         {liveSendError && (
           <div className="mt-2 px-3 py-1.5 rounded-md text-xs font-mono bg-red-500/10 text-red-400 flex items-center gap-2">
             <span>{liveSendError}</span>
