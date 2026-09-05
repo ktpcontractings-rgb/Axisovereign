@@ -262,7 +262,7 @@ const boardroomRouter = router({
     if (!selectedAgent || selectedAgent.status !== "active") throw new TRPCError({ code: "BAD_REQUEST", message: "Selected Boardroom profile is unavailable." });
     const historicalMemoryRows = await getHistoricalAgentMemory(ctx.user.id, [selectedAgent.id]);
     const historicalContext = buildHistoricalAgentContext(historicalMemoryRows, selectedAgent.id);
-    const ledgerContext = await buildReadOnlyLedgerContext(ctx.user.id, selectedAgent.slug);
+    const ledgerContext = await buildReadOnlyLedgerContext(ctx.user.id, selectedAgent.slug, effectiveContent);
 
     await appendMessage({ sessionId: input.sessionId, userId: ctx.user.id, role: "user", content: effectiveContent, attachmentFileId: attachment?.id ?? null, attachmentFileName: attachment?.fileName ?? null });
     const history = (await getSessionMessages(input.sessionId)).slice(-16).map(message => ({
@@ -301,7 +301,7 @@ const boardroomRouter = router({
     if (!selectedAgents.length) throw new TRPCError({ code: "BAD_REQUEST", message: "At least one active source-backed profile is required." });
     const historicalMemoryRows = await getHistoricalAgentMemory(ctx.user.id, selectedAgents.map(agent => agent.id));
     const historicalMemoryByAgent = new Map(selectedAgents.map(agent => [agent.id, buildHistoricalAgentContext(historicalMemoryRows, agent.id)]));
-    const ledgerContextByAgent = new Map(await Promise.all(selectedAgents.map(async agent => [agent.id, await buildReadOnlyLedgerContext(ctx.user.id, agent.slug)] as const)));
+    const ledgerContextByAgent = new Map(await Promise.all(selectedAgents.map(async agent => [agent.id, await buildReadOnlyLedgerContext(ctx.user.id, agent.slug, input.content)] as const)));
     await appendMessage({ sessionId: input.sessionId, userId: ctx.user.id, role: "user", content: input.content });
     const history = (await getSessionMessages(input.sessionId)).slice(-12).map(message => ({ role: message.role === "assistant" ? "assistant" as const : "user" as const, content: message.content }));
     const responses = await Promise.all(selectedAgents.map(async agent => {
@@ -329,7 +329,7 @@ const boardroomRouter = router({
     if (!selectedAgents.length) throw new TRPCError({ code: "BAD_REQUEST", message: "No active source-backed participant matched this research objective." });
     const historicalMemoryRows = await getHistoricalAgentMemory(ctx.user.id, selectedAgents.map(agent => agent.id));
     const historicalMemoryByAgent = new Map(selectedAgents.map(agent => [agent.id, buildHistoricalAgentContext(historicalMemoryRows, agent.id)]));
-    const ledgerContextByAgent = new Map(await Promise.all(selectedAgents.map(async agent => [agent.id, await buildReadOnlyLedgerContext(ctx.user.id, agent.slug)] as const)));
+    const ledgerContextByAgent = new Map(await Promise.all(selectedAgents.map(async agent => [agent.id, await buildReadOnlyLedgerContext(ctx.user.id, agent.slug, input.objective)] as const)));
     await appendMessage({ sessionId: input.sessionId, userId: ctx.user.id, role: "user", content: `[Hive research cycle] ${input.objective}` });
     const startedAt = new Date();
     const sprintRecord = { title: `Hive research cycle · ${input.objective.slice(0, 180)}`, hypothesis: "This objective may yield a viable research direction or licensing opportunity after cross-domain evidence review.", objective: input.objective, constraints: "No Dynamic Root substance, legal conclusion, physical execution, financial commitment, or unsupported performance claim is produced by this cycle.", evidenceManifest: [{ type: "boardroom_objective", sessionId: input.sessionId, routedAgentSlugs: selectedAgents.map(agent => agent.slug) }], reviewState: "active" as const, startedAt, completionStatement: "Open research item; completion requires human-reviewed evidence and a recorded outcome.", accountableOwnerId: ctx.user.id, leadAgentId: selectedAgents[0]?.id, createdBy: ctx.user.id };

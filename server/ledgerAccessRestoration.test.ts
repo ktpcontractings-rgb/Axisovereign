@@ -10,9 +10,15 @@ describe("read-only chain-of-custody ledger access", () => {
     const db = read("server/db.ts");
     expect(db).toContain('CHAIN_OF_CUSTODY_AGENT_SLUGS = ["sigma", "archimedes", "sarah-mitchell", "david-thompson"]');
     expect(db).toContain("export function canReceiveLedgerContext(agentSlug: string)");
-    expect(db).toContain("buildReadOnlyLedgerContext(userId: number, agentSlug: string");
-    expect(db).toContain("These are evidence pointers and historical records");
-    expect(db).toContain("Do not expose nested metadata, amounts, storage pointers");
+    expect(db).toContain("buildReadOnlyLedgerContext(userId: number, agentSlug: string, query = \"\", limit = 12)");
+    expect(db).toContain("ledgerQueryTokens");
+    expect(db).toContain("hasSpecificSearchSignal");
+    expect(db).toContain("const selectedCurrent = hasSpecificSearchSignal ? currentMatches : currentEntries");
+    expect(db).toContain("const selectedHistorical = hasSpecificSearchSignal ? historicalMatches : historicalEntries");
+    expect(db).toContain("complete proof hashes");
+    expect(db).toContain("linked artifact");
+    expect(db).toContain("These are owner-scoped record projections for validation");
+    expect(db).toContain("Protected payloads, amounts, nested metadata, storage pointers");
   });
 
   it("keeps current and historical ledger access owner-scoped and read-only", () => {
@@ -20,7 +26,13 @@ describe("read-only chain-of-custody ledger access", () => {
     const router = read("server/routers.ts");
     expect(db).toContain("eq(historicalTruthTaxLedger.userId, userId)");
     expect(db).toContain("or(isNull(truthLedgerEntries.createdBy), eq(truthLedgerEntries.createdBy, userId))");
-    expect(db).toContain("limit(limit)");
+    expect(db).toContain(".limit(Math.max(limit * 4, 48))");
+    expect(db).toContain("current record ${entry.id}");
+    expect(db).toContain("proof ${entry.proofHash}");
+    expect(db).toContain("historical record ${entry.id} / original ${entry.originalLedgerId}");
+    expect(db).toContain("proof ${entry.sha256Proof}");
+    expect(db).not.toContain("entry.proofHash.slice(0, 16)");
+    expect(db).not.toContain("entry.sha256Proof.slice(0, 16)");
     expect(router).not.toContain("createHistoricalTruthTax");
     expect(router).not.toContain("updateHistoricalTruthTax");
   });
@@ -28,10 +40,12 @@ describe("read-only chain-of-custody ledger access", () => {
   it("wires the same bounded context into every protected Boardroom transport", () => {
     const router = read("server/routers.ts");
     const stream = read("server/boardroomStream.ts");
-    expect(router).toContain("const ledgerContext = await buildReadOnlyLedgerContext(ctx.user.id, selectedAgent.slug)");
+    expect(router).toContain("const ledgerContext = await buildReadOnlyLedgerContext(ctx.user.id, selectedAgent.slug, effectiveContent)");
+    expect(router).toContain("buildReadOnlyLedgerContext(ctx.user.id, agent.slug, input.content)");
+    expect(router).toContain("buildReadOnlyLedgerContext(ctx.user.id, agent.slug, input.objective)");
     expect(router).toContain("const ledgerContextByAgent = new Map");
     expect(router).toContain("ledgerContext ? `\\n\\n${ledgerContext}`");
-    expect(stream).toContain("buildReadOnlyLedgerContext(user.id, agent.slug)");
+    expect(stream).toContain("buildReadOnlyLedgerContext(user.id, agent.slug, effectiveContent)");
     expect(stream).toContain("ledgerContext,");
   });
 

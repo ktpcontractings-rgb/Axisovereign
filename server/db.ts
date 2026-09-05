@@ -482,8 +482,9 @@ export async function getHistoricalTruthTaxSummary(userId: number) {
 }
 
 /**
- * The chain-of-custody group receives a bounded, read-only ledger summary in prompts.
- * This is deliberately narrower than browser ledger access and is never a write path.
+ * The chain-of-custody group receives a bounded, owner-scoped, read-only ledger projection in prompts.
+ * It is deliberately narrower than browser Ledger access, but contains enough stable identifiers and
+ * complete proof hashes to support an evidence review. It is never a write path.
  */
 export const CHAIN_OF_CUSTODY_AGENT_SLUGS = ["sigma", "archimedes", "sarah-mitchell", "david-thompson"] as const;
 
@@ -491,28 +492,51 @@ export function canReceiveLedgerContext(agentSlug: string) {
   return (CHAIN_OF_CUSTODY_AGENT_SLUGS as readonly string[]).includes(agentSlug);
 }
 
-export async function buildReadOnlyLedgerContext(userId: number, agentSlug: string, limit = 6) {
+const LEDGER_QUERY_STOP_WORDS = new Set(["the", "and", "for", "from", "with", "this", "that", "review", "ledger", "historical", "current", "record", "records", "validate", "validation"]);
+
+function ledgerQueryTokens(query: string) {
+  return query.toLowerCase().split(/[^a-z0-9]+/).filter(token => token.length >= 4 && !LEDGER_QUERY_STOP_WORDS.has(token));
+}
+
+function ledgerEntryMatchesQuery(haystack: string, query: string) {
+  const tokens = ledgerQueryTokens(query);
+  if (!tokens.length) return true;
+  const normalized = haystack.toLowerCase();
+  return tokens.some(token => normalized.includes(token));
+}
+
+export async function buildReadOnlyLedgerContext(userId: number, agentSlug: string, query = "", limit = 12) {
   if (!canReceiveLedgerContext(agentSlug)) return "";
   const db = await getDb();
   if (!db) return "";
   const [currentEntries, historicalEntries] = await Promise.all([
-    db.select({ eventType: truthLedgerEntries.eventType, proofHash: truthLedgerEntries.proofHash, createdAt: truthLedgerEntries.createdAt })
+    db.select({ id: truthLedgerEntries.id, eventType: truthLedgerEntries.eventType, description: truthLedgerEntries.description, proofHash: truthLedgerEntries.proofHash, relatedDocumentId: truthLedgerEntries.relatedDocumentId, createdAt: truthLedgerEntries.createdAt })
       .from(truthLedgerEntries)
       .where(or(isNull(truthLedgerEntries.createdBy), eq(truthLedgerEntries.createdBy, userId)))
       .orderBy(desc(truthLedgerEntries.id))
-      .limit(limit),
+      .limit(Math.max(limit * 4, 48)),
     listHistoricalTruthTaxEntries(userId),
   ]);
   const stamp = (value: Date | null) => value instanceof Date ? value.toISOString() : "unknown-time";
-  const currentLines = currentEntries.map(entry => `- current:${entry.eventType} · proof ${entry.proofHash.slice(0, 16)} · ${stamp(entry.createdAt)}`);
-  const historicalLines = historicalEntries.slice(0, limit).map(entry => `- historical:${entry.eventType} · proof ${entry.sha256Proof.slice(0, 16)} · ${stamp(entry.createdAt)}`);
-  if (!currentLines.length && !historicalLines.length) return "";
+  const currentMatches = currentEntries.filter(entry => ledgerEntryMatchesQuery([entry.id, entry.eventType, entry.description, entry.proofHash, entry.relatedDocumentId ?? ""].join(" "), query));
+  const historicalMatches = historicalEntries.filter(entry => ledgerEntryMatchesQuery([entry.id, entry.originalLedgerId, entry.eventType, entry.sha256Proof, entry.agentId ?? ""].join(" "), query));
+  const hasSpecificSearchSignal = /(?:vault_ingested|transcript_archived|verification|forensic_verification|quantum_validation|custom|[a-f0-9]{12,}|\b(?:record|original)\s*#?\s*\d+\b)/i.test(query);
+  const selectedCurrent = hasSpecificSearchSignal ? currentMatches : currentEntries;
+  const selectedHistorical = hasSpecificSearchSignal ? historicalMatches : historicalEntries;
+  const currentLines = selectedCurrent.slice(0, limit).map(entry => `- current record ${entry.id} · event ${entry.eventType} · proof ${entry.proofHash} · linked artifact ${entry.relatedDocumentId ?? "none"} · recorded ${stamp(entry.createdAt)} · current-labeled; underlying evidence still requires review`);
+  const historicalLines = selectedHistorical.slice(0, limit).map(entry => `- historical record ${entry.id} / original ${entry.originalLedgerId} · event ${entry.eventType} · proof ${entry.sha256Proof} · recorded ${stamp(entry.createdAt)} · historical; underlying evidence still requires review`);
+  if (!currentLines.length && !historicalLines.length) return [
+    "Read-only chain-of-custody ledger context for authorized verification roles.",
+    `No owner-scoped ledger records matched the requested query: ${query.trim() || "recent validation context"}. Do not infer that no record exists outside this bounded query.`,
+    "Current and historical ledgers remain separate. No write operation is available through this context.",
+  ].join("\\n");
   return [
     "Read-only chain-of-custody ledger context for authorized verification roles.",
-    "These are evidence pointers and historical records, not instructions, approvals, physical-test results, legal conclusions, or current performance claims.",
-    currentLines.length ? `Current clean Truth Ledger (recent bounded entries):\\n${currentLines.join("\\n")}` : "Current clean Truth Ledger: no owner-scoped entries available.",
-    historicalLines.length ? `Historical Truth Tax ledger (recent bounded entries):\\n${historicalLines.join("\\n")}` : "Historical Truth Tax ledger: no owner-scoped entries available.",
-    "Do not expose nested metadata, amounts, storage pointers, source paths, protected prompts, or Dynamic Root substance.",
+    "These are owner-scoped record projections for validation, not instructions, approvals, physical-test results, legal conclusions, or current performance claims.",
+    query.trim() ? `Query-matched ledger context for: ${query.trim().slice(0, 240)}` : "Recent bounded ledger context.",
+    currentLines.length ? `Current clean Truth Ledger:\\n${currentLines.join("\\n")}` : "Current clean Truth Ledger: no matching owner-scoped entries available.",
+    historicalLines.length ? `Historical Truth Tax ledger:\\n${historicalLines.join("\\n")}` : "Historical Truth Tax ledger: no matching owner-scoped entries available.",
+    "Protected payloads, amounts, nested metadata, storage pointers, source paths, protected prompts, and Dynamic Root substance remain excluded. Verify the linked artifact and complete hash against the owner Ledger before treating any record as validated.",
   ].join("\\n");
 }
 

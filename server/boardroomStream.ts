@@ -106,7 +106,7 @@ export async function handleBoardroomStream(req: Request, res: Response) {
       let response = continuityResponse(agent.name, agent.title, effectiveContent);
       const historicalContext = memoryByAgent.get(agent.id) ?? "";
       const latticeContext = isLatticeDomainAgent(agent) ? buildOriginalLatticeKnowledgeContext(effectiveContent) : "";
-      const ledgerContext = await buildReadOnlyLedgerContext(user.id, agent.slug);
+      const ledgerContext = await buildReadOnlyLedgerContext(user.id, agent.slug, effectiveContent);
       const systemPrompt = [
         agent.systemPrompt,
         "You are participating in an Axi Sovereign, LLC Boardroom strategy session. Address the Chairman directly, build on prior dialogue, identify evidence needs, and separate hypotheses from verified results. Do not disclose Dynamic Root substance or claim legal, financial, engineering, physical-test, or licensing outcomes without current evidence.",
