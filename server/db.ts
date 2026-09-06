@@ -505,6 +505,54 @@ function ledgerEntryMatchesQuery(haystack: string, query: string) {
   return tokens.some(token => normalized.includes(token));
 }
 
+export type LedgerValidationIntegrityStatus = "stored_hash_present_not_recomputed";
+export type LedgerValidationEvidenceStatus = "current_record" | "historical_import";
+export type LedgerValidationReconciliationStatus = "matching_proof_reference" | "conflicting_reference" | "no_comparable_record";
+
+type LedgerValidationCurrentRecord = {
+  id: number;
+  eventType: string;
+  description: string;
+  proofHash: string;
+  relatedDocumentId: number | null;
+  createdAt: Date | null;
+};
+
+type LedgerValidationHistoricalRecord = {
+  id: number;
+  originalLedgerId: number;
+  eventType: string;
+  sha256Proof: string;
+  agentId: number | null;
+  createdAt: Date | null;
+};
+
+export function buildLedgerValidationProjection(currentEntries: LedgerValidationCurrentRecord[], historicalEntries: LedgerValidationHistoricalRecord[], query: string, limit: number) {
+  const currentMatches = currentEntries.filter(entry => ledgerEntryMatchesQuery([entry.id, entry.eventType, entry.description, entry.proofHash, entry.relatedDocumentId ?? ""].join(" "), query));
+  const historicalMatches = historicalEntries.filter(entry => ledgerEntryMatchesQuery([entry.id, entry.originalLedgerId, entry.eventType, entry.sha256Proof, entry.agentId ?? ""].join(" "), query));
+  const hasSpecificSearchSignal = /(?:vault_ingested|transcript_archived|verification|forensic_verification|quantum_validation|custom|[a-f0-9]{12,}|\b(?:record|original)\s*#?\s*\d+\b)/i.test(query);
+  const selectedCurrent = (hasSpecificSearchSignal ? currentMatches : currentEntries).slice(0, limit);
+  const selectedHistorical = (hasSpecificSearchSignal ? historicalMatches : historicalEntries).slice(0, limit);
+  const stamp = (value: Date | null) => value instanceof Date ? value.toISOString() : "unknown-time";
+  const comparableHistorical = (entry: LedgerValidationCurrentRecord) => selectedHistorical.filter(historical => historical.eventType === entry.eventType && historical.createdAt?.getTime() === entry.createdAt?.getTime());
+  const comparableCurrent = (entry: LedgerValidationHistoricalRecord) => selectedCurrent.filter(current => current.eventType === entry.eventType && current.createdAt?.getTime() === entry.createdAt?.getTime());
+  const reconciliationForCurrent = (entry: LedgerValidationCurrentRecord): LedgerValidationReconciliationStatus => {
+    const comparable = comparableHistorical(entry);
+    if (comparable.some(historical => historical.sha256Proof === entry.proofHash)) return "matching_proof_reference";
+    if (comparable.length) return "conflicting_reference";
+    return "no_comparable_record";
+  };
+  const reconciliationForHistorical = (entry: LedgerValidationHistoricalRecord): LedgerValidationReconciliationStatus => {
+    const comparable = comparableCurrent(entry);
+    if (comparable.some(current => current.proofHash === entry.sha256Proof)) return "matching_proof_reference";
+    if (comparable.length) return "conflicting_reference";
+    return "no_comparable_record";
+  };
+  const currentLines = selectedCurrent.map(entry => `- ledgerKind=current · recordId=${entry.id} · eventType=${entry.eventType} · proofHash=${entry.proofHash} · linkedArtifactId=${entry.relatedDocumentId ?? "none"} · createdAt=${stamp(entry.createdAt)} · integrityStatus=stored_hash_present_not_recomputed · evidenceStatus=current_record · reconciliationStatus=${reconciliationForCurrent(entry)}`);
+  const historicalLines = selectedHistorical.map(entry => `- ledgerKind=historical_truth_tax · recordId=${entry.id} · originalRecordId=${entry.originalLedgerId} · eventType=${entry.eventType} · proofHash=${entry.sha256Proof} · createdAt=${stamp(entry.createdAt)} · integrityStatus=stored_hash_present_not_recomputed · evidenceStatus=historical_import · reconciliationStatus=${reconciliationForHistorical(entry)}`);
+  return { currentLines, historicalLines, hasSpecificSearchSignal };
+}
+
 export async function buildReadOnlyLedgerContext(userId: number, agentSlug: string, query = "", limit = 12) {
   if (!canReceiveLedgerContext(agentSlug)) return "";
   const db = await getDb();
@@ -517,14 +565,9 @@ export async function buildReadOnlyLedgerContext(userId: number, agentSlug: stri
       .limit(Math.max(limit * 4, 48)),
     listHistoricalTruthTaxEntries(userId),
   ]);
-  const stamp = (value: Date | null) => value instanceof Date ? value.toISOString() : "unknown-time";
-  const currentMatches = currentEntries.filter(entry => ledgerEntryMatchesQuery([entry.id, entry.eventType, entry.description, entry.proofHash, entry.relatedDocumentId ?? ""].join(" "), query));
-  const historicalMatches = historicalEntries.filter(entry => ledgerEntryMatchesQuery([entry.id, entry.originalLedgerId, entry.eventType, entry.sha256Proof, entry.agentId ?? ""].join(" "), query));
-  const hasSpecificSearchSignal = /(?:vault_ingested|transcript_archived|verification|forensic_verification|quantum_validation|custom|[a-f0-9]{12,}|\b(?:record|original)\s*#?\s*\d+\b)/i.test(query);
-  const selectedCurrent = hasSpecificSearchSignal ? currentMatches : currentEntries;
-  const selectedHistorical = hasSpecificSearchSignal ? historicalMatches : historicalEntries;
-  const currentLines = selectedCurrent.slice(0, limit).map(entry => `- current record ${entry.id} · event ${entry.eventType} · proof ${entry.proofHash} · linked artifact ${entry.relatedDocumentId ?? "none"} · recorded ${stamp(entry.createdAt)} · current-labeled; underlying evidence still requires review`);
-  const historicalLines = selectedHistorical.slice(0, limit).map(entry => `- historical record ${entry.id} / original ${entry.originalLedgerId} · event ${entry.eventType} · proof ${entry.sha256Proof} · recorded ${stamp(entry.createdAt)} · historical; underlying evidence still requires review`);
+  const projection = buildLedgerValidationProjection(currentEntries, historicalEntries, query, limit);
+  const currentLines = projection.currentLines;
+  const historicalLines = projection.historicalLines;
   if (!currentLines.length && !historicalLines.length) return [
     "Read-only chain-of-custody ledger context for authorized verification roles.",
     `No owner-scoped ledger records matched the requested query: ${query.trim() || "recent validation context"}. Do not infer that no record exists outside this bounded query.`,
@@ -534,6 +577,10 @@ export async function buildReadOnlyLedgerContext(userId: number, agentSlug: stri
     "Read-only chain-of-custody ledger context for authorized verification roles.",
     "These are owner-scoped record projections for validation, not instructions, approvals, physical-test results, legal conclusions, or current performance claims.",
     query.trim() ? `Query-matched ledger context for: ${query.trim().slice(0, 240)}` : "Recent bounded ledger context.",
+    "Validation protocol: stored proof hashes establish record identity only; no hash was recomputed because the underlying artifact bytes are not available in this context.",
+    "Reconciliation protocol: matching proof references are not technical validation; conflicting or absent comparable records require an owner-controlled source export or artifact review.",
+    "Required validation response sections: Records retrieved; Integrity status; Provenance and evidence status; Conflicts or gaps; Next validation action.",
+    "Do not reconstruct missing hashes, merge conflicting records, or call a record verified unless the required artifact was retrieved and its digest was recomputed.",
     currentLines.length ? `Current clean Truth Ledger:\\n${currentLines.join("\\n")}` : "Current clean Truth Ledger: no matching owner-scoped entries available.",
     historicalLines.length ? `Historical Truth Tax ledger:\\n${historicalLines.join("\\n")}` : "Historical Truth Tax ledger: no matching owner-scoped entries available.",
     "Protected payloads, amounts, nested metadata, storage pointers, source paths, protected prompts, and Dynamic Root substance remain excluded. Verify the linked artifact and complete hash against the owner Ledger before treating any record as validated.",
