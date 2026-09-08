@@ -52,6 +52,13 @@ describe("Live Meeting voice continuity", () => {
     expect(liveMeeting).toContain("await audioContext.resume()");
   });
 
+  it("surfaces the final transcription-stage detail after retries", () => {
+    const hook = read("client/src/hooks/useLiveMeeting.ts");
+    expect(hook).toContain("const detail = errorMsg.replace");
+    expect(hook).toContain("slice(0, 220)");
+    expect(hook).toContain("${userMessage}: ${detail}. Continuing to listen...");
+  });
+
   it("surfaces a downstream Live Meeting send failure", () => {
     const boardroom = read("client/src/pages/Boardroom.tsx");
     const sse = read("client/src/hooks/useOriginalBoardroomSSE.ts");

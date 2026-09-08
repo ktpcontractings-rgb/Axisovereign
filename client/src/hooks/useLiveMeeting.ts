@@ -203,9 +203,11 @@ export function useLiveMeeting(
             setError(`${userMessage} (attempt ${attempt}/${maxRetries})`);
             await new Promise((resolve) => setTimeout(resolve, backoffMs));
           } else {
-            // Final attempt failed
-            setError(`${userMessage}. Continuing to listen...`);
-            setTimeout(() => setError(null), 4000);
+            // Final attempt failed: retain the provider/stage detail so phone testing can distinguish
+            // upload, storage retrieval, MIME, and transcription-service failures.
+            const detail = errorMsg.replace(/\s+/g, " ").slice(0, 220);
+            setError(`${userMessage}: ${detail}. Continuing to listen...`);
+            setTimeout(() => setError(null), 6000);
           }
         }
       }

@@ -1364,7 +1364,7 @@ const voiceRouter = router({
     const normalizedMime = input.mimeType.split(";", 1)[0]?.trim().toLowerCase() || "audio/webm";
     const ext = normalizedMime.includes("mp3") || normalizedMime.includes("mpeg") ? "mp3" : normalizedMime.includes("wav") ? "wav" : normalizedMime.includes("ogg") ? "ogg" : normalizedMime.includes("mp4") || normalizedMime.includes("m4a") ? "m4a" : "webm";
     const safeName = (input.fileName || `voice-${Date.now()}.${ext}`).replace(/[^a-zA-Z0-9._-]/g, "_");
-    const stored = await storagePut(`axi-sovereign/voice-input/${ctx.user.id}/${Date.now()}-${safeName}`, buffer, input.mimeType || "audio/webm");
+    const stored = await storagePut(`axi-sovereign/voice-input/${ctx.user.id}/${Date.now()}-${safeName}`, buffer, normalizedMime || "audio/webm");
     const downloadable = await storageGet(stored.key);
     return { url: downloadable.url, fileKey: stored.key };
   }),

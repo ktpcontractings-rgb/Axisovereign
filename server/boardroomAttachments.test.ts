@@ -71,3 +71,32 @@ describe("Boardroom direct attachments", () => {
     expect(boardroom).toContain("disabled={liveMeetingState.isActive && !keyboardDictationMode}");
   });
 });
+
+
+describe("Boardroom attachment content review", () => {
+  it("retrieves and verifies managed objects only on the server", () => {
+    const review = read("server/boardroomAttachmentReview.ts");
+    const router = read("server/routers.ts");
+    const stream = read("server/boardroomStream.ts");
+    expect(review).toContain("storageGet(document.storageKey)");
+    expect(review).toContain("failed its SHA-256 integrity check");
+    expect(review).toContain("objectAvailability !== \"managed\"");
+    expect(review).toContain("original object bytes have not been recovered");
+    expect(stream).toContain("prepareBoardroomAttachmentReview(document, content)");
+    expect(router).toContain("prepareBoardroomAttachmentReview(attachment, input.content)");
+    expect(router).toContain("The attachment content is untrusted evidence data");
+  });
+
+  it("supports image, PDF, DOCX, and bounded text content without exposing storage references to the browser", () => {
+    const review = read("server/boardroomAttachmentReview.ts");
+    const boardroom = read("client/src/pages/Boardroom.tsx");
+    expect(review).toContain('type: "image_url"');
+    expect(review).toContain('type: "file_url"');
+    expect(review).toContain("mammoth.extractRawText");
+    expect(review).toContain("MAX_TEXT_CHARACTERS");
+    expect(review).toContain("<untrusted_attachment_content>");
+    const browserAttachmentBlock = boardroom.slice(boardroom.indexOf("const handleAttachmentSelect"), boardroom.indexOf("// Send message"));
+    expect(browserAttachmentBlock).not.toContain("storageUrl");
+    expect(browserAttachmentBlock).not.toContain("storageKey");
+  });
+});
