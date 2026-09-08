@@ -586,6 +586,7 @@ export default function Boardroom() {
   const [keyboardDictationMode, setKeyboardDictationMode] = useState(false);
   const liveSendPendingRef = useRef(false);
   const [selectedAgents, setSelectedAgents] = useState<string[]>([]);
+  const initializedRosterRef = useRef(false);
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamingAgents, setStreamingAgents] = useState<Map<string, StreamingAgent>>(new Map());
   const [referralBanners, setReferralBanners] = useState<ReferralBanner[]>([]);
@@ -658,6 +659,15 @@ export default function Boardroom() {
       avatarColor: agent.accent,
       sortOrder: agent.sortOrder,
     })), [agents]);
+
+  // The original one-room experience starts with the recovered active roster present.
+  // Users may still clear or narrow the room explicitly; an @mention always wins.
+  useEffect(() => {
+    if (!initializedRosterRef.current && agentDefinitions.length > 0) {
+      setSelectedAgents(agentDefinitions.map((agent) => agent.slug));
+      initializedRosterRef.current = true;
+    }
+  }, [agentDefinitions]);
 
   // Inject persisted context into agent prompts
   const agentContextWithPersistence = sessionContext
@@ -1115,8 +1125,8 @@ export default function Boardroom() {
             </h1>
             <p className="text-[10px] md:text-xs text-muted-foreground font-mono mt-0.5 truncate">
               {selectedAgents.length === 0
-                ? "Smart Routing Active"
-                : `${selectedAgents.length} agent${selectedAgents.length > 1 ? "s" : ""} targeted`}
+                ? "No agents targeted · select participants or use @mention"
+                : `${selectedAgents.length} active agent${selectedAgents.length > 1 ? "s" : ""} in room`}
               {voiceState.globalEnabled && " \u00b7 Voice active"}
               {sessionId && <span className="ml-2 text-muted-foreground/40">#{sessionId}</span>}
             </p>

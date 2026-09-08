@@ -594,7 +594,7 @@ const filesRouter = router({
   downloadFile: protectedProcedure.input(z.object({ fileId: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
     const document = await getOwnedVaultDocument(input.fileId, ctx.user.id);
     if (!document || document.status === "rejected") throw new TRPCError({ code: "NOT_FOUND", message: "File not found." });
-    if (document.objectAvailability !== "managed" || !document.storageKey) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The historical Vault record is restored, but the original object bytes are not available in this deployment." });
+    if (document.objectAvailability !== "managed" || !document.storageKey) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The historical Vault record is restored, but the original object requires its former storage authorization and the original object bytes are not available in this deployment." });
     const downloadable = await storageGet(document.storageKey);
     return { url: downloadable.url, fileName: document.fileName, fileType: document.fileType };
   }),
