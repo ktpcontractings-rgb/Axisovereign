@@ -29,6 +29,7 @@ import { ENV } from "./env";
 
 export type TranscribeOptions = {
   audioUrl: string; // URL to the audio file (e.g., S3 URL)
+  mimeType?: string; // Browser-declared recorder MIME type; used when storage serves octet-stream
   language?: string; // Optional: specify language code (e.g., "en", "es", "zh")
   prompt?: string; // Optional: custom prompt for the transcription
 };
@@ -104,7 +105,14 @@ export async function transcribeAudio(
       }
       
       audioBuffer = Buffer.from(await response.arrayBuffer());
-      mimeType = response.headers.get('content-type') || 'audio/mpeg';
+      mimeType = normalizeAudioMimeType(options.mimeType || response.headers.get('content-type') || 'audio/mpeg');
+      if (!audioBuffer.length) {
+        return {
+          error: "Audio file is empty",
+          code: "INVALID_FORMAT",
+          details: "The uploaded recording contained zero bytes"
+        };
+      }
       
       // Check file size (16MB limit)
       const sizeMB = audioBuffer.length / (1024 * 1024);
@@ -197,7 +205,15 @@ export async function transcribeAudio(
 /**
  * Helper function to get file extension from MIME type
  */
-function getFileExtension(mimeType: string): string {
+export function normalizeAudioMimeType(mimeType: string): string {
+  const normalized = mimeType.split(";", 1)[0]?.trim().toLowerCase() || "";
+  if (normalized === "audio/x-wav") return "audio/wav";
+  if (normalized === "audio/x-m4a") return "audio/m4a";
+  return normalized || "audio/mpeg";
+}
+
+export function getFileExtension(mimeType: string): string {
+  const normalized = normalizeAudioMimeType(mimeType);
   const mimeToExt: Record<string, string> = {
     'audio/webm': 'webm',
     'audio/mp3': 'mp3',
@@ -209,7 +225,7 @@ function getFileExtension(mimeType: string): string {
     'audio/mp4': 'm4a',
   };
   
-  return mimeToExt[mimeType] || 'audio';
+  return mimeToExt[normalized] || 'audio';
 }
 
 /**

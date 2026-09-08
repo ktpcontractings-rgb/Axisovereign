@@ -117,6 +117,7 @@ export function useVoiceInput(
         // Step 2: Transcribe via Whisper
         const result = await transcribe.mutateAsync({
           audioUrl,
+          mimeType: audioBlob.type || "audio/webm",
           language: "en",
         });
 

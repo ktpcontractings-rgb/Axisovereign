@@ -147,6 +147,7 @@ export function useLiveMeeting(
           // Transcribe via Whisper with retry
           const result = await transcribe.mutateAsync({
             audioUrl,
+            mimeType: audioBlob.type || "audio/webm",
             language: "en",
           });
 
