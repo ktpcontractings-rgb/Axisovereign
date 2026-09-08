@@ -43,7 +43,7 @@ describe("original 42-agent roster restoration", () => {
     const boardroom = read("client/src/pages/Boardroom.tsx");
     const mentions = read("shared/originalMentions.ts");
     expect(boardroom).toContain("const agentDefinitions = useMemo<AgentDirectoryEntry[]>");
-    expect(boardroom).toContain("extractMentionedSlugs(text, agentDefinitions)");
+    expect(boardroom).toContain("extractMentionedSlugs(normalizedText, agentDefinitions)");
     expect(boardroom).toContain("agentDefinitions.map((d) => d.slug)");
     expect(boardroom).not.toContain('from "@shared/originalAgents"');
     expect(mentions).toContain("agentDefinitions: MentionAgentDirectoryEntry[]");

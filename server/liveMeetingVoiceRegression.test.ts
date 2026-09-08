@@ -52,6 +52,15 @@ describe("Live Meeting voice continuity", () => {
     expect(liveMeeting).toContain("await audioContext.resume()");
   });
 
+  it("normalizes the active session and rejects empty Live Meeting transcripts before send", () => {
+    const boardroom = read("client/src/pages/Boardroom.tsx");
+    expect(boardroom).toContain("const activeSessionId = sessionId !== null && Number.isInteger(sessionId) && sessionId > 0");
+    expect(boardroom).toContain("getActiveSessionQuery.data?.session?.id ?? null");
+    expect(boardroom).toContain("const normalizedText = text.trim()");
+    expect(boardroom).toContain("Live Meeting produced an empty transcript and did not send it.");
+    expect(boardroom).toContain("sessionId: activeSessionId");
+  });
+
   it("surfaces the final transcription-stage detail after retries", () => {
     const hook = read("client/src/hooks/useLiveMeeting.ts");
     expect(hook).toContain("const detail = errorMsg.replace");

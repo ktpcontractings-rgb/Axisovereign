@@ -354,3 +354,6 @@
 
 - [x] Urgent regression: restore visible, active Archimedes, and the recovered source-backed multi-agent roster in the original one-room Boardroom; the UI now initializes every active recovered profile into the room, while Cyrus remains an unrecovered historical lead and is not fabricated as an active profile.
 - [x] Preserve a low-risk checkpoint before further multi-agent changes and do not publish the recent attachment/voice work as the restoration baseline until the Boardroom roster regression is understood; stabilization checkpoint `28d7d230` was saved before the roster repair.
+
+- [x] Repair Live Meeting downstream Boardroom submission: the screenshot confirmed transcription and PDF review succeeded, but the send path rejected the request with `A valid sessionId and content are required`; the client now normalizes the active session, rejects empty transcripts before send, and preserves one active-session message and the working attachment review path. Real-device confirmation remains separate.
+- [ ] Owner-side final confirmation: on the phone browser, verify Live Meeting produces exactly one Boardroom message after the session/content repair, and verify a newly uploaded supported file is readable by an agent and opens from Vault; historical metadata-only records remain unavailable until their bytes are recovered.
