@@ -30,6 +30,42 @@ export const APPROVED_AGENT_TOOLS = [
   {
     type: "function",
     function: {
+      name: "analyze_engineering_text",
+      description: "Analyze explicitly supplied ASCII STL, OBJ, or engineering text for bounded counts and metadata. This is not CAD validity, mesh quality, FEA, or physical validation.",
+      parameters: {
+        type: "object",
+        properties: {
+          fileName: { type: "string" },
+          content: { type: "string", description: "Explicit engineering text, limited to 100,000 characters." },
+        },
+        required: ["fileName", "content"],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "prepare_fea_input",
+      description: "Prepare a structured, reviewable FEA input envelope from explicit owner-supplied parameters. This does not run FEA or validate a physical result.",
+      parameters: {
+        type: "object",
+        properties: {
+          material: { type: "string" },
+          units: { type: "string" },
+          loadCase: { type: "string" },
+          constraints: { type: "string" },
+          meshPlan: { type: "string" },
+          acceptanceTarget: { type: "string" },
+        },
+        required: ["material", "units", "loadCase", "constraints", "meshPlan", "acceptanceTarget"],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
       name: "get_read_only_ledger_context",
       description: "Retrieve a bounded owner-scoped projection of current and historical Ledger records for validation. This tool is read-only and never returns protected payloads, storage keys, or Dynamic Root material.",
       parameters: {
@@ -113,13 +149,52 @@ export function generateReviewableGcodeDraft(input: { machineProfile: string; ma
   return { reviewOnly: true, status: "draft-generated-requires-qualified-review", gcode, provenance: { machineProfile, material, process, toolpathObjective }, approvalRequired: true, physicalValidation: "not-performed" };
 }
 
+export function analyzeEngineeringText(fileName: string, content: string) {
+  const name = fileName.trim().slice(0, 160);
+  const text = content.slice(0, 100_000);
+  const extension = name.toLowerCase().split(".").pop() || "unknown";
+  const vertexCount = (text.match(/^\s*v(?:\s|$)/gim) || []).length;
+  const faceCount = (text.match(/^\s*f(?:\s|$)/gim) || []).length;
+  const facetCount = (text.match(/^\s*facet\s+normal/gim) || []).length;
+  const bounds = [...text.matchAll(/\b([XYZ])\s*[-+]?\d+(?:\.\d+)?/gi)].map(match => match[1]?.toUpperCase()).filter(Boolean);
+  return {
+    reviewOnly: true,
+    fileName: name,
+    extension,
+    characterCount: text.length,
+    vertexCount,
+    faceCount,
+    facetCount,
+    coordinateAxesMentioned: [...new Set(bounds)],
+    status: "metadata-screen-only",
+    evidenceBoundary: "No CAD validity, manifoldness, mesh quality, FEA result, manufacturing readiness, or physical validation was performed.",
+  };
+}
+
+export function prepareFeaInput(input: { material: string; units: string; loadCase: string; constraints: string; meshPlan: string; acceptanceTarget: string }) {
+  const values = Object.values(input).map(value => value.trim().slice(0, 600));
+  if (values.some(value => !value)) return { status: "blocked-missing-input", reviewOnly: true, unresolved: Object.keys(input), physicalValidation: "not-performed" };
+  return {
+    status: "prepared-for-qualified-review",
+    reviewOnly: true,
+    material: input.material.trim().slice(0, 600),
+    units: input.units.trim().slice(0, 120),
+    loadCase: input.loadCase.trim().slice(0, 600),
+    constraints: input.constraints.trim().slice(0, 600),
+    meshPlan: input.meshPlan.trim().slice(0, 600),
+    acceptanceTarget: input.acceptanceTarget.trim().slice(0, 600),
+    physicalValidation: "not-performed",
+    nextAction: "Qualified analyst must confirm units, boundary conditions, mesh convergence, solver settings, and acceptance criteria before running or relying on results.",
+  };
+}
+
 export function reviewGcodeProgram(gcode: string, machineProfile = "unspecified") {
-  const normalized = gcode.replace(/\\r/g, "").slice(0, 50_000);
-  const lines = normalized.split("\\n");
-  const commands = lines.filter(line => /^\\s*[GMTFSEXYZIJKR]/i.test(line) && !/^\\s*[;(]/.test(line));
+  const normalized = gcode.replace(/\r/g, "").slice(0, 50_000);
+  const lines = normalized.split("\n");
+  const commands = lines.filter(line => /^\s*[GMTFSEXYZIJKR]/i.test(line) && !/^\s*[;(]/.test(line));
   const forbiddenPatterns = [
-    /\\bM(?:3|4|5|6|7|8|9|30)\\b/i,
-    /\\bG(0|1|2|3|28|29|30|31|32|92)\\b/i,
+    /\bM(?:3|4|5|6|7|8|9|30)\b/i,
+    /\bG(0|1|2|3|28|29|30|31|32|92)\b/i,
   ];
   const flaggedLines = lines.reduce<number[]>((result, line, index) => {
     if (forbiddenPatterns.some(pattern => pattern.test(line))) result.push(index + 1);
@@ -146,6 +221,19 @@ async function executeApprovedTool(agentSlug: string, userId: number, call: Tool
     const required = ["machineProfile", "material", "process", "toolpathObjective", "units", "parameters"] as const;
     if (required.some(key => typeof args[key] !== "string" || !(args[key] as string).trim())) return { ok: false, error: "Tool denied: all explicit Root operation inputs are required; hidden geometry and unstated parameters are not accepted." };
     return { ok: false, tool: name, authorization: "restricted-server-side-only", status: "root_provider_unavailable", message: "No verified server-side Dynamic Root provider is installed in the recovered project. No geometry, G-code, validation result, or substitute hash was produced." };
+  }
+  if (name === "analyze_engineering_text") {
+    let args: Record<string, unknown> = {};
+    try { args = JSON.parse(call.function?.arguments || "{}"); } catch { return { ok: false, error: "Tool denied: malformed engineering-file arguments." }; }
+    if (typeof args.fileName !== "string" || typeof args.content !== "string" || !args.fileName.trim() || !args.content.trim()) return { ok: false, error: "Tool denied: explicit fileName and content are required." };
+    return { ok: true, tool: name, authorization: "owner-scoped-review-only", result: analyzeEngineeringText(args.fileName, args.content) };
+  }
+  if (name === "prepare_fea_input") {
+    let args: Record<string, unknown> = {};
+    try { args = JSON.parse(call.function?.arguments || "{}"); } catch { return { ok: false, error: "Tool denied: malformed FEA-input arguments." }; }
+    const keys = ["material", "units", "loadCase", "constraints", "meshPlan", "acceptanceTarget"] as const;
+    if (keys.some(key => typeof args[key] !== "string" || !(args[key] as string).trim())) return { ok: false, error: "Tool denied: all explicit FEA input fields are required." };
+    return { ok: true, tool: name, authorization: "review-only-no-solver-access", result: prepareFeaInput({ material: args.material as string, units: args.units as string, loadCase: args.loadCase as string, constraints: args.constraints as string, meshPlan: args.meshPlan as string, acceptanceTarget: args.acceptanceTarget as string }) };
   }
   if (name === "generate_reviewable_gcode_draft") {
     let args: Record<string, unknown> = {};

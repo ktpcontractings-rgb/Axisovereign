@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { APPROVED_AGENT_TOOLS, generateReviewableGcodeDraft, isLedgerToolAuthorized, isRootToolAuthorized, reviewGcodeProgram } from "./agentTools";
+import { APPROVED_AGENT_TOOLS, analyzeEngineeringText, generateReviewableGcodeDraft, isLedgerToolAuthorized, isRootToolAuthorized, prepareFeaInput, reviewGcodeProgram } from "./agentTools";
 import { readFileSync } from "node:fs";
 
 const streamSource = readFileSync(new URL("./boardroomStream.ts", import.meta.url), "utf8");
@@ -7,11 +7,13 @@ const toolSource = readFileSync(new URL("./agentTools.ts", import.meta.url), "ut
 
 describe("approved Boardroom agent tools", () => {
   it("exposes only the bounded read-only ledger tool", () => {
-    expect(APPROVED_AGENT_TOOLS).toHaveLength(4);
+    expect(APPROVED_AGENT_TOOLS).toHaveLength(6);
     expect(APPROVED_AGENT_TOOLS[0].function.name).toBe("apply_dynamic_root");
-    expect(APPROVED_AGENT_TOOLS[1].function.name).toBe("get_read_only_ledger_context");
-    expect(APPROVED_AGENT_TOOLS[2].function.name).toBe("review_gcode_program");
-    expect(APPROVED_AGENT_TOOLS[3].function.name).toBe("generate_reviewable_gcode_draft");
+    expect(APPROVED_AGENT_TOOLS[1].function.name).toBe("analyze_engineering_text");
+    expect(APPROVED_AGENT_TOOLS[2].function.name).toBe("prepare_fea_input");
+    expect(APPROVED_AGENT_TOOLS[3].function.name).toBe("get_read_only_ledger_context");
+    expect(APPROVED_AGENT_TOOLS[4].function.name).toBe("review_gcode_program");
+    expect(APPROVED_AGENT_TOOLS[5].function.name).toBe("generate_reviewable_gcode_draft");
     expect(APPROVED_AGENT_TOOLS[0].function.parameters.additionalProperties).toBe(false);
     expect(toolSource).toContain("owner-scoped-read-only");
     expect(toolSource).toContain("artifact-digest-not-recomputed");
@@ -34,6 +36,25 @@ describe("approved Boardroom agent tools", () => {
     expect(isRootToolAuthorized("molecular-engineer")).toBe(true);
     expect(isRootToolAuthorized("sarah-mitchell")).toBe(false);
     expect(isRootToolAuthorized("cyrus")).toBe(false);
+  });
+
+  it("screens explicit engineering text without claiming CAD or FEA validity", () => {
+    const result = analyzeEngineeringText("coupon.obj", `v 0 0 0
+v 1 0 0
+f 1 2 3
+`);
+    expect(result.reviewOnly).toBe(true);
+    expect(result.vertexCount).toBe(2);
+    expect(result.faceCount).toBe(1);
+    expect(result.evidenceBoundary).toContain("No CAD validity");
+  });
+
+  it("prepares FEA inputs without running a solver or claiming physical validation", () => {
+    const result = prepareFeaInput({ material: "Ti-6Al-4V", units: "mm, MPa", loadCase: "compression", constraints: "fixed base", meshPlan: "convergence study", acceptanceTarget: "owner-supplied target" });
+    expect(result.status).toBe("prepared-for-qualified-review");
+    expect(result.reviewOnly).toBe(true);
+    expect(result.physicalValidation).toBe("not-performed");
+    expect(result.nextAction).toContain("Qualified analyst");
   });
 
   it("generates only reviewable drafts from explicit parameters", () => {
