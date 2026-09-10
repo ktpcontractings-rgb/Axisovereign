@@ -23,6 +23,7 @@ import {
   createMachineSpecificGcodeReview,
   createLicenseOpportunity,
   listLicenseOpportunities,
+  listLicensingInteractions,
   updateLicenseOpportunityStatus,
   createLicensePackage,
   createLicensePackageDelivery,
@@ -628,6 +629,7 @@ const historicalLedgerRouter = router({
 
 const licensingRouter = router({
   opportunities: adminProcedure.query(async ({ ctx }) => listLicenseOpportunities(ctx.user.id)),
+  interactions: adminProcedure.query(async ({ ctx }) => listLicensingInteractions(ctx.user.id)),
   createOpportunity: adminProcedure.input(z.object({
     title: z.string().trim().min(3).max(256),
     sector: z.enum(["space", "materials", "manufacturing", "biomedical", "cryptology", "other"]),
