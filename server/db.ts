@@ -18,6 +18,7 @@ import {
   ipReleaseAuthorizations,
   InsertUser,
   licenseOpportunities,
+  licensingInteractions,
   licensePackageArtifacts,
   licensePackageDeliveries,
   licensePackageWorkItems,
@@ -294,6 +295,18 @@ export async function createLicenseOpportunity(input: typeof licenseOpportunitie
 export async function listLicenseOpportunities(ownerId: number) {
   const db = await getDb();
   return db ? db.select().from(licenseOpportunities).where(eq(licenseOpportunities.accountableOwnerId, ownerId)).orderBy(desc(licenseOpportunities.id)) : [];
+}
+
+export async function recordLicensingInteraction(input: typeof licensingInteractions.$inferInsert) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const result = await db.insert(licensingInteractions).values({ ...input, externalActionPerformed: false });
+  return Number(result[0].insertId);
+}
+
+export async function listLicensingInteractions(ownerId: number) {
+  const db = await getDb();
+  return db ? db.select().from(licensingInteractions).where(eq(licensingInteractions.ownerId, ownerId)).orderBy(desc(licensingInteractions.id)) : [];
 }
 
 export async function getOwnedLicenseOpportunity(id: number, ownerId: number) {

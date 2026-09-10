@@ -1,5 +1,6 @@
+import { createHash } from "node:crypto";
 import { invokeLLM, type InvokeLLMInput, type LLMMessage, type LLMResponse } from "./_core/llm";
-import { buildReadOnlyLedgerContext } from "./db";
+import { buildReadOnlyLedgerContext, recordLicensingInteraction } from "./db";
 
 const AUTHORIZED_LEDGER_AGENTS = new Set(["sigma", "archimedes", "sarah-mitchell", "david-thompson"]);
 const AUTHORIZED_ROOT_AGENTS = new Set(["sigma", "archimedes", "lattice-engineering-agent", "molecular-engineer"]);
@@ -180,6 +181,27 @@ export const APPROVED_AGENT_TOOLS = [
           target: { type: "string" },
         },
         required: ["materials", "target"],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "record_licensing_interaction",
+      description: "Persist an owner-scoped summary of an inbound licensing response or an outbound draft for audit and follow-up. The application always records externalActionPerformed=false and never sends the communication.",
+      parameters: {
+        type: "object",
+        properties: {
+          counterparty: { type: "string" },
+          direction: { type: "string", enum: ["inbound", "outbound_draft"] },
+          subject: { type: "string" },
+          summary: { type: "string" },
+          classification: { type: "string", enum: ["interest_or_discovery", "diligence_or_confidentiality", "commercial_discussion", "unclassified_inbound", "draft_only"] },
+          status: { type: "string", enum: ["received", "drafted", "chairman_review", "archived"] },
+          sourceReference: { type: "string" },
+        },
+        required: ["counterparty", "direction", "summary", "classification", "status"],
         additionalProperties: false,
       },
     },
@@ -465,6 +487,31 @@ async function executeApprovedTool(agentSlug: string, userId: number, call: Tool
     try { args = JSON.parse(call.function?.arguments || "{}"); } catch { return { ok: false, error: "Tool denied: malformed data-room arguments." }; }
     if (typeof args.materials !== "string" || typeof args.target !== "string" || !args.materials.trim() || !args.target.trim()) return { ok: false, error: "Tool denied: materials and target are required." };
     return { ok: true, tool: name, authorization: "internal-counsel-gated", result: buildNonconfidentialDataRoomIndex({ materials: args.materials, target: args.target }) };
+  }
+  if (name === "record_licensing_interaction") {
+    let args: Record<string, unknown> = {};
+    try { args = JSON.parse(call.function?.arguments || "{}"); } catch { return { ok: false, error: "Tool denied: malformed interaction-record arguments." }; }
+    const required = ["counterparty", "direction", "summary", "classification", "status"] as const;
+    if (required.some(key => typeof args[key] !== "string" || !(args[key] as string).trim())) return { ok: false, error: "Tool denied: counterparty, direction, summary, classification, and status are required." };
+    if (!["inbound", "outbound_draft"].includes(args.direction as string)) return { ok: false, error: "Tool denied: unsupported interaction direction." };
+    if (!["interest_or_discovery", "diligence_or_confidentiality", "commercial_discussion", "unclassified_inbound", "draft_only"].includes(args.classification as string)) return { ok: false, error: "Tool denied: unsupported interaction classification." };
+    if (!["received", "drafted", "chairman_review", "archived"].includes(args.status as string)) return { ok: false, error: "Tool denied: unsupported interaction status." };
+    const summary = (args.summary as string).trim().slice(0, MAX_LICENSE_TEXT);
+    const contentHash = createHash("sha256").update(JSON.stringify({ counterparty: args.counterparty, direction: args.direction, subject: args.subject ?? null, summary })).digest("hex");
+    const interactionId = await recordLicensingInteraction({
+      ownerId: userId,
+      counterparty: (args.counterparty as string).trim().slice(0, 512),
+      direction: args.direction as "inbound" | "outbound_draft",
+      subject: typeof args.subject === "string" ? args.subject.trim().slice(0, 512) : null,
+      summary,
+      contentHash,
+      classification: args.classification as "interest_or_discovery" | "diligence_or_confidentiality" | "commercial_discussion" | "unclassified_inbound" | "draft_only",
+      status: args.status as "received" | "drafted" | "chairman_review" | "archived",
+      externalActionPerformed: false,
+      sourceReference: typeof args.sourceReference === "string" ? args.sourceReference.trim().slice(0, 512) : null,
+      recordedBy: userId,
+    });
+    return { ok: true, tool: name, authorization: "owner-scoped-persistent-no-send", interactionId, contentHash, externalActionPerformed: false };
   }
   if (name === "classify_licensing_response") {
     let args: Record<string, unknown> = {};

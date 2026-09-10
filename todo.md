@@ -370,3 +370,4 @@
 
 - [ ] Build the complete licensing-mission operating model: map specialized agents to roles, behaviors, cross-agent referrals, tool permissions, evidence responsibilities, commercial decisions, outreach drafting, response tracking, and Chairman-controlled external execution.
 - [x] Implement the first internal licensing-mission tool layer: evidence-bound diligence briefs, staged plans, specialist referrals, non-confidential data-room indexing, draft-only outreach, and inbound-response classification; full 124-test suite, TypeScript, and production build pass. Persistent task/response records and external execution remain intentionally pending.
+- [x] Add persistent owner-scoped licensing interaction tracking for inbound responses and outbound drafts: store bounded summaries, content hashes, classification/status, source reference, and forced `externalActionPerformed=false`; full 124-test suite, TypeScript, production build, and additive database migration pass.

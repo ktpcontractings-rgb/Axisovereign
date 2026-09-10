@@ -7,7 +7,7 @@ const toolSource = readFileSync(new URL("./agentTools.ts", import.meta.url), "ut
 
 describe("approved Boardroom agent tools", () => {
   it("exposes only the bounded read-only ledger tool", () => {
-    expect(APPROVED_AGENT_TOOLS).toHaveLength(12);
+    expect(APPROVED_AGENT_TOOLS).toHaveLength(13);
     expect(APPROVED_AGENT_TOOLS[0].function.name).toBe("apply_dynamic_root");
     expect(APPROVED_AGENT_TOOLS[1].function.name).toBe("analyze_engineering_text");
     expect(APPROVED_AGENT_TOOLS[2].function.name).toBe("prepare_fea_input");
@@ -18,8 +18,9 @@ describe("approved Boardroom agent tools", () => {
     expect(APPROVED_AGENT_TOOLS[7].function.name).toBe("plan_licensing_next_steps");
     expect(APPROVED_AGENT_TOOLS[8].function.name).toBe("route_licensing_workstream");
     expect(APPROVED_AGENT_TOOLS[9].function.name).toBe("build_nonconfidential_data_room_index");
-    expect(APPROVED_AGENT_TOOLS[10].function.name).toBe("classify_licensing_response");
-    expect(APPROVED_AGENT_TOOLS[11].function.name).toBe("draft_licensing_outreach");
+    expect(APPROVED_AGENT_TOOLS[10].function.name).toBe("record_licensing_interaction");
+    expect(APPROVED_AGENT_TOOLS[11].function.name).toBe("classify_licensing_response");
+    expect(APPROVED_AGENT_TOOLS[12].function.name).toBe("draft_licensing_outreach");
     expect(APPROVED_AGENT_TOOLS[0].function.parameters.additionalProperties).toBe(false);
     expect(toolSource).toContain("owner-scoped-read-only");
     expect(toolSource).toContain("artifact-digest-not-recomputed");

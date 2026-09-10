@@ -579,6 +579,24 @@ export const ipReleaseAuthorizations = mysqlTable("ip_release_authorizations", {
   revokedAt: timestamp("revokedAt"),
 });
 
+/** Internal licensing interaction ledger; records summaries and hashes, never autonomous external sending or legal effect. */
+export const licensingInteractions = mysqlTable("licensing_interactions", {
+  id: int("id").autoincrement().primaryKey(),
+  ownerId: int("ownerId").notNull(),
+  counterparty: varchar("counterparty", { length: 512 }).notNull(),
+  direction: mysqlEnum("licensingInteractionDirection", ["inbound", "outbound_draft"]).notNull(),
+  subject: varchar("subject", { length: 512 }),
+  summary: text("summary").notNull(),
+  contentHash: varchar("contentHash", { length: 64 }).notNull(),
+  classification: mysqlEnum("licensingInteractionClassification", ["interest_or_discovery", "diligence_or_confidentiality", "commercial_discussion", "unclassified_inbound", "draft_only"]).notNull(),
+  status: mysqlEnum("licensingInteractionStatus", ["received", "drafted", "chairman_review", "archived"]).default("received").notNull(),
+  externalActionPerformed: boolean("externalActionPerformed").default(false).notNull(),
+  sourceReference: varchar("sourceReference", { length: 512 }),
+  recordedBy: int("recordedBy").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
 /** Machine-specific human review metadata only; application code permanently records productionReady as false. */
 export const machineSpecificGcodeReviews = mysqlTable("machine_specific_gcode_reviews", {
   id: int("id").autoincrement().primaryKey(),
