@@ -4,6 +4,7 @@ import { buildReadOnlyLedgerContext } from "./db";
 const AUTHORIZED_LEDGER_AGENTS = new Set(["sigma", "archimedes", "sarah-mitchell", "david-thompson"]);
 const AUTHORIZED_ROOT_AGENTS = new Set(["sigma", "archimedes", "lattice-engineering-agent", "molecular-engineer"]);
 const MAX_TOOL_ROUNDS = 2;
+const MAX_LICENSE_TEXT = 4_000;
 const MAX_QUERY_LENGTH = 240;
 
 export const APPROVED_AGENT_TOOLS = [
@@ -114,6 +115,110 @@ export const APPROVED_AGENT_TOOLS = [
       },
     },
   },
+  {
+    type: "function",
+    function: {
+      name: "build_licensing_diligence_brief",
+      description: "Build an internal, evidence-bound licensing diligence brief from explicit inputs. Separates verified facts, source-provided claims, evidence gaps, required artifacts, and Chairman approvals. Never contacts a counterparty or represents a partnership as agreed.",
+      parameters: {
+        type: "object",
+        properties: {
+          target: { type: "string" },
+          offering: { type: "string" },
+          evidenceSummary: { type: "string" },
+          requestedOutcome: { type: "string" },
+        },
+        required: ["target", "offering", "evidenceSummary", "requestedOutcome"],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "plan_licensing_next_steps",
+      description: "Create a staged internal licensing plan with technical, legal, security, commercial, and approval gates. It may assign work to specialists but cannot send messages or execute external actions.",
+      parameters: {
+        type: "object",
+        properties: {
+          target: { type: "string" },
+          objective: { type: "string" },
+          evidenceStatus: { type: "string" },
+          constraints: { type: "string" },
+        },
+        required: ["target", "objective", "evidenceStatus", "constraints"],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "route_licensing_workstream",
+      description: "Route a licensing objective to specialist agents and define internal handoffs without contacting external parties or assigning authority to an agent outside its domain.",
+      parameters: {
+        type: "object",
+        properties: {
+          objective: { type: "string" },
+          evidenceStatus: { type: "string" },
+          constraints: { type: "string" },
+        },
+        required: ["objective", "evidenceStatus", "constraints"],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "build_nonconfidential_data_room_index",
+      description: "Build an internal index of materials suitable for a non-confidential licensing pre-screen, labeling each item by evidence status and whether counsel approval is required before disclosure.",
+      parameters: {
+        type: "object",
+        properties: {
+          materials: { type: "string", description: "One material per line with its current evidence status." },
+          target: { type: "string" },
+        },
+        required: ["materials", "target"],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "classify_licensing_response",
+      description: "Classify an explicit inbound licensing or partnership response and produce internal next actions. Never sends a reply or treats interest as an agreement.",
+      parameters: {
+        type: "object",
+        properties: {
+          responseText: { type: "string" },
+          counterparty: { type: "string" },
+        },
+        required: ["responseText", "counterparty"],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "draft_licensing_outreach",
+      description: "Prepare a non-binding, non-confidential licensing outreach draft from explicit inputs. The result is draft-only, requires Chairman approval and human review, and cannot be sent, emailed, or represented as an external communication.",
+      parameters: {
+        type: "object",
+        properties: {
+          recipient: { type: "string" },
+          subject: { type: "string" },
+          offering: { type: "string" },
+          supportedClaims: { type: "string" },
+          requestedMeeting: { type: "string" },
+        },
+        required: ["recipient", "subject", "offering", "supportedClaims", "requestedMeeting"],
+        additionalProperties: false,
+      },
+    },
+  },
 ] as const;
 
 type ToolCall = { id?: string; function?: { name?: string; arguments?: string } };
@@ -188,6 +293,98 @@ export function prepareFeaInput(input: { material: string; units: string; loadCa
   };
 }
 
+export function buildLicensingDiligenceBrief(input: { target: string; offering: string; evidenceSummary: string; requestedOutcome: string }) {
+  const values = Object.values(input).map(value => value.trim().slice(0, MAX_LICENSE_TEXT));
+  if (values.some(value => !value)) return { status: "blocked-missing-input", reviewOnly: true, unresolved: Object.keys(input), externalAction: "not-performed" };
+  return {
+    status: "internal-diligence-brief",
+    reviewOnly: true,
+    target: values[0],
+    offering: values[1],
+    evidenceClassification: ["verified-fact", "source-provided-claim", "hypothesis", "evidence-gap"],
+    suppliedEvidence: values[2],
+    requestedOutcome: values[3],
+    requiredArtifacts: ["ownership and chain-of-title records", "technical evidence package", "security/confidentiality controls", "commercial model and licensing scope", "counterparty-specific diligence answers"],
+    approvalGates: ["Chairman approval of claims", "counsel review of IP/confidentiality language", "technical lead review", "Chairman approval before any external transmission"],
+    externalAction: "not-performed",
+  };
+}
+
+export function planLicensingNextSteps(input: { target: string; objective: string; evidenceStatus: string; constraints: string }) {
+  const values = Object.values(input).map(value => value.trim().slice(0, MAX_LICENSE_TEXT));
+  if (values.some(value => !value)) return { status: "blocked-missing-input", reviewOnly: true, unresolved: Object.keys(input), externalAction: "not-performed" };
+  return {
+    status: "internal-licensing-plan",
+    reviewOnly: true,
+    target: values[0],
+    objective: values[1],
+    evidenceStatus: values[2],
+    constraints: values[3],
+    stages: [
+      { stage: "evidence", owner: "SIGMA + Legal/Evidence", output: "claim register, source links, hash/provenance status, evidence gaps" },
+      { stage: "technical", owner: "Archimedes + engineering specialists", output: "non-confidential capability brief, test plan, unresolved parameters" },
+      { stage: "commercial", owner: "Commercial/Finance", output: "licensing model, pilot scope, pricing assumptions, counterparties" },
+      { stage: "outreach", owner: "Chairman + counsel", output: "approved draft and recipient-specific package" },
+      { stage: "follow-up", owner: "SIGMA coordinator", output: "response classification, next-task assignments, audit record" },
+    ],
+    prohibitions: ["no external send", "no claim of partnership or validation", "no disclosure of protected Root substance", "no commitment, pricing, or legal representation without approval"],
+    externalAction: "not-performed",
+  };
+}
+
+export function routeLicensingWorkstream(input: { objective: string; evidenceStatus: string; constraints: string }) {
+  const values = Object.values(input).map(value => value.trim().slice(0, MAX_LICENSE_TEXT));
+  if (values.some(value => !value)) return { status: "blocked-missing-input", reviewOnly: true, unresolved: Object.keys(input), externalAction: "not-performed" };
+  return {
+    status: "internal-specialist-routing",
+    reviewOnly: true,
+    objective: values[0],
+    evidenceStatus: values[1],
+    constraints: values[2],
+    referrals: [
+      { specialist: "SIGMA", responsibility: "coordinate evidence, dependencies, and final synthesis" },
+      { specialist: "Archimedes", responsibility: "technical architecture, reproducibility, and engineering evidence" },
+      { specialist: "Sarah Mitchell", responsibility: "IP chain, confidentiality, legal-risk triage, and document boundaries" },
+      { specialist: "Finance/Commercial lead", responsibility: "licensing model, pricing assumptions, counterparties, and milestones" },
+      { specialist: "Security/Operations lead", responsibility: "deployment, access controls, vendor diligence, and operational readiness" },
+    ],
+    handoffProtocol: ["each specialist labels facts versus claims", "unresolved dependencies become tasks", "SIGMA consolidates without upgrading evidence status", "Chairman approves any external action"],
+    externalAction: "not-performed",
+  };
+}
+
+export function buildNonconfidentialDataRoomIndex(input: { materials: string; target: string }) {
+  const materials = input.materials.trim().slice(0, MAX_LICENSE_TEXT);
+  const target = input.target.trim().slice(0, 300);
+  if (!materials || !target) return { status: "blocked-missing-input", reviewOnly: true, unresolved: ["materials", "target"], externalAction: "not-performed" };
+  const entries = materials.split(/\r?\n/).map(line => line.trim()).filter(Boolean).slice(0, 40).map((line, index) => ({ id: `NCDR-${String(index + 1).padStart(3, "0")}`, material: line.slice(0, 500), disclosureStatus: /secret|root|confidential|protected/i.test(line) ? "counsel-review-required" : "candidate-for-nonconfidential-summary" }));
+  return { status: "internal-data-room-index", reviewOnly: true, target, entries, exclusions: ["Dynamic Root substance", "raw trade-secret geometry", "credentials", "unrecomputed hashes presented as verified", "unredacted personal or third-party confidential information"], externalAction: "not-performed" };
+}
+
+export function classifyLicensingResponse(input: { responseText: string; counterparty: string }) {
+  const responseText = input.responseText.trim().slice(0, MAX_LICENSE_TEXT);
+  const counterparty = input.counterparty.trim().slice(0, 300);
+  if (!responseText || !counterparty) return { status: "blocked-missing-input", reviewOnly: true, unresolved: ["responseText", "counterparty"], externalAction: "not-performed" };
+  const lower = responseText.toLowerCase();
+  const category = /meeting|call|discuss|interest|learn more/.test(lower) ? "interest-or-discovery" : /nda|confidential|diligence|security review/.test(lower) ? "diligence-or-confidentiality" : /proposal|term|license|pricing|pilot/.test(lower) ? "commercial-discussion" : "unclassified-inbound";
+  return { status: "internal-response-classification", reviewOnly: true, counterparty, category, responseText, nextActions: ["preserve the original message and metadata", "route to SIGMA and the relevant legal/technical/commercial specialists", "verify every factual assumption", "draft a response for Chairman and counsel review", "do not treat the message as agreement or authorization"], externalAction: "not-performed" };
+}
+
+export function draftLicensingOutreach(input: { recipient: string; subject: string; offering: string; supportedClaims: string; requestedMeeting: string }) {
+  const values = Object.values(input).map(value => value.trim().slice(0, MAX_LICENSE_TEXT));
+  if (values.some(value => !value)) return { status: "blocked-missing-input", reviewOnly: true, unresolved: Object.keys(input), draft: "", externalAction: "not-performed" };
+  const [recipient, subject, offering, supportedClaims, requestedMeeting] = values;
+  return {
+    status: "draft-only-chairman-review-required",
+    reviewOnly: true,
+    recipient,
+    subject,
+    draft: `Dear ${recipient},\n\nAxi-Sovereign is exploring a confidential discussion regarding ${offering}. The current materials support only the following description: ${supportedClaims}. We would welcome an introductory discussion focused on a narrowly defined evaluation or pilot scope, subject to appropriate confidentiality, technical diligence, and mutually agreed terms.\n\nRequested meeting purpose: ${requestedMeeting}.\n\nThis draft is not an offer, license, partnership confirmation, technical certification, or external communication.\n\nSincerely,\nAxi-Sovereign`,
+    requiredReview: ["verify recipient and channel", "confirm every factual claim", "counsel review", "Chairman approval", "record final sent version and response"],
+    externalAction: "not-performed",
+  };
+}
+
 export function reviewGcodeProgram(gcode: string, machineProfile = "unspecified") {
   const normalized = gcode.replace(/\r/g, "").slice(0, 50_000);
   const lines = normalized.split("\n");
@@ -241,6 +438,46 @@ async function executeApprovedTool(agentSlug: string, userId: number, call: Tool
     const required = ["machineProfile", "material", "process", "toolpathObjective", "parameters"] as const;
     if (required.some(key => typeof args[key] !== "string" || !(args[key] as string).trim())) return { ok: false, error: "Tool denied: all explicit generation inputs are required; hidden geometry and unstated parameters are not accepted." };
     return { ok: true, tool: name, authorization: "review-only-owner-approval-required", result: generateReviewableGcodeDraft({ machineProfile: args.machineProfile as string, material: args.material as string, process: args.process as string, toolpathObjective: args.toolpathObjective as string, parameters: args.parameters as string }) };
+  }
+  if (name === "build_licensing_diligence_brief") {
+    let args: Record<string, unknown> = {};
+    try { args = JSON.parse(call.function?.arguments || "{}"); } catch { return { ok: false, error: "Tool denied: malformed licensing-brief arguments." }; }
+    const keys = ["target", "offering", "evidenceSummary", "requestedOutcome"] as const;
+    if (keys.some(key => typeof args[key] !== "string" || !(args[key] as string).trim())) return { ok: false, error: "Tool denied: all licensing-brief inputs are required." };
+    return { ok: true, tool: name, authorization: "internal-review-only-chairman-gated", result: buildLicensingDiligenceBrief({ target: args.target as string, offering: args.offering as string, evidenceSummary: args.evidenceSummary as string, requestedOutcome: args.requestedOutcome as string }) };
+  }
+  if (name === "plan_licensing_next_steps") {
+    let args: Record<string, unknown> = {};
+    try { args = JSON.parse(call.function?.arguments || "{}"); } catch { return { ok: false, error: "Tool denied: malformed licensing-plan arguments." }; }
+    const keys = ["target", "objective", "evidenceStatus", "constraints"] as const;
+    if (keys.some(key => typeof args[key] !== "string" || !(args[key] as string).trim())) return { ok: false, error: "Tool denied: all licensing-plan inputs are required." };
+    return { ok: true, tool: name, authorization: "internal-orchestration-only", result: planLicensingNextSteps({ target: args.target as string, objective: args.objective as string, evidenceStatus: args.evidenceStatus as string, constraints: args.constraints as string }) };
+  }
+  if (name === "route_licensing_workstream") {
+    let args: Record<string, unknown> = {};
+    try { args = JSON.parse(call.function?.arguments || "{}"); } catch { return { ok: false, error: "Tool denied: malformed specialist-routing arguments." }; }
+    const keys = ["objective", "evidenceStatus", "constraints"] as const;
+    if (keys.some(key => typeof args[key] !== "string" || !(args[key] as string).trim())) return { ok: false, error: "Tool denied: all specialist-routing inputs are required." };
+    return { ok: true, tool: name, authorization: "internal-routing-only", result: routeLicensingWorkstream({ objective: args.objective as string, evidenceStatus: args.evidenceStatus as string, constraints: args.constraints as string }) };
+  }
+  if (name === "build_nonconfidential_data_room_index") {
+    let args: Record<string, unknown> = {};
+    try { args = JSON.parse(call.function?.arguments || "{}"); } catch { return { ok: false, error: "Tool denied: malformed data-room arguments." }; }
+    if (typeof args.materials !== "string" || typeof args.target !== "string" || !args.materials.trim() || !args.target.trim()) return { ok: false, error: "Tool denied: materials and target are required." };
+    return { ok: true, tool: name, authorization: "internal-counsel-gated", result: buildNonconfidentialDataRoomIndex({ materials: args.materials, target: args.target }) };
+  }
+  if (name === "classify_licensing_response") {
+    let args: Record<string, unknown> = {};
+    try { args = JSON.parse(call.function?.arguments || "{}"); } catch { return { ok: false, error: "Tool denied: malformed response-classification arguments." }; }
+    if (typeof args.responseText !== "string" || typeof args.counterparty !== "string" || !args.responseText.trim() || !args.counterparty.trim()) return { ok: false, error: "Tool denied: responseText and counterparty are required." };
+    return { ok: true, tool: name, authorization: "internal-review-only-no-reply", result: classifyLicensingResponse({ responseText: args.responseText, counterparty: args.counterparty }) };
+  }
+  if (name === "draft_licensing_outreach") {
+    let args: Record<string, unknown> = {};
+    try { args = JSON.parse(call.function?.arguments || "{}"); } catch { return { ok: false, error: "Tool denied: malformed outreach-draft arguments." }; }
+    const keys = ["recipient", "subject", "offering", "supportedClaims", "requestedMeeting"] as const;
+    if (keys.some(key => typeof args[key] !== "string" || !(args[key] as string).trim())) return { ok: false, error: "Tool denied: all outreach-draft inputs are required." };
+    return { ok: true, tool: name, authorization: "draft-only-chairman-approval-required", result: draftLicensingOutreach({ recipient: args.recipient as string, subject: args.subject as string, offering: args.offering as string, supportedClaims: args.supportedClaims as string, requestedMeeting: args.requestedMeeting as string }) };
   }
   if (name === "review_gcode_program") {
     let args: Record<string, unknown> = {};

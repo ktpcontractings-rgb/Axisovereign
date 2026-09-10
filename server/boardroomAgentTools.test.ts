@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { APPROVED_AGENT_TOOLS, analyzeEngineeringText, generateReviewableGcodeDraft, isLedgerToolAuthorized, isRootToolAuthorized, prepareFeaInput, reviewGcodeProgram } from "./agentTools";
+import { APPROVED_AGENT_TOOLS, analyzeEngineeringText, buildLicensingDiligenceBrief, buildNonconfidentialDataRoomIndex, classifyLicensingResponse, draftLicensingOutreach, generateReviewableGcodeDraft, isLedgerToolAuthorized, isRootToolAuthorized, planLicensingNextSteps, prepareFeaInput, reviewGcodeProgram, routeLicensingWorkstream } from "./agentTools";
 import { readFileSync } from "node:fs";
 
 const streamSource = readFileSync(new URL("./boardroomStream.ts", import.meta.url), "utf8");
@@ -7,13 +7,19 @@ const toolSource = readFileSync(new URL("./agentTools.ts", import.meta.url), "ut
 
 describe("approved Boardroom agent tools", () => {
   it("exposes only the bounded read-only ledger tool", () => {
-    expect(APPROVED_AGENT_TOOLS).toHaveLength(6);
+    expect(APPROVED_AGENT_TOOLS).toHaveLength(12);
     expect(APPROVED_AGENT_TOOLS[0].function.name).toBe("apply_dynamic_root");
     expect(APPROVED_AGENT_TOOLS[1].function.name).toBe("analyze_engineering_text");
     expect(APPROVED_AGENT_TOOLS[2].function.name).toBe("prepare_fea_input");
     expect(APPROVED_AGENT_TOOLS[3].function.name).toBe("get_read_only_ledger_context");
     expect(APPROVED_AGENT_TOOLS[4].function.name).toBe("review_gcode_program");
     expect(APPROVED_AGENT_TOOLS[5].function.name).toBe("generate_reviewable_gcode_draft");
+    expect(APPROVED_AGENT_TOOLS[6].function.name).toBe("build_licensing_diligence_brief");
+    expect(APPROVED_AGENT_TOOLS[7].function.name).toBe("plan_licensing_next_steps");
+    expect(APPROVED_AGENT_TOOLS[8].function.name).toBe("route_licensing_workstream");
+    expect(APPROVED_AGENT_TOOLS[9].function.name).toBe("build_nonconfidential_data_room_index");
+    expect(APPROVED_AGENT_TOOLS[10].function.name).toBe("classify_licensing_response");
+    expect(APPROVED_AGENT_TOOLS[11].function.name).toBe("draft_licensing_outreach");
     expect(APPROVED_AGENT_TOOLS[0].function.parameters.additionalProperties).toBe(false);
     expect(toolSource).toContain("owner-scoped-read-only");
     expect(toolSource).toContain("artifact-digest-not-recomputed");
@@ -66,6 +72,37 @@ f 1 2 3
     expect(draft.gcode).toContain("Ti-6Al-4V");
     expect(reviewGcodeProgram(draft.gcode, "LPBF-01").reviewOnly).toBe(true);
     expect(reviewGcodeProgram(draft.gcode, "LPBF-01").evidenceBoundary).toContain("physical validation");
+  });
+
+  it("builds an evidence-bound licensing brief and staged operating plan", () => {
+    const brief = buildLicensingDiligenceBrief({ target: "Banking security counterparty", offering: "Dynamic Root licensing discussion", evidenceSummary: "Owner-supplied assignment and technical records; independent recomputation pending", requestedOutcome: "Confidential evaluation meeting" });
+    expect(brief.status).toBe("internal-diligence-brief");
+    expect(brief.requiredArtifacts).toContain("ownership and chain-of-title records");
+    expect(brief.approvalGates).toContain("Chairman approval before any external transmission");
+    const plan = planLicensingNextSteps({ target: "Banking security counterparty", objective: "Prepare a diligence-ready pilot discussion", evidenceStatus: "Stored hashes; source artifacts require review", constraints: "No external send without Chairman approval" });
+    expect(plan.status).toBe("internal-licensing-plan");
+    expect(plan.stages).toHaveLength(5);
+    expect(plan.prohibitions).toContain("no external send");
+  });
+
+  it("creates draft-only outreach and never represents an external action as complete", () => {
+    const draft = draftLicensingOutreach({ recipient: "Bank security team", subject: "Confidential evaluation discussion", offering: "Axi-Sovereign security technology", supportedClaims: "Documented owner-supplied materials are available for controlled review", requestedMeeting: "Discuss evaluation scope and diligence requirements" });
+    expect(draft.status).toBe("draft-only-chairman-review-required");
+    expect(draft.externalAction).toBe("not-performed");
+    expect(draft.draft).toContain("This draft is not an offer");
+    expect(draft.requiredReview).toContain("Chairman approval");
+  });
+
+  it("routes specialists, indexes safe materials, and classifies inbound responses without replying", () => {
+    const routing = routeLicensingWorkstream({ objective: "Prepare a security licensing pilot", evidenceStatus: "Owner-supplied claims; diligence pending", constraints: "No external send" });
+    expect(routing.status).toBe("internal-specialist-routing");
+    expect(routing.referrals).toHaveLength(5);
+    const room = buildNonconfidentialDataRoomIndex({ target: "Banking counterparty", materials: "Public capability brief\nDynamic Root geometry — protected\nStored patent assignment — counsel review" });
+    expect(room.status).toBe("internal-data-room-index");
+    expect(room.entries?.[1]?.disclosureStatus).toBe("counsel-review-required");
+    const response = classifyLicensingResponse({ counterparty: "Forge Digital", responseText: "We would be happy to discuss your NX and Simcenter needs on a call." });
+    expect(response.category).toBe("interest-or-discovery");
+    expect(response.externalAction).toBe("not-performed");
   });
 
   it("uses the shared tool loop in the canonical one-room stream", () => {
