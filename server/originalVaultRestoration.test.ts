@@ -35,7 +35,10 @@ describe("original Vault metadata restoration", () => {
     expect(schema).toContain('objectAvailability: mysqlEnum("objectAvailability"');
     expect(router).toContain('if (document.objectAvailability !== "managed")');
     expect(router).toContain("Historical metadata cannot be verified as an available Vault document");
-    expect(router).toContain("historical Vault record is restored, but the original object requires its former storage authorization");
+    expect(router).toContain("former storage authorization");
+    expect(router).toContain("const isHistoricalMetadataOnly");
+    expect(router).toContain("no download link can be issued");
+    expect(router).toContain("The managed Vault object could not be authorized by storage");
     expect(fileManager).toContain("Historical metadata recovered; original object authorization required");
     expect(vaultPage).toContain('document.status === "pending" && document.objectAvailability === "managed"');
   });

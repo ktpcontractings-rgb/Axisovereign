@@ -493,6 +493,11 @@ const sessionRouter = router({
   startNewSession: protectedProcedure.mutation(async ({ ctx }) => ({ session: await createBoardroomSession(ctx.user.id), success: true as const })),
 });
 
+const isHistoricalMetadataOnly = (document: { metadata?: unknown; originalVaultDocumentId?: number | null }) => {
+  const metadata = document.metadata && typeof document.metadata === "object" ? document.metadata as Record<string, unknown> : {};
+  return (document.originalVaultDocumentId !== null && document.originalVaultDocumentId !== undefined) || metadata.historyImported === true || metadata.historicalMetadataWithheld === true;
+};
+
 const vaultRouter = router({
   list: adminProcedure.query(async () => (await listVaultDocuments()).map(document => ({
     id: document.id,
@@ -502,7 +507,7 @@ const vaultRouter = router({
     sha256Hash: document.sha256Hash,
     classification: document.classification,
     status: document.status,
-    objectAvailability: document.objectAvailability,
+    objectAvailability: isHistoricalMetadataOnly(document) ? "authorization_required" as const : document.objectAvailability,
     createdAt: document.createdAt,
   }))),
   upload: adminProcedure.input(z.object({
@@ -564,7 +569,7 @@ const filesRouter = router({
         sha256Hash: document.sha256Hash,
         classification: document.classification,
         status: document.status,
-        objectAvailability: document.objectAvailability,
+        objectAvailability: isHistoricalMetadataOnly(document) ? "authorization_required" as const : document.objectAvailability,
         createdAt: document.createdAt,
         description: typeof metadata.description === "string" ? metadata.description : null,
         tags: Array.isArray(metadata.tags) ? metadata.tags.filter((tag): tag is string => typeof tag === "string") : [],
@@ -595,9 +600,13 @@ const filesRouter = router({
   downloadFile: protectedProcedure.input(z.object({ fileId: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
     const document = await getOwnedVaultDocument(input.fileId, ctx.user.id);
     if (!document || document.status === "rejected") throw new TRPCError({ code: "NOT_FOUND", message: "File not found." });
-    if (document.objectAvailability !== "managed" || !document.storageKey) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The historical Vault record is restored, but the original object requires its former storage authorization and the original object bytes are not available in this deployment." });
-    const downloadable = await storageGet(document.storageKey);
-    return { url: downloadable.url, fileName: document.fileName, fileType: document.fileType };
+    if (isHistoricalMetadataOnly(document) || document.objectAvailability !== "managed" || !document.storageKey) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "This historical Vault record contains metadata only. Its original object bytes and former storage authorization are not available in this deployment, so no download link can be issued." });
+    try {
+      const downloadable = await storageGet(document.storageKey);
+      return { url: downloadable.url, fileName: document.fileName, fileType: document.fileType };
+    } catch {
+      throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The managed Vault object could not be authorized by storage. No download link was issued; the file must be re-ingested or its storage authorization restored." });
+    }
   }),
   deleteFile: protectedProcedure.input(z.object({ fileId: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
     const document = await getOwnedVaultDocument(input.fileId, ctx.user.id);
