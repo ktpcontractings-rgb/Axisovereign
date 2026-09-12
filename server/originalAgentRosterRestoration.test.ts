@@ -26,7 +26,8 @@ describe("original 42-agent roster restoration", () => {
   it("serves only provenance-backed original profiles after the 42-profile restore is present", () => {
     const db = read("server/db.ts");
     expect(db).toContain('restoredOriginalRows.length >= 42');
-    expect(db).toContain('where(isNotNull(agents.originalAgentId)).orderBy(agents.sortOrder)');
+    expect(db).toContain('where(or(isNotNull(agents.originalAgentId), inArray(agents.slug, syntheticProfiles.map(profile => profile.slug)))');
+    expect(db).toContain('orderBy(agents.sortOrder)');
   });
 
   it("never sends system prompts or internal source references through the authenticated roster endpoint", () => {

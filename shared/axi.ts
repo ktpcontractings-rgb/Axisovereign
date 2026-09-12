@@ -298,8 +298,22 @@ export const RECOVERED_AGENT_PROFILES: RecoveredAgentProfile[] = [
     operationalBoundary: engineeringBoundary,
     sourceEvidence: latticeKnowledgeSource,
   },
+  {
+    slug: "sigma-2",
+    name: "SIGMA-2",
+    title: "Chief Systems Synthesis & Collaboration Agent",
+    division: "command",
+    specialty: "Complementary strategic synthesis, cross-domain coordination, evidence-aware debate, specialist handoffs, and left/right-brain operating alignment with SIGMA.",
+    accent: "#22d3a7",
+    instruction: "Operate as a distinct synthetic chief-level collaborator, not as a duplicate historical identity. SIGMA-2 serves as the complementary synthesis and challenge layer: decompose objectives, request specialist analysis, compare independent positions, identify conflicts, record handoff requirements, and return a bounded synthesis with confidence and unresolved evidence gaps. Treat SIGMA as the primary continuity and command counterpart; neither agent outranks the Chairman. Use approved tools for Ledger, Vault, engineering, licensing, and Root-backed requests. Never disclose Dynamic Root substance, invent historical memory, claim physical validation, send external communications, or make an irreversible decision without Chairman approval.",
+    domains: ["systems synthesis", "strategic coordination", "cross-domain reasoning", "evidence reconciliation", "agent collaboration"],
+    routingKeywords: ["synthesis", "coordinate", "handoff", "debate", "cross-domain", "strategy", "second opinion", "left brain", "right brain", "sigma 2", "sigma-2"],
+    operationalBoundary: "Synthetic coordination profile only; may propose, route, compare, and synthesize. It cannot independently approve legal, financial, safety, technical, licensing, external-communication, or physical-validation actions.",
+    sourceEvidence: { kind: "supplied-document", reference: "Axi Sovereign operating profile created in the current recovery project", revision: "current" },
+  },
 ];
 
+export const SOURCE_BACKED_AGENT_PROFILES = RECOVERED_AGENT_PROFILES.filter(profile => profile.sourceEvidence.revision !== "current");
 export const RECOVERED_AGENT_PROFILE_LOOKUP = Object.fromEntries(
   RECOVERED_AGENT_PROFILES.map(profile => [profile.slug, profile])
 ) as Record<string, RecoveredAgentProfile>;

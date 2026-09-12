@@ -111,9 +111,33 @@ export async function getPortabilityRecordFamilies() {
 export async function ensureRecoveredAgents() {
   const db = await getDb();
   if (!db) return [];
+  const syntheticProfiles = RECOVERED_AGENT_PROFILES.filter(profile => profile.sourceEvidence.revision === "current");
   const restoredOriginalRows = await db.select({ id: agents.id }).from(agents).where(isNotNull(agents.originalAgentId));
   if (restoredOriginalRows.length >= 42) {
-    return db.select().from(agents).where(isNotNull(agents.originalAgentId)).orderBy(agents.sortOrder);
+    for (let index = 0; index < syntheticProfiles.length; index += 1) {
+      const profile = syntheticProfiles[index]!;
+      await db.insert(agents).values({
+        slug: profile.slug,
+        name: profile.name,
+        title: profile.title,
+        division: profile.division,
+        specialty: profile.specialty,
+        systemPrompt: `${AXI_SYSTEM_GUARDRAILS}\n\n${profile.instruction}`,
+        accent: profile.accent,
+        sortOrder: 1000 + index,
+        status: "active",
+      }).onDuplicateKeyUpdate({ set: {
+        name: profile.name,
+        title: profile.title,
+        division: profile.division,
+        specialty: profile.specialty,
+        systemPrompt: `${AXI_SYSTEM_GUARDRAILS}\n\n${profile.instruction}`,
+        accent: profile.accent,
+        sortOrder: 1000 + index,
+        status: "active",
+      } });
+    }
+    return db.select().from(agents).where(or(isNotNull(agents.originalAgentId), inArray(agents.slug, syntheticProfiles.map(profile => profile.slug)))).orderBy(agents.sortOrder);
   }
   for (let sortOrder = 0; sortOrder < RECOVERED_AGENT_PROFILES.length; sortOrder += 1) {
     const profile = RECOVERED_AGENT_PROFILES[sortOrder]!;
