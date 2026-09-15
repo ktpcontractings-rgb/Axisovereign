@@ -1,6 +1,8 @@
-import { and, count, desc, eq, inArray, isNotNull, isNull, notInArray, or } from "drizzle-orm";
+import { and, count, desc, eq, inArray, isNotNull, isNull, like, notInArray, or } from "drizzle-orm";
+import { createHash } from "node:crypto";
 import { drizzle } from "drizzle-orm/mysql2";
 import {
+  agentCollaborationHandoffs,
   agentEvaluationRuns,
   agents,
   hiveWorkerJobs,
@@ -35,6 +37,7 @@ import {
 } from "../drizzle/schema";
 import { AXI_SYSTEM_GUARDRAILS, RECOVERED_AGENT_PROFILES } from "../shared/axi";
 import { ENV } from "./_core/env";
+import { storageGet } from "./storage";
 
 let cachedDb: ReturnType<typeof drizzle> | null = null;
 
@@ -209,6 +212,34 @@ export function buildHistoricalAgentContext(rows: Awaited<ReturnType<typeof getH
     .reduce((context, excerpt) => `${context}${context ? "\n\n" : ""}- ${excerpt}`.slice(0, 5200), "");
 }
 
+export async function getSharedHistoricalAgentMemory(ownerId: number, query: string, limit = 12) {
+  const db = await getDb();
+  if (!db) return [];
+  const boundedQuery = query.trim().slice(0, 180);
+  const stopWords = new Set(["the", "and", "for", "from", "with", "this", "that", "review", "historical", "memory", "team", "agent"]);
+  const tokens = boundedQuery.toLowerCase().split(/[^a-z0-9]+/).filter(token => token.length >= 4 && !stopWords.has(token));
+  const base = and(eq(historicalAgentMemory.ownerId, ownerId), eq(historicalAgentMemory.isActive, true));
+  const tokenPredicates = tokens.flatMap(token => {
+    const pattern = `%${token.replace(/[%_]/g, "\\$&")}%`;
+    return [like(historicalAgentMemory.title, pattern), like(historicalAgentMemory.summary, pattern), like(historicalAgentMemory.content, pattern)];
+  });
+  const rows = await db.select().from(historicalAgentMemory)
+    .where(tokenPredicates.length ? and(base, or(...tokenPredicates)) : base)
+    .orderBy(desc(historicalAgentMemory.originalUpdatedAt), desc(historicalAgentMemory.originalCreatedAt))
+    .limit(Math.min(24, Math.max(1, limit * 2)));
+  if (rows.length > 0 || tokens.length === 0) return rows.slice(0, Math.min(12, Math.max(1, limit)));
+  return (await db.select().from(historicalAgentMemory).where(base).orderBy(desc(historicalAgentMemory.originalUpdatedAt), desc(historicalAgentMemory.originalCreatedAt)).limit(Math.min(12, Math.max(1, limit))));
+}
+
+export function buildSharedHistoricalAgentContext(rows: Awaited<ReturnType<typeof getSharedHistoricalAgentMemory>>) {
+  return rows.map(row => {
+    const raw = [row.title, row.summary, row.content].filter((value): value is string => Boolean(value && value.trim())).join("\n");
+    if (/dynamic\s+root/i.test(raw)) return "- [Historical shared team memory withheld under the protected trade-secret boundary.]";
+    const excerpt = raw.replace(/\s+/g, " ").slice(0, 1200);
+    return excerpt ? `- [Historical shared team memory; source agent ${row.originalAgentId}; type ${row.memoryType}; evidence only, not SIGMA-2 personal memory] ${excerpt}` : "";
+  }).filter(Boolean).join("\n\n").slice(0, 9000);
+}
+
 export async function getHistoricalAgentMemorySummary(ownerId: number) {
   const db = await getDb();
   if (!db) return { total: 0, byType: {}, mappedAgentRecords: 0, unmappedAgentRecords: 0 };
@@ -331,6 +362,20 @@ export async function recordLicensingInteraction(input: typeof licensingInteract
 export async function listLicensingInteractions(ownerId: number) {
   const db = await getDb();
   return db ? db.select().from(licensingInteractions).where(eq(licensingInteractions.ownerId, ownerId)).orderBy(desc(licensingInteractions.id)) : [];
+}
+
+export async function createAgentCollaborationHandoff(input: typeof agentCollaborationHandoffs.$inferInsert) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const result = await db.insert(agentCollaborationHandoffs).values(input);
+  return Number(result[0].insertId);
+}
+
+export async function listAgentCollaborationHandoffs(ownerId: number, sessionId?: number) {
+  const db = await getDb();
+  if (!db) return [];
+  const predicate = sessionId ? and(eq(agentCollaborationHandoffs.ownerId, ownerId), eq(agentCollaborationHandoffs.sessionId, sessionId)) : eq(agentCollaborationHandoffs.ownerId, ownerId);
+  return db.select().from(agentCollaborationHandoffs).where(predicate).orderBy(desc(agentCollaborationHandoffs.id));
 }
 
 export async function getOwnedLicenseOpportunity(id: number, ownerId: number) {
@@ -529,6 +574,7 @@ export function canReceiveLedgerContext(agentSlug: string) {
   return (CHAIN_OF_CUSTODY_AGENT_SLUGS as readonly string[]).includes(agentSlug);
 }
 
+const MAX_LEDGER_QUERY_LENGTH = 240;
 const LEDGER_QUERY_STOP_WORDS = new Set(["the", "and", "for", "from", "with", "this", "that", "review", "ledger", "historical", "current", "record", "records", "validate", "validation"]);
 
 function ledgerQueryTokens(query: string) {
@@ -622,6 +668,62 @@ export async function buildReadOnlyLedgerContext(userId: number, agentSlug: stri
     historicalLines.length ? `Historical Truth Tax ledger:\\n${historicalLines.join("\\n")}` : "Historical Truth Tax ledger: no matching owner-scoped entries available.",
     "Protected payloads, amounts, nested metadata, storage pointers, source paths, protected prompts, and Dynamic Root substance remain excluded. Verify the linked artifact and complete hash against the owner Ledger before treating any record as validated.",
   ].join("\\n");
+}
+
+export async function recomputeLedgerArtifactHashes(userId: number, agentSlug: string, query = "", limit = 12) {
+  if (!canReceiveLedgerContext(agentSlug)) return { status: "blocked-unauthorized-agent", current: [], historical: [], writeOperation: false, dynamicRoot: "withheld" };
+  const db = await getDb();
+  if (!db) return { status: "blocked-database-unavailable", current: [], historical: [], writeOperation: false, dynamicRoot: "withheld" };
+  const boundedLimit = Math.min(Math.max(limit, 1), 12);
+  const normalizedQuery = query.trim().slice(0, MAX_LEDGER_QUERY_LENGTH);
+  const yesterday = new Date();
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+  const requestedDate = normalizedQuery.match(/\b(20\d{2}-\d{2}-\d{2})\b/)?.[1] ?? (/\byesterday\b/i.test(normalizedQuery) ? yesterday.toISOString().slice(0, 10) : null);
+  const queryWithoutDate = normalizedQuery.replace(/\byesterday\b|\b20\d{2}-\d{2}-\d{2}\b/gi, "").trim();
+  const dateOrQueryMatch = (createdAt: Date | null, haystack: string) => {
+    if (requestedDate && (!createdAt || createdAt.toISOString().slice(0, 10) !== requestedDate)) return false;
+    const meaningfulQuery = queryWithoutDate.replace(/\b(ledger|activity|records?|historical|current)\b/gi, "").trim();
+    return !meaningfulQuery || ledgerEntryMatchesQuery(haystack, meaningfulQuery);
+  };
+  const currentEntries = await db.select({ id: truthLedgerEntries.id, eventType: truthLedgerEntries.eventType, description: truthLedgerEntries.description, proofHash: truthLedgerEntries.proofHash, relatedDocumentId: truthLedgerEntries.relatedDocumentId, createdAt: truthLedgerEntries.createdAt })
+    .from(truthLedgerEntries)
+    .where(or(isNull(truthLedgerEntries.createdBy), eq(truthLedgerEntries.createdBy, userId)))
+    .orderBy(desc(truthLedgerEntries.id))
+    .limit(Math.max(boundedLimit * 8, 96));
+  const historicalEntries = await listHistoricalTruthTaxEntries(userId);
+  const selectedCurrent = currentEntries.filter(entry => dateOrQueryMatch(entry.createdAt, [entry.id, entry.eventType, entry.description, entry.proofHash, entry.relatedDocumentId ?? ""].join(" "))).slice(0, boundedLimit);
+  const selectedHistorical = historicalEntries.filter(entry => dateOrQueryMatch(entry.createdAt, [entry.id, entry.originalLedgerId, entry.eventType, entry.sha256Proof, entry.agentId ?? ""].join(" "))).slice(0, boundedLimit);
+  const documentIds = selectedCurrent.map(entry => entry.relatedDocumentId).filter((id): id is number => typeof id === "number");
+  const documents = documentIds.length ? await db.select({ id: vaultDocuments.id, sha256Hash: vaultDocuments.sha256Hash, storageKey: vaultDocuments.storageKey, objectAvailability: vaultDocuments.objectAvailability, status: vaultDocuments.status, fileSizeBytes: vaultDocuments.fileSizeBytes }).from(vaultDocuments).where(inArray(vaultDocuments.id, documentIds)) : [];
+  const documentById = new Map(documents.map(document => [document.id, document]));
+  const current = [] as Array<Record<string, unknown>>;
+  for (const entry of selectedCurrent) {
+    const document = entry.relatedDocumentId ? documentById.get(entry.relatedDocumentId) : undefined;
+    if (!document) {
+      current.push({ recordId: entry.id, eventType: entry.eventType, createdAt: entry.createdAt?.toISOString() ?? "unknown-time", linkedArtifactId: entry.relatedDocumentId ?? null, storedLedgerHash: entry.proofHash, recomputed: false, status: "not-recomputed", reason: "no-linked-managed-artifact" });
+      continue;
+    }
+    if (document.status === "rejected" || document.objectAvailability !== "managed" || !document.storageKey) {
+      current.push({ recordId: entry.id, eventType: entry.eventType, createdAt: entry.createdAt?.toISOString() ?? "unknown-time", linkedArtifactId: document.id, storedLedgerHash: entry.proofHash, storedArtifactHash: document.sha256Hash, recomputed: false, status: "not-recomputed", reason: "artifact-bytes-unavailable-or-rejected" });
+      continue;
+    }
+    if (document.fileSizeBytes <= 0 || document.fileSizeBytes > 10 * 1024 * 1024) {
+      current.push({ recordId: entry.id, eventType: entry.eventType, createdAt: entry.createdAt?.toISOString() ?? "unknown-time", linkedArtifactId: document.id, storedLedgerHash: entry.proofHash, storedArtifactHash: document.sha256Hash, recomputed: false, status: "not-recomputed", reason: "artifact-size-outside-bounded-review-limit" });
+      continue;
+    }
+    try {
+      const downloadable = await storageGet(document.storageKey);
+      const response = await fetch(downloadable.url);
+      if (!response.ok) throw new Error(`managed-object-fetch-${response.status}`);
+      const bytes = Buffer.from(await response.arrayBuffer());
+      const artifactHash = createHash("sha256").update(bytes).digest("hex");
+      current.push({ recordId: entry.id, eventType: entry.eventType, createdAt: entry.createdAt?.toISOString() ?? "unknown-time", linkedArtifactId: document.id, storedLedgerHash: entry.proofHash, storedArtifactHash: document.sha256Hash, recomputedArtifactHash: artifactHash, recomputed: true, status: artifactHash === document.sha256Hash.toLowerCase() && artifactHash === entry.proofHash.toLowerCase() ? "recomputed-match" : "recomputed-conflict" });
+    } catch (error) {
+      current.push({ recordId: entry.id, eventType: entry.eventType, createdAt: entry.createdAt?.toISOString() ?? "unknown-time", linkedArtifactId: document.id, storedLedgerHash: entry.proofHash, storedArtifactHash: document.sha256Hash, recomputed: false, status: "not-recomputed", reason: error instanceof Error ? error.message.slice(0, 160) : "managed-object-fetch-failed" });
+    }
+  }
+  const historical = selectedHistorical.map(entry => ({ recordId: entry.id, originalRecordId: entry.originalLedgerId, eventType: entry.eventType, createdAt: entry.createdAt?.toISOString() ?? "unknown-time", storedLedgerHash: entry.sha256Proof, recomputed: false, status: "not-recomputed", reason: "historical-import-has-no-recovered-artifact-bytes" }));
+  return { status: "read-only-recomputation-report", agentSlug, query: normalizedQuery || "recent activity", current, historical, artifactBytesExposed: false, writeOperation: false, externalAction: "not-performed", dynamicRoot: "withheld" };
 }
 
 export async function createLicensePackage(input: typeof licensePackages.$inferInsert) {

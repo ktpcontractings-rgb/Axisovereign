@@ -7,23 +7,26 @@ const toolSource = readFileSync(new URL("./agentTools.ts", import.meta.url), "ut
 
 describe("approved Boardroom agent tools", () => {
   it("exposes only the bounded read-only ledger tool", () => {
-    expect(APPROVED_AGENT_TOOLS).toHaveLength(13);
+    expect(APPROVED_AGENT_TOOLS).toHaveLength(15);
     expect(APPROVED_AGENT_TOOLS[0].function.name).toBe("apply_dynamic_root");
     expect(APPROVED_AGENT_TOOLS[1].function.name).toBe("analyze_engineering_text");
     expect(APPROVED_AGENT_TOOLS[2].function.name).toBe("prepare_fea_input");
-    expect(APPROVED_AGENT_TOOLS[3].function.name).toBe("get_read_only_ledger_context");
-    expect(APPROVED_AGENT_TOOLS[4].function.name).toBe("review_gcode_program");
-    expect(APPROVED_AGENT_TOOLS[5].function.name).toBe("generate_reviewable_gcode_draft");
-    expect(APPROVED_AGENT_TOOLS[6].function.name).toBe("build_licensing_diligence_brief");
-    expect(APPROVED_AGENT_TOOLS[7].function.name).toBe("plan_licensing_next_steps");
-    expect(APPROVED_AGENT_TOOLS[8].function.name).toBe("route_licensing_workstream");
-    expect(APPROVED_AGENT_TOOLS[9].function.name).toBe("build_nonconfidential_data_room_index");
-    expect(APPROVED_AGENT_TOOLS[10].function.name).toBe("record_licensing_interaction");
-    expect(APPROVED_AGENT_TOOLS[11].function.name).toBe("classify_licensing_response");
-    expect(APPROVED_AGENT_TOOLS[12].function.name).toBe("draft_licensing_outreach");
+    expect(APPROVED_AGENT_TOOLS[3].function.name).toBe("request_agent_collaboration_handoff");
+    expect(APPROVED_AGENT_TOOLS[4].function.name).toBe("get_read_only_ledger_context");
+    expect(APPROVED_AGENT_TOOLS[5].function.name).toBe("recompute_ledger_artifact_hashes");
+    expect(APPROVED_AGENT_TOOLS[6].function.name).toBe("review_gcode_program");
+    expect(APPROVED_AGENT_TOOLS[7].function.name).toBe("generate_reviewable_gcode_draft");
+    expect(APPROVED_AGENT_TOOLS[8].function.name).toBe("build_licensing_diligence_brief");
+    expect(APPROVED_AGENT_TOOLS[9].function.name).toBe("plan_licensing_next_steps");
+    expect(APPROVED_AGENT_TOOLS[10].function.name).toBe("route_licensing_workstream");
+    expect(APPROVED_AGENT_TOOLS[11].function.name).toBe("build_nonconfidential_data_room_index");
+    expect(APPROVED_AGENT_TOOLS[12].function.name).toBe("record_licensing_interaction");
+    expect(APPROVED_AGENT_TOOLS[13].function.name).toBe("classify_licensing_response");
+    expect(APPROVED_AGENT_TOOLS[14].function.name).toBe("draft_licensing_outreach");
     expect(APPROVED_AGENT_TOOLS[0].function.parameters.additionalProperties).toBe(false);
     expect(toolSource).toContain("owner-scoped-read-only");
     expect(toolSource).toContain("artifact-digest-not-recomputed");
+    expect(toolSource).toContain("artifact-digest-recomputed-only-when-bytes-available");
     expect(toolSource).not.toContain("storageKey");
     expect(toolSource).toContain("root_provider_unavailable");
     expect(toolSource).toContain("No geometry, G-code, validation result, or substitute hash was produced");
@@ -112,6 +115,8 @@ f 1 2 3
     expect(streamSource).toContain("agentSlug: agent.slug");
     expect(streamSource).toContain("userId: user.id");
     expect(streamSource).toContain("Approved server-side tools are available");
+    expect(streamSource).toContain("recompute_ledger_artifact_hashes");
+    expect(streamSource).toContain("historical metadata-only records as not recomputed");
     expect(streamSource).toContain("a denied or unavailable tool result must be reported as a gap");
   });
 });

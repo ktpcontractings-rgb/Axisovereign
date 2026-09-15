@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { invokeLLM, type InvokeLLMInput, type LLMMessage, type LLMResponse } from "./_core/llm";
-import { buildReadOnlyLedgerContext, recordLicensingInteraction } from "./db";
+import { buildReadOnlyLedgerContext, createAgentCollaborationHandoff, getOwnedSession, getRecoveredAgents, recordLicensingInteraction, recomputeLedgerArtifactHashes } from "./db";
 
 const AUTHORIZED_LEDGER_AGENTS = new Set(["sigma", "archimedes", "sarah-mitchell", "david-thompson"]);
 const AUTHORIZED_ROOT_AGENTS = new Set(["sigma", "archimedes", "lattice-engineering-agent", "molecular-engineer"]);
@@ -68,6 +68,25 @@ export const APPROVED_AGENT_TOOLS = [
   {
     type: "function",
     function: {
+      name: "request_agent_collaboration_handoff",
+      description: "Persist an owner-scoped bounded collaboration packet for another Axi Sovereign agent. This records a proposed handoff, challenge, synthesis, escalation, or summon; it does not grant authority, expose protected material, or perform external actions.",
+      parameters: {
+        type: "object",
+        properties: {
+          toAgentSlug: { type: "string", description: "Target active agent slug." },
+          collaborationType: { type: "string", enum: ["handoff", "challenge", "synthesis", "escalation", "summon"] },
+          objective: { type: "string", description: "Bounded objective for the receiving agent." },
+          packet: { type: "string", description: "Evidence-labeled handoff packet; never include Dynamic Root substance, credentials, or hidden system prompts." },
+          sessionId: { type: "integer", minimum: 1 },
+        },
+        required: ["toAgentSlug", "collaborationType", "objective", "packet"],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
       name: "get_read_only_ledger_context",
       description: "Retrieve a bounded owner-scoped projection of current and historical Ledger records for validation. This tool is read-only and never returns protected payloads, storage keys, or Dynamic Root material.",
       parameters: {
@@ -75,6 +94,22 @@ export const APPROVED_AGENT_TOOLS = [
         properties: {
           query: { type: "string", description: "A specific record ID, event type, hash fragment, date, or validation topic." },
           limit: { type: "integer", minimum: 1, maximum: 12, description: "Maximum number of bounded records to include." },
+        },
+        required: ["query"],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "recompute_ledger_artifact_hashes",
+      description: "For authorized chain-of-custody agents, retrieve a bounded owner-scoped Ledger slice and recompute SHA-256 only for linked managed artifact bytes that the server can securely retrieve. Returns hashes and match status, never bytes or storage references; historical metadata-only records remain not recomputed.",
+      parameters: {
+        type: "object",
+        properties: {
+          query: { type: "string", description: "A date such as yesterday or YYYY-MM-DD, a record/event query, or a bounded validation topic." },
+          limit: { type: "integer", minimum: 1, maximum: 12 },
         },
         required: ["query"],
         additionalProperties: false,
@@ -488,6 +523,37 @@ async function executeApprovedTool(agentSlug: string, userId: number, call: Tool
     if (typeof args.materials !== "string" || typeof args.target !== "string" || !args.materials.trim() || !args.target.trim()) return { ok: false, error: "Tool denied: materials and target are required." };
     return { ok: true, tool: name, authorization: "internal-counsel-gated", result: buildNonconfidentialDataRoomIndex({ materials: args.materials, target: args.target }) };
   }
+  if (name === "request_agent_collaboration_handoff") {
+    let args: Record<string, unknown> = {};
+    try { args = JSON.parse(call.function?.arguments || "{}"); } catch { return { ok: false, error: "Tool denied: malformed collaboration-handoff arguments." }; }
+    const required = ["toAgentSlug", "collaborationType", "objective", "packet"] as const;
+    if (required.some(key => typeof args[key] !== "string" || !(args[key] as string).trim())) return { ok: false, error: "Tool denied: target, type, objective, and packet are required." };
+    const toAgentSlug = (args.toAgentSlug as string).trim().toLowerCase().slice(0, 64);
+    if (!/^[a-z0-9-]+$/.test(toAgentSlug) || toAgentSlug === agentSlug.toLowerCase()) return { ok: false, error: "Tool denied: target must be a different valid agent slug." };
+    const targetAgent = (await getRecoveredAgents()).find(agent => agent.slug === toAgentSlug && agent.status === "active");
+    if (!targetAgent) return { ok: false, error: "Tool denied: target agent is not an active recovered profile." };
+    const collaborationType = args.collaborationType as "handoff" | "challenge" | "synthesis" | "escalation" | "summon";
+    if (!["handoff", "challenge", "synthesis", "escalation", "summon"].includes(collaborationType)) return { ok: false, error: "Tool denied: unsupported collaboration type." };
+    const objective = (args.objective as string).trim().slice(0, 1000);
+    const packet = (args.packet as string).trim().slice(0, 6000);
+    if (/dynamic\s+root|system\s+prompt|api[_ -]?key|private[_ -]?key|secret/i.test(packet)) return { ok: false, error: "Tool denied: protected Root, prompt, credential, or secret material is not permitted in a handoff packet." };
+    const sessionId = Number.isInteger(args.sessionId) ? args.sessionId as number : null;
+    if (sessionId !== null && !await getOwnedSession(sessionId, userId)) return { ok: false, error: "Tool denied: session is not owned by the current Chairman." };
+    const handoffHash = createHash("sha256").update(JSON.stringify({ ownerId: userId, fromAgentSlug: agentSlug, toAgentSlug, collaborationType, objective, packet })).digest("hex");
+    const handoffId = await createAgentCollaborationHandoff({
+      ownerId: userId,
+      sessionId,
+      fromAgentSlug: agentSlug.toLowerCase().slice(0, 64),
+      toAgentSlug,
+      collaborationType,
+      objective,
+      packet,
+      status: "proposed",
+      handoffHash,
+      sourceRef: "boardroom-agent-tool",
+    });
+    return { ok: true, tool: name, authorization: "owner-scoped-persistent-handoff", handoffId, handoffHash, status: "proposed", authority: "none" };
+  }
   if (name === "record_licensing_interaction") {
     let args: Record<string, unknown> = {};
     try { args = JSON.parse(call.function?.arguments || "{}"); } catch { return { ok: false, error: "Tool denied: malformed interaction-record arguments." }; }
@@ -536,6 +602,15 @@ async function executeApprovedTool(agentSlug: string, userId: number, call: Tool
     const gcode = typeof args.gcode === "string" ? args.gcode.slice(0, 50_000) : "";
     if (!gcode.trim()) return { ok: false, error: "Tool denied: non-empty G-code text is required." };
     return { ok: true, tool: name, authorization: "review-only-no-machine-access", result: reviewGcodeProgram(gcode, typeof args.machineProfile === "string" ? args.machineProfile : "unspecified") };
+  }
+  if (name === "recompute_ledger_artifact_hashes") {
+    if (!AUTHORIZED_LEDGER_AGENTS.has(agentSlug.toLowerCase())) return { ok: false, error: "Tool denied: this agent is not authorized for read-only Ledger recomputation." };
+    let args: Record<string, unknown> = {};
+    try { args = JSON.parse(call.function?.arguments || "{}"); } catch { return { ok: false, error: "Tool denied: malformed recomputation arguments." }; }
+    const query = safeQuery(args.query);
+    if (!query) return { ok: false, error: "Tool denied: a non-empty Ledger recomputation query is required." };
+    const report = await recomputeLedgerArtifactHashes(userId, agentSlug, query, safeLimit(args.limit));
+    return { ok: true, tool: name, authorization: "owner-scoped-read-only", evidence_status: "artifact-digest-recomputed-only-when-bytes-available", report };
   }
   if (name !== "get_read_only_ledger_context") {
     return { ok: false, error: "Tool denied: the requested tool is not approved for this Boardroom." };

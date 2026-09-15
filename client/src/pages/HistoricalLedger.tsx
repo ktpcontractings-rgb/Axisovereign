@@ -2,8 +2,9 @@ import { trpc } from "@/lib/trpc";
 import { Badge } from "@/components/ui/badge";
 import { BookOpen, CheckCircle, Hash, ShieldCheck } from "lucide-react";
 
-function labelEventType(value: string) {
-  return value.split("_").map(part => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
+function labelEventType(value?: string | null) {
+  const normalized = value?.trim() || "unknown_event";
+  return normalized.split("_").map(part => part.charAt(0).toUpperCase() + part.slice(1)).join(" ");
 }
 
 export default function HistoricalLedger() {

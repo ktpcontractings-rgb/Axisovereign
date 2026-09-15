@@ -139,6 +139,22 @@ export const boardroomProposals = mysqlTable("boardroom_proposals", {
 });
 
 /** Human-governed research work item; it records scope and evidence without autonomous execution or progress metrics. */
+export const agentCollaborationHandoffs = mysqlTable("agent_collaboration_handoffs", {
+  id: int("id").autoincrement().primaryKey(),
+  ownerId: int("ownerId").notNull(),
+  sessionId: int("sessionId"),
+  fromAgentSlug: varchar("fromAgentSlug", { length: 64 }).notNull(),
+  toAgentSlug: varchar("toAgentSlug", { length: 64 }).notNull(),
+  collaborationType: mysqlEnum("collaborationType", ["handoff", "challenge", "synthesis", "escalation", "summon"]).notNull(),
+  objective: text("objective").notNull(),
+  packet: longtext("packet").notNull(),
+  status: mysqlEnum("handoffStatus", ["proposed", "accepted", "completed", "declined", "blocked"]).default("proposed").notNull(),
+  handoffHash: varchar("handoffHash", { length: 64 }).notNull(),
+  sourceRef: varchar("sourceRef", { length: 512 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
 export const researchSprints = mysqlTable("research_sprints", {
   id: int("id").autoincrement().primaryKey(),
   title: varchar("title", { length: 256 }).notNull(),

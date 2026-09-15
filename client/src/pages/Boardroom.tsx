@@ -169,7 +169,7 @@ function ReferralBannerCard({
                     }}
                   >
                     {ref.name}
-                    <span className="ml-1 opacity-50 text-[8px]">{ref.division.toUpperCase()}</span>
+                    <span className="ml-1 opacity-50 text-[8px]">{(ref.division || "unknown").toUpperCase()}</span>
                   </Badge>
                 );
               })}

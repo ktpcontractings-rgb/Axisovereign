@@ -363,7 +363,7 @@ export default function InvestorPreview() {
                       </div>
                       <div>
                         <h3 className="font-bold text-sm" style={{ color: agent.color }}>{agent.name}</h3>
-                        <p className="text-[9px] font-mono text-muted-foreground">{agent.division.toUpperCase()} DIVISION</p>
+                        <p className="text-[9px] font-mono text-muted-foreground">{(agent.division || "unknown").toUpperCase()} DIVISION</p>
                       </div>
                     </div>
                     <p className="text-[11px] text-muted-foreground">{agent.role}</p>
