@@ -57,6 +57,18 @@ type SmartRoutingInfo = {
   timestamp: number;
 };
 
+type HandoffSummary = {
+  id: number;
+  fromAgentSlug: string;
+  toAgentSlug: string;
+  collaborationType: string;
+  objective: string;
+  status: string;
+  handoffHash: string;
+  createdAt: Date;
+  updatedAt: Date;
+};
+
 type TranscriptRecord = {
   id: number;
   sessionId: number;
@@ -221,6 +233,29 @@ function SmartRoutingIndicator({ info }: { info: SmartRoutingInfo }) {
           ))}
         </p>
       </div>
+    </div>
+  );
+}
+
+function CollaborationHandoffPanel({ handoffs, isLoading }: { handoffs: HandoffSummary[]; isLoading: boolean }) {
+  if (isLoading || handoffs.length === 0) return null;
+  return (
+    <div className="mx-2 rounded-lg border border-cyan-500/20 bg-cyan-500/[0.04] px-4 py-3 animate-in fade-in duration-200">
+      <div className="flex items-center gap-2 mb-2">
+        <GitBranch className="h-3.5 w-3.5 text-cyan-300" />
+        <p className="text-[10px] font-mono font-bold tracking-wider text-cyan-200">COLLABORATION HANDOFFS</p>
+        <span className="text-[9px] font-mono text-muted-foreground/50">owner-scoped metadata only</span>
+      </div>
+      <div className="space-y-1.5">
+        {handoffs.slice(0, 4).map((handoff) => (
+          <div key={handoff.id} className="flex items-start gap-2 text-[10px] font-mono text-muted-foreground/80">
+            <span className="text-cyan-300 shrink-0">{handoff.fromAgentSlug || "unknown"} → {handoff.toAgentSlug || "unknown"}</span>
+            <span className="text-muted-foreground/50">[{handoff.collaborationType || "handoff"}/{handoff.status || "unknown"}]</span>
+            <span className="truncate">{handoff.objective || "No objective recorded"}</span>
+          </div>
+        ))}
+      </div>
+      <p className="mt-2 text-[9px] font-mono text-muted-foreground/40">Packet contents and Dynamic Root material remain withheld.</p>
     </div>
   );
 }
@@ -643,6 +678,10 @@ export default function Boardroom() {
   );
 
   const messagesQuery = trpc.boardroom.messages.useQuery(
+    { sessionId: sessionId! },
+    { enabled: !!sessionId, refetchInterval: isStreaming ? false : 10000 }
+  );
+  const handoffsQuery = trpc.boardroom.handoffs.useQuery(
     { sessionId: sessionId! },
     { enabled: !!sessionId, refetchInterval: isStreaming ? false : 10000 }
   );
@@ -1385,6 +1424,7 @@ export default function Boardroom() {
 
           {/* Smart routing indicator */}
           {smartRouting && <SmartRoutingIndicator info={smartRouting} />}
+          <CollaborationHandoffPanel handoffs={(handoffsQuery.data ?? []) as HandoffSummary[]} isLoading={handoffsQuery.isLoading} />
 
           {/* Live streaming agent responses */}
           {streamingAgents.size > 0 && (

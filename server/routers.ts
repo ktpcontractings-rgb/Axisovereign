@@ -82,6 +82,7 @@ import {
   listOwnedVaultDocuments,
   listUserBoardroomSessions,
   listUserMeetingTranscripts,
+  listAgentCollaborationHandoffs,
   createResearchSprint,
   createAgentEvaluationRun,
   listAgentEvaluationRuns,
@@ -206,6 +207,21 @@ const boardroomRouter = router({
   messages: protectedProcedure.input(z.object({ sessionId: z.number().int().positive() })).query(async ({ ctx, input }) => {
     requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
     return getSessionMessages(input.sessionId);
+  }),
+  handoffs: protectedProcedure.input(z.object({ sessionId: z.number().int().positive() })).query(async ({ ctx, input }) => {
+    requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
+    const rows = await listAgentCollaborationHandoffs(ctx.user.id, input.sessionId);
+    return rows.map((row) => ({
+      id: row.id,
+      fromAgentSlug: row.fromAgentSlug,
+      toAgentSlug: row.toAgentSlug,
+      collaborationType: row.collaborationType,
+      objective: row.objective,
+      status: row.status,
+      handoffHash: row.handoffHash,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    }));
   }),
   proposals: protectedProcedure.input(z.object({ sessionId: z.number().int().positive() })).query(async ({ ctx, input }) => {
     requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
