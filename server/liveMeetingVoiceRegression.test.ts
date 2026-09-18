@@ -44,6 +44,38 @@ describe("Live Meeting voice continuity", () => {
     expect(boardroom).toContain("onTranscription: handleLiveTranscription");
   });
 
+  it("covers the VAD silence boundary without requiring a real microphone", async () => {
+    const { shouldFinalizeSpeechSegment } = await import("../client/src/hooks/useLiveMeeting");
+    expect(shouldFinalizeSpeechSegment({
+      isSpeaking: false,
+      silenceDuration: 2000,
+      speechDuration: 900,
+      silenceThreshold: 1500,
+      minSpeechDuration: 500,
+    })).toBe(false);
+    expect(shouldFinalizeSpeechSegment({
+      isSpeaking: true,
+      silenceDuration: 1499,
+      speechDuration: 900,
+      silenceThreshold: 1500,
+      minSpeechDuration: 500,
+    })).toBe(false);
+    expect(shouldFinalizeSpeechSegment({
+      isSpeaking: true,
+      silenceDuration: 1500,
+      speechDuration: 500,
+      silenceThreshold: 1500,
+      minSpeechDuration: 500,
+    })).toBe(true);
+    expect(shouldFinalizeSpeechSegment({
+      isSpeaking: true,
+      silenceDuration: 2000,
+      speechDuration: 499,
+      silenceThreshold: 1500,
+      minSpeechDuration: 500,
+    })).toBe(false);
+  });
+
   it("resumes a browser-compatible AudioContext for hands-free capture", () => {
     const liveMeeting = read("client/src/hooks/useLiveMeeting.ts");
     expect(liveMeeting).toContain("window.AudioContext");

@@ -42,6 +42,18 @@ export type LiveMeetingActions = {
   toggle: () => void;
 };
 
+export function shouldFinalizeSpeechSegment(input: {
+  isSpeaking: boolean;
+  silenceDuration: number;
+  speechDuration: number;
+  silenceThreshold: number;
+  minSpeechDuration: number;
+}) {
+  return input.isSpeaking
+    && input.silenceDuration >= input.silenceThreshold
+    && input.speechDuration >= input.minSpeechDuration;
+}
+
 interface UseLiveMeetingOptions {
   /** Called when transcription is complete — should send to agents */
   onTranscription: (text: string) => void;
@@ -335,7 +347,13 @@ export function useLiveMeeting(
           const speechDuration = now - speechStartRef.current;
 
           // If silence exceeds threshold and speech was long enough, finalize
-          if (silenceDuration >= silenceThreshold && speechDuration >= minSpeechDuration) {
+          if (shouldFinalizeSpeechSegment({
+            isSpeaking: wasSpeaking,
+            silenceDuration,
+            speechDuration,
+            silenceThreshold,
+            minSpeechDuration,
+          })) {
             isSpeakingRef.current = false;
             setIsSpeaking(false);
             silenceStartRef.current = 0;
