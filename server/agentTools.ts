@@ -290,6 +290,54 @@ function safeLimit(value: unknown) {
   return typeof value === "number" && Number.isFinite(value) ? Math.max(1, Math.min(12, Math.floor(value))) : 8;
 }
 
+export type DynamicRootOperationInput = {
+  machineProfile: string;
+  material: string;
+  process: string;
+  toolpathObjective: string;
+  units: string;
+  parameters: string;
+};
+
+export function buildDynamicRootOperationEnvelope(input: DynamicRootOperationInput) {
+  const fields = Object.entries(input).map(([key, value]) => [key, value.trim().slice(0, 600)] as const);
+  const normalized = Object.fromEntries(fields) as DynamicRootOperationInput;
+  const missing = fields.filter(([, value]) => !value).map(([key]) => key);
+  if (missing.length) {
+    return {
+      reviewOnly: true,
+      status: "blocked-missing-input" as const,
+      authorization: "restricted-server-side-only" as const,
+      unresolved: missing,
+      approvalRequired: true,
+      derivedOutput: null,
+      physicalValidation: "not-performed" as const,
+    };
+  }
+  const inputManifestHash = createHash("sha256").update(JSON.stringify(normalized)).digest("hex");
+  return {
+    reviewOnly: true,
+    status: "root_provider_unavailable" as const,
+    authorization: "restricted-server-side-only" as const,
+    provider: "no-verified-provider-installed",
+    inputManifestHash,
+    provenance: {
+      operation: "dynamic-root-derived-output",
+      inputManifestHash,
+      rootSubstanceExposed: false,
+      externalTransmission: false,
+      machineExecution: false,
+    },
+    derivedOutput: null,
+    geometry: null,
+    gcode: null,
+    unresolved: ["verified-root-provider"],
+    approvalRequired: true,
+    physicalValidation: "not-performed" as const,
+    message: "No verified server-side Dynamic Root provider is installed. No geometry, G-code, validation result, or substitute hash was produced.",
+  };
+}
+
 export function generateReviewableGcodeDraft(input: { machineProfile: string; material: string; process: string; toolpathObjective: string; parameters: string }) {
   const fields = [input.machineProfile, input.material, input.process, input.toolpathObjective, input.parameters].map(value => value.trim().slice(0, 600));
   if (fields.some(value => !value)) return { reviewOnly: true, status: "blocked-missing-input", gcode: "", unresolved: ["machineProfile", "material", "process", "toolpathObjective", "parameters"], approvalRequired: true };
@@ -474,7 +522,18 @@ async function executeApprovedTool(agentSlug: string, userId: number, call: Tool
     try { args = JSON.parse(call.function?.arguments || "{}"); } catch { return { ok: false, error: "Tool denied: malformed Root operation arguments." }; }
     const required = ["machineProfile", "material", "process", "toolpathObjective", "units", "parameters"] as const;
     if (required.some(key => typeof args[key] !== "string" || !(args[key] as string).trim())) return { ok: false, error: "Tool denied: all explicit Root operation inputs are required; hidden geometry and unstated parameters are not accepted." };
-    return { ok: false, tool: name, authorization: "restricted-server-side-only", status: "root_provider_unavailable", message: "No verified server-side Dynamic Root provider is installed in the recovered project. No geometry, G-code, validation result, or substitute hash was produced." };
+    return {
+      ok: false,
+      tool: name,
+      ...buildDynamicRootOperationEnvelope({
+        machineProfile: args.machineProfile as string,
+        material: args.material as string,
+        process: args.process as string,
+        toolpathObjective: args.toolpathObjective as string,
+        units: args.units as string,
+        parameters: args.parameters as string,
+      }),
+    };
   }
   if (name === "analyze_engineering_text") {
     let args: Record<string, unknown> = {};

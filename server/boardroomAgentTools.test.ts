@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { APPROVED_AGENT_TOOLS, analyzeEngineeringText, buildLicensingDiligenceBrief, buildNonconfidentialDataRoomIndex, classifyLicensingResponse, draftLicensingOutreach, generateReviewableGcodeDraft, isLedgerToolAuthorized, isRootToolAuthorized, planLicensingNextSteps, prepareFeaInput, reviewGcodeProgram, routeLicensingWorkstream } from "./agentTools";
+import { APPROVED_AGENT_TOOLS, analyzeEngineeringText, buildDynamicRootOperationEnvelope, buildLicensingDiligenceBrief, buildNonconfidentialDataRoomIndex, classifyLicensingResponse, draftLicensingOutreach, generateReviewableGcodeDraft, isLedgerToolAuthorized, isRootToolAuthorized, planLicensingNextSteps, prepareFeaInput, reviewGcodeProgram, routeLicensingWorkstream } from "./agentTools";
 import { readFileSync } from "node:fs";
 
 const streamSource = readFileSync(new URL("./boardroomStream.ts", import.meta.url), "utf8");
@@ -46,6 +46,26 @@ describe("approved Boardroom agent tools", () => {
     expect(isRootToolAuthorized("molecular-engineer")).toBe(true);
     expect(isRootToolAuthorized("sarah-mitchell")).toBe(false);
     expect(isRootToolAuthorized("cyrus")).toBe(false);
+  });
+
+  it("prepares a bounded Root operation envelope and fails closed without a provider", () => {
+    const result = buildDynamicRootOperationEnvelope({
+      machineProfile: "LPBF-01",
+      material: "Ti-6Al-4V",
+      process: "LPBF",
+      toolpathObjective: "review-only coupon",
+      units: "mm, MPa",
+      parameters: "layer=30um; power=200W; speed=900mm/s",
+    });
+    expect(result.status).toBe("root_provider_unavailable");
+    expect(result.derivedOutput).toBeNull();
+    expect(result.geometry).toBeNull();
+    expect(result.gcode).toBeNull();
+    expect(result.provenance?.rootSubstanceExposed).toBe(false);
+    expect(result.provenance?.externalTransmission).toBe(false);
+    expect(result.provenance?.machineExecution).toBe(false);
+    expect(result.unresolved).toContain("verified-root-provider");
+    expect(result.inputManifestHash).toMatch(/^[a-f0-9]{64}$/);
   });
 
   it("screens explicit engineering text without claiming CAD or FEA validity", () => {
