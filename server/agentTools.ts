@@ -50,11 +50,12 @@ export const APPROVED_AGENT_TOOLS = [
     type: "function",
     function: {
       name: "run_tda_sequence_analysis",
-      description: "Run the owner-supplied TDA/sequence-analysis module for bounded drone or infrastructure research. Returns metrics and provenance only; this is not the engineering Dynamic Root, flight control, structural validation, or physical validation.",
+      description: "Run the owner-supplied TDA/sequence-analysis module over bounded drone, infrastructure, bridge-inspection, or weld-inspection research inputs. Returns metrics and provenance only; this is not a scanner, digital-twin generator, NDE instrument, weld acceptance system, engineering Dynamic Root, flight-control system, structural validation, or physical validation.",
       parameters: {
         type: "object",
         properties: {
-          workstream: { type: "string", enum: ["drone-infrastructure", "infrastructure", "drone"] },
+          workstream: { type: "string", enum: ["drone-infrastructure", "infrastructure", "drone", "bridge-inspection", "weld-inspection"] },
+          surfaceResolutionMicrons: { type: "number", minimum: 0.01, maximum: 1000, description: "Measurement target to carry as metadata; 0.5 represents the requested bridge surface-inspection target and is not verified by this module." },
           n: { type: "integer", minimum: 32, maximum: 10000 },
           seed: { type: "integer", minimum: -1000000, maximum: 1000000 },
           source: { type: "string", enum: ["sin", "tan", "phi", "powered", "prime"] },
@@ -564,11 +565,12 @@ async function executeApprovedTool(agentSlug: string, userId: number, call: Tool
   if (name === "run_tda_sequence_analysis") {
     let args: Record<string, unknown> = {};
     try { args = JSON.parse(call.function?.arguments || "{}"); } catch { return { ok: false, error: "Tool denied: malformed TDA analysis arguments." }; }
-    const workstreams = new Set(["drone-infrastructure", "infrastructure", "drone"]);
+    const workstreams = new Set(["drone-infrastructure", "infrastructure", "drone", "bridge-inspection", "weld-inspection"]);
     if (typeof args.workstream !== "string" || !workstreams.has(args.workstream)) return { ok: false, error: "Tool denied: a supported drone or infrastructure workstream is required." };
     try {
       return { ok: true, tool: name, authorization: "server-side-research-only", result: await runTdaSequenceAnalysis({
-        workstream: args.workstream as "drone-infrastructure" | "infrastructure" | "drone",
+        workstream: args.workstream as "drone-infrastructure" | "infrastructure" | "drone" | "bridge-inspection" | "weld-inspection",
+        surfaceResolutionMicrons: args.surfaceResolutionMicrons as number | undefined,
         n: args.n as number | undefined,
         seed: args.seed as number | undefined,
         source: args.source as string | undefined,

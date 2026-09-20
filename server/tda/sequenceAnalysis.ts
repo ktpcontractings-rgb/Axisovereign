@@ -9,7 +9,8 @@ const SOURCES = new Set(["sin", "tan", "phi", "powered", "prime"]);
 const EXTENSIONS = new Set(["phi_mult", "bitflip", "e_growth", "loop_mod", "void_abs"]);
 
 export type SequenceAnalysisInput = {
-  workstream: "drone-infrastructure" | "infrastructure" | "drone";
+  workstream: "drone-infrastructure" | "infrastructure" | "drone" | "bridge-inspection" | "weld-inspection";
+  surfaceResolutionMicrons?: number;
   n?: number;
   seed?: number;
   source?: string;
@@ -37,6 +38,10 @@ export async function runTdaSequenceAnalysis(input: SequenceAnalysisInput) {
     status: "tda-sequence-analysis-complete" as const,
     reviewOnly: true,
     workstream: input.workstream,
+    measurementTarget: {
+      surfaceResolutionMicrons: Number.isFinite(input.surfaceResolutionMicrons) ? Math.max(0.01, Math.min(1000, input.surfaceResolutionMicrons as number)) : 0.5,
+      status: "target-only-not-measured-by-this-module",
+    },
     artifact: {
       file: "dynamic_root.py",
       sha256: ARTIFACT_SHA256,
@@ -54,7 +59,11 @@ export async function runTdaSequenceAnalysis(input: SequenceAnalysisInput) {
       flightControl: false,
       structuralValidation: false,
       engineeringValidation: false,
+      scannerControl: false,
+      digitalTwinGeneration: false,
+      weldAcceptance: false,
+      ndeInstrumentControl: false,
     },
-    nextAction: "Use metrics as research evidence for a qualified drone/infrastructure analyst; do not treat them as flight-control, structural, or physical-validation results.",
+    nextAction: "Use metrics as a bounded analysis layer over an attributable bridge scan or digital-twin pipeline; independently verify scanner calibration, point-cloud registration, and the 0.5-micron surface target.",
   };
 }

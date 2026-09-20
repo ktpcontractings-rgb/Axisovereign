@@ -44,7 +44,25 @@ describe("approved Boardroom agent tools", () => {
     expect(result.artifact.sha256).toBe("c10cb3e5560742c526c5586d243334a00a1ae7d0e411768208c89300dbb07db7");
     expect(result.provenance.machineControl).toBe(false);
     expect(result.provenance.structuralValidation).toBe(false);
-    expect(result.nextAction).toContain("qualified drone/infrastructure analyst");
+    expect(result.nextAction).toContain("scanner calibration");
+  });
+
+  it("carries the bridge 0.5-micron target without claiming scanner or digital-twin validation", async () => {
+    const result = await runTdaSequenceAnalysis({ workstream: "bridge-inspection", surfaceResolutionMicrons: 0.5, n: 32, seed: 11, source: "phi", extension: "loop_mod" });
+    expect(result.workstream).toBe("bridge-inspection");
+    expect(result.measurementTarget.surfaceResolutionMicrons).toBe(0.5);
+    expect(result.measurementTarget.status).toBe("target-only-not-measured-by-this-module");
+    expect(result.provenance.scannerControl).toBe(false);
+    expect(result.provenance.digitalTwinGeneration).toBe(false);
+    expect(result.nextAction).toContain("point-cloud registration");
+  });
+
+  it("supports weld inspection as analysis only, not NDE acceptance", async () => {
+    const result = await runTdaSequenceAnalysis({ workstream: "weld-inspection", surfaceResolutionMicrons: 0.5, n: 32, seed: 13, source: "prime", extension: "bitflip" });
+    expect(result.workstream).toBe("weld-inspection");
+    expect(result.provenance.weldAcceptance).toBe(false);
+    expect(result.provenance.ndeInstrumentControl).toBe(false);
+    expect(result.nextAction).toContain("scanner calibration");
   });
 
   it("authorizes only the chain-of-custody agents", () => {
