@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { invokeLLM, type InvokeLLMInput, type LLMMessage, type LLMResponse } from "./_core/llm";
 import { buildReadOnlyLedgerContext, createAgentCollaborationHandoff, getOwnedSession, getRecoveredAgents, recordLicensingInteraction, recomputeLedgerArtifactHashes } from "./db";
+import { runTdaSequenceAnalysis } from "./tda/sequenceAnalysis";
 
 const AUTHORIZED_LEDGER_AGENTS = new Set(["sigma", "archimedes", "sarah-mitchell", "david-thompson"]);
 const AUTHORIZED_ROOT_AGENTS = new Set(["sigma", "archimedes", "lattice-engineering-agent", "molecular-engineer"]);
@@ -41,6 +42,25 @@ export const APPROVED_AGENT_TOOLS = [
           content: { type: "string", description: "Explicit engineering text, limited to 100,000 characters." },
         },
         required: ["fileName", "content"],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "run_tda_sequence_analysis",
+      description: "Run the owner-supplied TDA/sequence-analysis module for bounded drone or infrastructure research. Returns metrics and provenance only; this is not the engineering Dynamic Root, flight control, structural validation, or physical validation.",
+      parameters: {
+        type: "object",
+        properties: {
+          workstream: { type: "string", enum: ["drone-infrastructure", "infrastructure", "drone"] },
+          n: { type: "integer", minimum: 32, maximum: 10000 },
+          seed: { type: "integer", minimum: -1000000, maximum: 1000000 },
+          source: { type: "string", enum: ["sin", "tan", "phi", "powered", "prime"] },
+          extension: { type: "string", enum: ["phi_mult", "bitflip", "e_growth", "loop_mod", "void_abs"] },
+        },
+        required: ["workstream"],
         additionalProperties: false,
       },
     },
@@ -540,6 +560,24 @@ async function executeApprovedTool(agentSlug: string, userId: number, call: Tool
     try { args = JSON.parse(call.function?.arguments || "{}"); } catch { return { ok: false, error: "Tool denied: malformed engineering-file arguments." }; }
     if (typeof args.fileName !== "string" || typeof args.content !== "string" || !args.fileName.trim() || !args.content.trim()) return { ok: false, error: "Tool denied: explicit fileName and content are required." };
     return { ok: true, tool: name, authorization: "owner-scoped-review-only", result: analyzeEngineeringText(args.fileName, args.content) };
+  }
+  if (name === "run_tda_sequence_analysis") {
+    let args: Record<string, unknown> = {};
+    try { args = JSON.parse(call.function?.arguments || "{}"); } catch { return { ok: false, error: "Tool denied: malformed TDA analysis arguments." }; }
+    const workstreams = new Set(["drone-infrastructure", "infrastructure", "drone"]);
+    if (typeof args.workstream !== "string" || !workstreams.has(args.workstream)) return { ok: false, error: "Tool denied: a supported drone or infrastructure workstream is required." };
+    try {
+      return { ok: true, tool: name, authorization: "server-side-research-only", result: await runTdaSequenceAnalysis({
+        workstream: args.workstream as "drone-infrastructure" | "infrastructure" | "drone",
+        n: args.n as number | undefined,
+        seed: args.seed as number | undefined,
+        source: args.source as string | undefined,
+        extension: args.extension as string | undefined,
+      }) };
+    } catch (error) {
+      const detail = error instanceof Error ? error.message.slice(0, 180) : "TDA analyzer execution failed.";
+      return { ok: false, tool: name, authorization: "server-side-research-only", status: "tda_analysis_unavailable", error: detail };
+    }
   }
   if (name === "prepare_fea_input") {
     let args: Record<string, unknown> = {};

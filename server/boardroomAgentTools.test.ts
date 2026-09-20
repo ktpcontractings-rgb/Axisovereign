@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { APPROVED_AGENT_TOOLS, analyzeEngineeringText, buildDynamicRootOperationEnvelope, buildLicensingDiligenceBrief, buildNonconfidentialDataRoomIndex, classifyLicensingResponse, draftLicensingOutreach, generateReviewableGcodeDraft, isLedgerToolAuthorized, isRootToolAuthorized, planLicensingNextSteps, prepareFeaInput, reviewGcodeProgram, routeLicensingWorkstream } from "./agentTools";
+import { runTdaSequenceAnalysis } from "./tda/sequenceAnalysis";
 import { readFileSync } from "node:fs";
 
 const streamSource = readFileSync(new URL("./boardroomStream.ts", import.meta.url), "utf8");
@@ -7,22 +8,23 @@ const toolSource = readFileSync(new URL("./agentTools.ts", import.meta.url), "ut
 
 describe("approved Boardroom agent tools", () => {
   it("exposes only the bounded read-only ledger tool", () => {
-    expect(APPROVED_AGENT_TOOLS).toHaveLength(15);
+    expect(APPROVED_AGENT_TOOLS).toHaveLength(16);
     expect(APPROVED_AGENT_TOOLS[0].function.name).toBe("apply_dynamic_root");
     expect(APPROVED_AGENT_TOOLS[1].function.name).toBe("analyze_engineering_text");
-    expect(APPROVED_AGENT_TOOLS[2].function.name).toBe("prepare_fea_input");
-    expect(APPROVED_AGENT_TOOLS[3].function.name).toBe("request_agent_collaboration_handoff");
-    expect(APPROVED_AGENT_TOOLS[4].function.name).toBe("get_read_only_ledger_context");
-    expect(APPROVED_AGENT_TOOLS[5].function.name).toBe("recompute_ledger_artifact_hashes");
-    expect(APPROVED_AGENT_TOOLS[6].function.name).toBe("review_gcode_program");
-    expect(APPROVED_AGENT_TOOLS[7].function.name).toBe("generate_reviewable_gcode_draft");
-    expect(APPROVED_AGENT_TOOLS[8].function.name).toBe("build_licensing_diligence_brief");
-    expect(APPROVED_AGENT_TOOLS[9].function.name).toBe("plan_licensing_next_steps");
-    expect(APPROVED_AGENT_TOOLS[10].function.name).toBe("route_licensing_workstream");
-    expect(APPROVED_AGENT_TOOLS[11].function.name).toBe("build_nonconfidential_data_room_index");
-    expect(APPROVED_AGENT_TOOLS[12].function.name).toBe("record_licensing_interaction");
-    expect(APPROVED_AGENT_TOOLS[13].function.name).toBe("classify_licensing_response");
-    expect(APPROVED_AGENT_TOOLS[14].function.name).toBe("draft_licensing_outreach");
+    expect(APPROVED_AGENT_TOOLS[2].function.name).toBe("run_tda_sequence_analysis");
+    expect(APPROVED_AGENT_TOOLS[3].function.name).toBe("prepare_fea_input");
+    expect(APPROVED_AGENT_TOOLS[4].function.name).toBe("request_agent_collaboration_handoff");
+    expect(APPROVED_AGENT_TOOLS[5].function.name).toBe("get_read_only_ledger_context");
+    expect(APPROVED_AGENT_TOOLS[6].function.name).toBe("recompute_ledger_artifact_hashes");
+    expect(APPROVED_AGENT_TOOLS[7].function.name).toBe("review_gcode_program");
+    expect(APPROVED_AGENT_TOOLS[8].function.name).toBe("generate_reviewable_gcode_draft");
+    expect(APPROVED_AGENT_TOOLS[9].function.name).toBe("build_licensing_diligence_brief");
+    expect(APPROVED_AGENT_TOOLS[10].function.name).toBe("plan_licensing_next_steps");
+    expect(APPROVED_AGENT_TOOLS[11].function.name).toBe("route_licensing_workstream");
+    expect(APPROVED_AGENT_TOOLS[12].function.name).toBe("build_nonconfidential_data_room_index");
+    expect(APPROVED_AGENT_TOOLS[13].function.name).toBe("record_licensing_interaction");
+    expect(APPROVED_AGENT_TOOLS[14].function.name).toBe("classify_licensing_response");
+    expect(APPROVED_AGENT_TOOLS[15].function.name).toBe("draft_licensing_outreach");
     expect(APPROVED_AGENT_TOOLS[0].function.parameters.additionalProperties).toBe(false);
     expect(toolSource).toContain("owner-scoped-read-only");
     expect(toolSource).toContain("artifact-digest-not-recomputed");
@@ -31,6 +33,18 @@ describe("approved Boardroom agent tools", () => {
     expect(toolSource).toContain("root_provider_unavailable");
     expect(toolSource).toContain("No geometry, G-code, validation result, or substitute hash was produced");
     expect(toolSource).not.toContain("storageKey");
+    expect(toolSource).toContain("server-side-research-only");
+  });
+
+  it("runs the supplied TDA module for a bounded drone-infrastructure analysis", async () => {
+    const result = await runTdaSequenceAnalysis({ workstream: "drone-infrastructure", n: 32, seed: 7, source: "sin", extension: "void_abs" });
+    expect(result.status).toBe("tda-sequence-analysis-complete");
+    expect(result.workstream).toBe("drone-infrastructure");
+    expect(result.input.n).toBe(32);
+    expect(result.artifact.sha256).toBe("c10cb3e5560742c526c5586d243334a00a1ae7d0e411768208c89300dbb07db7");
+    expect(result.provenance.machineControl).toBe(false);
+    expect(result.provenance.structuralValidation).toBe(false);
+    expect(result.nextAction).toContain("qualified drone/infrastructure analyst");
   });
 
   it("authorizes only the chain-of-custody agents", () => {
