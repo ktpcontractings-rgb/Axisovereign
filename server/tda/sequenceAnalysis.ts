@@ -9,7 +9,7 @@ const SOURCES = new Set(["sin", "tan", "phi", "powered", "prime"]);
 const EXTENSIONS = new Set(["phi_mult", "bitflip", "e_growth", "loop_mod", "void_abs"]);
 
 export type SequenceAnalysisInput = {
-  workstream: "drone-infrastructure" | "infrastructure" | "drone" | "bridge-inspection" | "weld-inspection";
+  workstream: "drone-infrastructure" | "infrastructure" | "drone" | "bridge-inspection" | "weld-inspection" | "metal-inspection";
   surfaceResolutionMicrons?: number;
   n?: number;
   seed?: number;

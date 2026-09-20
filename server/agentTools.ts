@@ -5,6 +5,7 @@ import { runTdaSequenceAnalysis } from "./tda/sequenceAnalysis";
 
 const AUTHORIZED_LEDGER_AGENTS = new Set(["sigma", "archimedes", "sarah-mitchell", "david-thompson"]);
 const AUTHORIZED_ROOT_AGENTS = new Set(["sigma", "archimedes", "lattice-engineering-agent", "molecular-engineer"]);
+const AUTHORIZED_TDA_AGENTS = new Set(["molecular-engineer", "lattice-engineer", "lattice-engineering-agent", "sigma", "archimedes"]);
 const MAX_TOOL_ROUNDS = 2;
 const MAX_LICENSE_TEXT = 4_000;
 const MAX_QUERY_LENGTH = 240;
@@ -50,11 +51,11 @@ export const APPROVED_AGENT_TOOLS = [
     type: "function",
     function: {
       name: "run_tda_sequence_analysis",
-      description: "Run the owner-supplied TDA/sequence-analysis module over bounded drone, infrastructure, bridge-inspection, or weld-inspection research inputs. Returns metrics and provenance only; this is not a scanner, digital-twin generator, NDE instrument, weld acceptance system, engineering Dynamic Root, flight-control system, structural validation, or physical validation.",
+      description: "Run the owner-supplied TDA/sequence-analysis module over bounded drone, infrastructure, bridge-inspection, weld-inspection, or metal-inspection research inputs. Returns metrics and provenance only; this is not a scanner, digital-twin generator, NDE instrument, weld acceptance system, engineering Dynamic Root, flight-control system, structural validation, or physical validation.",
       parameters: {
         type: "object",
         properties: {
-          workstream: { type: "string", enum: ["drone-infrastructure", "infrastructure", "drone", "bridge-inspection", "weld-inspection"] },
+          workstream: { type: "string", enum: ["drone-infrastructure", "infrastructure", "drone", "bridge-inspection", "weld-inspection", "metal-inspection"] },
           surfaceResolutionMicrons: { type: "number", minimum: 0.01, maximum: 1000, description: "Measurement target to carry as metadata; 0.5 represents the requested bridge surface-inspection target and is not verified by this module." },
           n: { type: "integer", minimum: 32, maximum: 10000 },
           seed: { type: "integer", minimum: -1000000, maximum: 1000000 },
@@ -563,13 +564,14 @@ async function executeApprovedTool(agentSlug: string, userId: number, call: Tool
     return { ok: true, tool: name, authorization: "owner-scoped-review-only", result: analyzeEngineeringText(args.fileName, args.content) };
   }
   if (name === "run_tda_sequence_analysis") {
+    if (!AUTHORIZED_TDA_AGENTS.has(agentSlug.toLowerCase())) return { ok: false, error: "Tool denied: the TDA proxy is restricted to authorized materials, lattice, continuity, and chain-of-custody agents." };
     let args: Record<string, unknown> = {};
     try { args = JSON.parse(call.function?.arguments || "{}"); } catch { return { ok: false, error: "Tool denied: malformed TDA analysis arguments." }; }
-    const workstreams = new Set(["drone-infrastructure", "infrastructure", "drone", "bridge-inspection", "weld-inspection"]);
+    const workstreams = new Set(["drone-infrastructure", "infrastructure", "drone", "bridge-inspection", "weld-inspection", "metal-inspection"]);
     if (typeof args.workstream !== "string" || !workstreams.has(args.workstream)) return { ok: false, error: "Tool denied: a supported drone or infrastructure workstream is required." };
     try {
       return { ok: true, tool: name, authorization: "server-side-research-only", result: await runTdaSequenceAnalysis({
-        workstream: args.workstream as "drone-infrastructure" | "infrastructure" | "drone" | "bridge-inspection" | "weld-inspection",
+        workstream: args.workstream as "drone-infrastructure" | "infrastructure" | "drone" | "bridge-inspection" | "weld-inspection" | "metal-inspection",
         surfaceResolutionMicrons: args.surfaceResolutionMicrons as number | undefined,
         n: args.n as number | undefined,
         seed: args.seed as number | undefined,
@@ -772,4 +774,8 @@ export function isLedgerToolAuthorized(agentSlug: string) {
 
 export function isRootToolAuthorized(agentSlug: string) {
   return AUTHORIZED_ROOT_AGENTS.has(agentSlug.toLowerCase());
+}
+
+export function isTdaToolAuthorized(agentSlug: string) {
+  return AUTHORIZED_TDA_AGENTS.has(agentSlug.toLowerCase());
 }

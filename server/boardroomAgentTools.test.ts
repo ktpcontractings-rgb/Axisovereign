@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { APPROVED_AGENT_TOOLS, analyzeEngineeringText, buildDynamicRootOperationEnvelope, buildLicensingDiligenceBrief, buildNonconfidentialDataRoomIndex, classifyLicensingResponse, draftLicensingOutreach, generateReviewableGcodeDraft, isLedgerToolAuthorized, isRootToolAuthorized, planLicensingNextSteps, prepareFeaInput, reviewGcodeProgram, routeLicensingWorkstream } from "./agentTools";
+import { APPROVED_AGENT_TOOLS, analyzeEngineeringText, buildDynamicRootOperationEnvelope, buildLicensingDiligenceBrief, buildNonconfidentialDataRoomIndex, classifyLicensingResponse, draftLicensingOutreach, generateReviewableGcodeDraft, isLedgerToolAuthorized, isRootToolAuthorized, isTdaToolAuthorized, planLicensingNextSteps, prepareFeaInput, reviewGcodeProgram, routeLicensingWorkstream } from "./agentTools";
 import { runTdaSequenceAnalysis } from "./tda/sequenceAnalysis";
 import { readFileSync } from "node:fs";
 
 const streamSource = readFileSync(new URL("./boardroomStream.ts", import.meta.url), "utf8");
 const toolSource = readFileSync(new URL("./agentTools.ts", import.meta.url), "utf8");
+const rosterSource = readFileSync(new URL("../shared/axi.ts", import.meta.url), "utf8");
 
 describe("approved Boardroom agent tools", () => {
   it("exposes only the bounded read-only ledger tool", () => {
@@ -65,6 +66,14 @@ describe("approved Boardroom agent tools", () => {
     expect(result.nextAction).toContain("scanner calibration");
   });
 
+  it("supports the materials agent’s metal-inspection workstream", async () => {
+    const result = await runTdaSequenceAnalysis({ workstream: "metal-inspection", surfaceResolutionMicrons: 0.5, n: 32, seed: 17, source: "tan", extension: "e_growth" });
+    expect(result.workstream).toBe("metal-inspection");
+    expect(result.measurementTarget.surfaceResolutionMicrons).toBe(0.5);
+    expect(result.provenance.engineeringValidation).toBe(false);
+    expect(result.provenance.weldAcceptance).toBe(false);
+  });
+
   it("authorizes only the chain-of-custody agents", () => {
     expect(isLedgerToolAuthorized("sigma")).toBe(true);
     expect(isLedgerToolAuthorized("archimedes")).toBe(true);
@@ -78,6 +87,12 @@ describe("approved Boardroom agent tools", () => {
     expect(isRootToolAuthorized("molecular-engineer")).toBe(true);
     expect(isRootToolAuthorized("sarah-mitchell")).toBe(false);
     expect(isRootToolAuthorized("cyrus")).toBe(false);
+    expect(isTdaToolAuthorized("molecular-engineer")).toBe(true);
+    expect(isTdaToolAuthorized("lattice-engineer")).toBe(true);
+    expect(isTdaToolAuthorized("sigma")).toBe(true);
+    expect(isTdaToolAuthorized("cyrus")).toBe(false);
+    expect(rosterSource).toContain("DOT weld-inspection workflow");
+    expect(toolSource).toContain("AUTHORIZED_TDA_AGENTS");
   });
 
   it("prepares a bounded Root operation envelope and fails closed without a provider", () => {
