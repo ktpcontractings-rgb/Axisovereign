@@ -26,6 +26,7 @@
  * ```
  */
 import { ENV } from "./env";
+import { normalizeAudioForTranscription } from "./audioNormalization";
 
 export type TranscribeOptions = {
   audioUrl: string; // URL to the audio file (e.g., S3 URL)
@@ -131,7 +132,22 @@ export async function transcribeAudio(
       };
     }
 
-    // Step 3: Create FormData for multipart upload to Whisper API
+    // Step 3: Canonicalize mobile browser containers before Whisper. Some phone
+    // MediaRecorder implementations label fragmented MP4/WebM segments correctly
+    // but produce streams that the upstream decoder rejects until remuxed.
+    try {
+      const normalized = await normalizeAudioForTranscription(audioBuffer, mimeType);
+      audioBuffer = normalized.audio;
+      mimeType = normalized.mimeType;
+    } catch (error) {
+      return {
+        error: "Recorded audio could not be decoded",
+        code: "INVALID_FORMAT",
+        details: error instanceof Error ? error.message : "Mobile audio normalization failed"
+      };
+    }
+
+    // Step 4: Create FormData for multipart upload to Whisper API
     const formData = new FormData();
     
     // Create a Blob from the buffer and append to form
@@ -150,7 +166,7 @@ export async function transcribeAudio(
     );
     formData.append("prompt", prompt);
 
-    // Step 4: Call the transcription service
+    // Step 5: Call the transcription service
     const baseUrl = ENV.forgeApiUrl.endsWith("/")
       ? ENV.forgeApiUrl
       : `${ENV.forgeApiUrl}/`;
@@ -178,7 +194,7 @@ export async function transcribeAudio(
       };
     }
 
-    // Step 5: Parse and return the transcription result
+    // Step 6: Parse and return the transcription result
     const whisperResponse = await response.json() as WhisperResponse;
     
     // Validate response structure

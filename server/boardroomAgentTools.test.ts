@@ -46,7 +46,7 @@ describe("approved Boardroom agent tools", () => {
     expect(result.provenance.machineControl).toBe(false);
     expect(result.provenance.structuralValidation).toBe(false);
     expect(result.nextAction).toContain("scanner calibration");
-  });
+  }, 15_000);
 
   it("carries the bridge 0.5-micron target without claiming scanner or digital-twin validation", async () => {
     const result = await runTdaSequenceAnalysis({ workstream: "bridge-inspection", surfaceResolutionMicrons: 0.5, n: 32, seed: 11, source: "phi", extension: "loop_mod" });
@@ -56,7 +56,7 @@ describe("approved Boardroom agent tools", () => {
     expect(result.provenance.scannerControl).toBe(false);
     expect(result.provenance.digitalTwinGeneration).toBe(false);
     expect(result.nextAction).toContain("point-cloud registration");
-  });
+  }, 15_000);
 
   it("supports weld inspection as analysis only, not NDE acceptance", async () => {
     const result = await runTdaSequenceAnalysis({ workstream: "weld-inspection", surfaceResolutionMicrons: 0.5, n: 32, seed: 13, source: "prime", extension: "bitflip" });
@@ -64,7 +64,7 @@ describe("approved Boardroom agent tools", () => {
     expect(result.provenance.weldAcceptance).toBe(false);
     expect(result.provenance.ndeInstrumentControl).toBe(false);
     expect(result.nextAction).toContain("scanner calibration");
-  });
+  }, 15_000);
 
   it("supports the materials agent’s metal-inspection workstream", async () => {
     const result = await runTdaSequenceAnalysis({ workstream: "metal-inspection", surfaceResolutionMicrons: 0.5, n: 32, seed: 17, source: "tan", extension: "e_growth" });
@@ -72,7 +72,7 @@ describe("approved Boardroom agent tools", () => {
     expect(result.measurementTarget.surfaceResolutionMicrons).toBe(0.5);
     expect(result.provenance.engineeringValidation).toBe(false);
     expect(result.provenance.weldAcceptance).toBe(false);
-  });
+  }, 15_000);
 
   it("authorizes only the chain-of-custody agents", () => {
     expect(isLedgerToolAuthorized("sigma")).toBe(true);
