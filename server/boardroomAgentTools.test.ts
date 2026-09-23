@@ -31,8 +31,8 @@ describe("approved Boardroom agent tools", () => {
     expect(toolSource).toContain("artifact-digest-not-recomputed");
     expect(toolSource).toContain("artifact-digest-recomputed-only-when-bytes-available");
     expect(toolSource).not.toContain("storageKey");
-    expect(toolSource).toContain("root_provider_unavailable");
-    expect(toolSource).toContain("No geometry, G-code, validation result, or substitute hash was produced");
+    expect(toolSource).toContain("restored-dynamic-root-monolith");
+    expect(toolSource).toContain("The restored Dynamic Root ran server-side");
     expect(toolSource).not.toContain("storageKey");
     expect(toolSource).toContain("server-side-research-only");
   });
@@ -84,7 +84,9 @@ describe("approved Boardroom agent tools", () => {
     expect(isRootToolAuthorized("sigma")).toBe(true);
     expect(isRootToolAuthorized("archimedes")).toBe(true);
     expect(isRootToolAuthorized("lattice-engineering-agent")).toBe(true);
+    expect(isRootToolAuthorized("lattice-engineer")).toBe(true);
     expect(isRootToolAuthorized("molecular-engineer")).toBe(true);
+    expect(isRootToolAuthorized("fea-simulation-engineer")).toBe(true);
     expect(isRootToolAuthorized("sarah-mitchell")).toBe(false);
     expect(isRootToolAuthorized("cyrus")).toBe(false);
     expect(isTdaToolAuthorized("molecular-engineer")).toBe(true);
@@ -95,23 +97,29 @@ describe("approved Boardroom agent tools", () => {
     expect(toolSource).toContain("AUTHORIZED_TDA_AGENTS");
   });
 
-  it("prepares a bounded Root operation envelope and fails closed without a provider", () => {
+  it("runs the restored Root server-side and returns bounded derived outputs without exposing Root substance", () => {
     const result = buildDynamicRootOperationEnvelope({
       machineProfile: "LPBF-01",
       material: "Ti-6Al-4V",
       process: "LPBF",
       toolpathObjective: "review-only coupon",
       units: "mm, MPa",
-      parameters: "layer=30um; power=200W; speed=900mm/s",
+      parameters: "sequenceLength=32; xScale=1; yScale=0.5; zScale=0.01; targetPsi=15000; layer=30um; power=200W; speed=900mm/s",
     });
-    expect(result.status).toBe("root_provider_unavailable");
-    expect(result.derivedOutput).toBeNull();
-    expect(result.geometry).toBeNull();
-    expect(result.gcode).toBeNull();
+    expect(result.status).toBe("derived-output-generated-requires-qualified-review");
+    expect(result.provider).toBe("restored-dynamic-root-monolith");
+    expect(result.derivedOutput?.sequenceLength).toBe(32);
+    expect(result.geometry?.pointCount).toBe(32);
+    expect(result.geometry?.points).toHaveLength(32);
+    expect(result.geometry?.sha256).toMatch(/^[a-f0-9]{64}$/);
+    expect(result.gcode?.content).toContain("M5 ; energy/tool output forced OFF");
+    expect(result.gcode?.content).toContain("ROOT_DERIVED_31");
+    expect(result.gcode?.sha256).toMatch(/^[a-f0-9]{64}$/);
     expect(result.provenance?.rootSubstanceExposed).toBe(false);
     expect(result.provenance?.externalTransmission).toBe(false);
     expect(result.provenance?.machineExecution).toBe(false);
-    expect(result.unresolved).toContain("verified-root-provider");
+    expect(result.unresolved).toContain("machine-postprocessor");
+    expect(result.physicalValidation).toBe("not-performed");
     expect(result.inputManifestHash).toMatch(/^[a-f0-9]{64}$/);
   });
 

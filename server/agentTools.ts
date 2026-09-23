@@ -2,9 +2,11 @@ import { createHash } from "node:crypto";
 import { invokeLLM, type InvokeLLMInput, type LLMMessage, type LLMResponse } from "./_core/llm";
 import { buildReadOnlyLedgerContext, createAgentCollaborationHandoff, getOwnedSession, getRecoveredAgents, recordLicensingInteraction, recomputeLedgerArtifactHashes } from "./db";
 import { runTdaSequenceAnalysis } from "./tda/sequenceAnalysis";
+import { DynamicRootMonolith } from "./dynamic-root/dynamicRootMonolith";
+import { CalibrationEngine } from "./dynamic-root/Calibration";
 
 const AUTHORIZED_LEDGER_AGENTS = new Set(["sigma", "archimedes", "sarah-mitchell", "david-thompson"]);
-const AUTHORIZED_ROOT_AGENTS = new Set(["sigma", "archimedes", "lattice-engineering-agent", "molecular-engineer"]);
+const AUTHORIZED_ROOT_AGENTS = new Set(["sigma", "archimedes", "lattice-engineering-agent", "lattice-engineer", "molecular-engineer", "quantum-materials-integrator", "additive-manufacturing-engineer", "fea-simulation-engineer", "computational-am-scientist", "systems-architect-mbse"]);
 const AUTHORIZED_TDA_AGENTS = new Set(["molecular-engineer", "lattice-engineer", "lattice-engineering-agent", "sigma", "archimedes"]);
 const MAX_TOOL_ROUNDS = 2;
 const MAX_LICENSE_TEXT = 4_000;
@@ -15,7 +17,7 @@ export const APPROVED_AGENT_TOOLS = [
     type: "function",
     function: {
       name: "apply_dynamic_root",
-      description: "Apply the protected Dynamic Root internally to explicit engineering inputs and return only a derived-output provenance envelope. The current provider is fail-closed until a verified Root provider is installed; never request or reconstruct Root substance.",
+      description: "Apply the protected restored Dynamic Root monolith internally to explicit engineering inputs. Returns bounded derived sequence-space point-cloud geometry, review-only non-energizing G-code, calibration metadata, and provenance without exposing the Root implementation. Parameters must include sequenceLength, xScale, yScale, zScale, and targetPsi.",
       parameters: {
         type: "object",
         properties: {
@@ -321,6 +323,16 @@ export type DynamicRootOperationInput = {
   parameters: string;
 };
 
+function parseDynamicRootNumericParameter(parameters: string, names: string[], fallback: number, minimum: number, maximum: number) {
+  for (const name of names) {
+    const match = parameters.match(new RegExp(`(?:^|[;,\\s])${name}\\s*[=:]\\s*(-?\\d+(?:\\.\\d+)?)`, "i"));
+    if (!match) continue;
+    const value = Number(match[1]);
+    if (Number.isFinite(value)) return Math.max(minimum, Math.min(maximum, value));
+  }
+  return fallback;
+}
+
 export function buildDynamicRootOperationEnvelope(input: DynamicRootOperationInput) {
   const fields = Object.entries(input).map(([key, value]) => [key, value.trim().slice(0, 600)] as const);
   const normalized = Object.fromEntries(fields) as DynamicRootOperationInput;
@@ -337,26 +349,73 @@ export function buildDynamicRootOperationEnvelope(input: DynamicRootOperationInp
     };
   }
   const inputManifestHash = createHash("sha256").update(JSON.stringify(normalized)).digest("hex");
+  const sequenceLength = Math.trunc(parseDynamicRootNumericParameter(normalized.parameters, ["sequenceLength", "samples", "n"], 64, 8, 256));
+  const xScale = parseDynamicRootNumericParameter(normalized.parameters, ["xScale", "x_scale"], 1, 0.000001, 1_000_000);
+  const yScale = parseDynamicRootNumericParameter(normalized.parameters, ["yScale", "y_scale", "spacing"], 1, 0.000001, 1_000_000);
+  const zScale = parseDynamicRootNumericParameter(normalized.parameters, ["zScale", "z_scale"], 0.01, 0.000001, 1_000_000);
+  const targetPsi = parseDynamicRootNumericParameter(normalized.parameters, ["targetPsi", "target_psi"], 15_000, 1, 10_000_000);
+  const rootOutput = new DynamicRootMonolith(sequenceLength).runPipeline();
+  const derivedGeometry = rootOutput.pointCloud.map(([x, y, z], index) => ({
+    index,
+    x: Number((x * xScale).toFixed(6)),
+    y: Number((y * yScale).toFixed(6)),
+    z: Number((z * zScale).toFixed(6)),
+  }));
+  const calibration = CalibrationEngine.analyzeLatticeIntegrity(rootOutput.pointCloud, targetPsi);
+  const derivedGeometryHash = createHash("sha256").update(JSON.stringify(derivedGeometry)).digest("hex");
+  const gcode = [
+    "; Axi-Sovereign Dynamic Root derived coordinate path",
+    `; Input manifest SHA-256: ${inputManifestHash}`,
+    `; Derived geometry SHA-256: ${derivedGeometryHash}`,
+    `; Machine profile: ${normalized.machineProfile}`,
+    `; Material: ${normalized.material}`,
+    `; Process: ${normalized.process}`,
+    `; Objective: ${normalized.toolpathObjective}`,
+    `; Units: ${normalized.units}`,
+    "; REVIEW ONLY — non-energizing coordinate path; qualified post-processing and Chairman approval required",
+    "; No physical validation, manufacturing qualification, or machine compatibility is claimed",
+    "G21 ; millimetre coordinate convention; confirm against declared units",
+    "G90 ; absolute positioning",
+    "M5 ; energy/tool output forced OFF",
+    ...derivedGeometry.map(point => `G0 X${point.x.toFixed(6)} Y${point.y.toFixed(6)} Z${point.z.toFixed(6)} ; ROOT_DERIVED_${point.index}`),
+    "M5 ; energy/tool output remains OFF",
+    "M30 ; review-only end marker",
+  ].join("\n");
+  const gcodeHash = createHash("sha256").update(gcode).digest("hex");
   return {
     reviewOnly: true,
-    status: "root_provider_unavailable" as const,
+    status: "derived-output-generated-requires-qualified-review" as const,
     authorization: "restricted-server-side-only" as const,
-    provider: "no-verified-provider-installed",
+    provider: "restored-dynamic-root-monolith",
+    providerVersion: "code1-pdf-baseline-2026-09-22",
     inputManifestHash,
     provenance: {
       operation: "dynamic-root-derived-output",
       inputManifestHash,
+      derivedGeometryHash,
+      gcodeHash,
       rootSubstanceExposed: false,
       externalTransmission: false,
       machineExecution: false,
     },
-    derivedOutput: null,
-    geometry: null,
-    gcode: null,
-    unresolved: ["verified-root-provider"],
+    derivedOutput: {
+      sequenceLength: rootOutput.sequenceLength,
+      primeDensityPercent: Number(rootOutput.primeDensity.toFixed(6)),
+      maxPersistenceHeight: Number(rootOutput.maxPersistenceHeight.toFixed(6)),
+      calibration,
+    },
+    geometry: {
+      format: "indexed-point-cloud-v1",
+      units: normalized.units,
+      pointCount: derivedGeometry.length,
+      points: derivedGeometry,
+      sha256: derivedGeometryHash,
+    },
+    gcode: { format: "review-only-gcode-coordinate-path-v1", content: gcode, sha256: gcodeHash },
+    unresolved: ["machine-postprocessor", "machine-origin-and-travel-limits", "material-process-qualification", "scanner-or-metrology-correlation", "qualified-fea", "physical-test-validation"],
     approvalRequired: true,
     physicalValidation: "not-performed" as const,
-    message: "No verified server-side Dynamic Root provider is installed. No geometry, G-code, validation result, or substitute hash was produced.",
+    message: "The restored Dynamic Root ran server-side and produced bounded derived geometry plus a non-energizing review-only coordinate path. The Root implementation was not returned. Qualified engineering review, machine-specific post-processing, and physical validation remain required.",
   };
 }
 
@@ -544,18 +603,15 @@ async function executeApprovedTool(agentSlug: string, userId: number, call: Tool
     try { args = JSON.parse(call.function?.arguments || "{}"); } catch { return { ok: false, error: "Tool denied: malformed Root operation arguments." }; }
     const required = ["machineProfile", "material", "process", "toolpathObjective", "units", "parameters"] as const;
     if (required.some(key => typeof args[key] !== "string" || !(args[key] as string).trim())) return { ok: false, error: "Tool denied: all explicit Root operation inputs are required; hidden geometry and unstated parameters are not accepted." };
-    return {
-      ok: false,
-      tool: name,
-      ...buildDynamicRootOperationEnvelope({
-        machineProfile: args.machineProfile as string,
-        material: args.material as string,
-        process: args.process as string,
-        toolpathObjective: args.toolpathObjective as string,
-        units: args.units as string,
-        parameters: args.parameters as string,
-      }),
-    };
+    const result = buildDynamicRootOperationEnvelope({
+      machineProfile: args.machineProfile as string,
+      material: args.material as string,
+      process: args.process as string,
+      toolpathObjective: args.toolpathObjective as string,
+      units: args.units as string,
+      parameters: args.parameters as string,
+    });
+    return { ok: result.status === "derived-output-generated-requires-qualified-review", tool: name, ...result };
   }
   if (name === "analyze_engineering_text") {
     let args: Record<string, unknown> = {};

@@ -1344,9 +1344,13 @@ const hiveWorkerRouter = router({
     const scheduled = await listHeartbeatJobs(sessionToken, { page: 1, pageSize: 100 });
     const existing = job.scheduleCronTaskUid ? scheduled.jobs.find(item => item.taskUid === job.scheduleCronTaskUid) : undefined;
     if (existing) {
-      const updated = await updateHeartbeatJob(existing.taskUid, { enable: true }, sessionToken);
-      await updateHiveWorkerSchedule(job.id, existing.taskUid, "active");
-      return { ok: true as const, status: "active" as const, repaired: false as const, nextExecutionAt: updated.nextExecutionAt ?? null };
+      const updated = await updateHeartbeatJob(existing.taskUid, { enable: true, cron: job.cronExpression, path: "/api/scheduled/hive-research", method: "POST", description: "Axi Sovereign, LLC hierarchical independent-agent R&D cycle" }, sessionToken);
+      const nextExecutionAt = updated.nextExecutionAt ?? existing.nextExecutionAt ?? null;
+      if (nextExecutionAt && new Date(nextExecutionAt).getTime() > Date.now()) {
+        await updateHiveWorkerSchedule(job.id, existing.taskUid, "active");
+        return { ok: true as const, status: "active" as const, repaired: false as const, nextExecutionAt };
+      }
+      await deleteHeartbeatJob(existing.taskUid, sessionToken);
     }
     const replacement = await createHeartbeatJob({ name: job.name, cron: job.cronExpression, path: "/api/scheduled/hive-research", method: "POST", description: "Axi Sovereign, LLC hierarchical independent-agent R&D cycle" }, sessionToken);
     await updateHiveWorkerSchedule(job.id, replacement.taskUid, "active");
