@@ -21,6 +21,9 @@ import { isInterruptCommand } from "@shared/originalInterruptDetection";
 import { useElevenLabsVoice } from "@/hooks/useElevenLabsVoice";
 import { AGENT_VOICE_PROFILES } from "@/hooks/useVoiceSynthesis";
 import { useVoiceInput } from "@/hooks/useVoiceInput";
+import { compactAgentLabel } from "@shared/agentPresentation";
+
+const BOARDROOM_LEADER_SLUGS = ["sigma", "archimedes", "cassandra-voss", "elena-vasquez", "sarah-mitchell"];
 
 /* --- Types ---------------------------------------------------------------- */
 type MessageItem = {
@@ -629,6 +632,7 @@ export default function Boardroom() {
   const [showArchive, setShowArchive] = useState(false);
   const [isArchiving, setIsArchiving] = useState(false);
   const [showFileManager, setShowFileManager] = useState(false);
+  const [hiveStatusError, setHiveStatusError] = useState<string | null>(null);
   const [pendingAttachment, setPendingAttachment] = useState<{ documentId: number; fileName: string; sha256Hash: string } | null>(null);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const attachmentInputRef = useRef<HTMLInputElement>(null);
@@ -650,6 +654,14 @@ export default function Boardroom() {
   });
 
   const agentsQuery = trpc.agent.list.useQuery();
+  const hiveWorkersQuery = trpc.hiveWorker.list.useQuery(undefined, { enabled: user?.role === "admin" });
+  const resumeHiveMutation = trpc.hiveWorker.resume.useMutation({
+    onSuccess: () => {
+      setHiveStatusError(null);
+      void hiveWorkersQuery.refetch();
+    },
+    onError: (error) => setHiveStatusError(error.message),
+  });
   const sessionMutation = trpc.boardroom.getOrCreateSession.useMutation();
   const archiveMutation = trpc.boardroom.archiveSession.useMutation();
   const newSessionMutation = trpc.boardroom.newSession.useMutation();
@@ -687,6 +699,7 @@ export default function Boardroom() {
   );
 
   const agents = agentsQuery.data ?? [];
+  const primaryHiveWorker = hiveWorkersQuery.data?.[0];
   const agentDefinitions = useMemo<AgentDirectoryEntry[]>(() => agents
     .filter((agent) => agent.status === "active")
     .map((agent) => ({
@@ -699,11 +712,11 @@ export default function Boardroom() {
       sortOrder: agent.sortOrder,
     })), [agents]);
 
-  // The original one-room experience starts with the recovered active roster present.
-  // Users may still clear or narrow the room explicitly; an @mention always wins.
+  // All restored identities remain in one room. The five department leaders speak by
+  // default while specialists work behind them or speak when directly summoned.
   useEffect(() => {
     if (!initializedRosterRef.current && agentDefinitions.length > 0) {
-      setSelectedAgents(agentDefinitions.map((agent) => agent.slug));
+      setSelectedAgents(BOARDROOM_LEADER_SLUGS.filter((slug) => agentDefinitions.some((agent) => agent.slug === slug)));
       initializedRosterRef.current = true;
     }
   }, [agentDefinitions]);
@@ -1171,9 +1184,7 @@ export default function Boardroom() {
               </span>
             </h1>
             <p className="text-[10px] md:text-xs text-muted-foreground font-mono mt-0.5 truncate">
-              {selectedAgents.length === 0
-                ? "No agents targeted · select participants or use @mention"
-                : `${selectedAgents.length} active agent${selectedAgents.length > 1 ? "s" : ""} in room`}
+              {`${BOARDROOM_LEADER_SLUGS.filter((slug) => selectedAgents.includes(slug)).length || 5} department leaders speaking · ${agentDefinitions.length} individual agents available`}
               {voiceState.globalEnabled && " \u00b7 Voice active"}
               {sessionId && <span className="ml-2 text-muted-foreground/40">#{sessionId}</span>}
             </p>
@@ -1237,6 +1248,19 @@ export default function Boardroom() {
               <span className="hidden sm:inline">FILES</span>
               <span className="sm:hidden">📁</span>
             </Button>
+            {user?.role === "admin" && primaryHiveWorker && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => primaryHiveWorker.status !== "active" && resumeHiveMutation.mutate({ id: primaryHiveWorker.id })}
+                disabled={primaryHiveWorker.status === "active" || resumeHiveMutation.isPending}
+                title={hiveStatusError ?? primaryHiveWorker.lastRunSummary ?? "Hierarchical autonomous R&D worker"}
+                className={`h-7 text-[9px] md:text-[10px] font-mono px-2 md:px-3 ${primaryHiveWorker.status === "active" ? "border-emerald-500/40 text-emerald-400 bg-emerald-500/10" : "border-red-500/40 text-red-300 hover:bg-red-500/10"}`}
+              >
+                {resumeHiveMutation.isPending ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : <Zap className="h-3 w-3 mr-1" />}
+                {primaryHiveWorker.status === "active" ? "HIVE ACTIVE" : "ACTIVATE HIVE"}
+              </Button>
+            )}
           </div>
           <VoiceControlPanel
             globalEnabled={voiceState.globalEnabled}
@@ -1273,6 +1297,7 @@ export default function Boardroom() {
                   <button
                     key={def.slug}
                     onClick={() => toggleAgent(def.slug)}
+                    title={`${def.name} — ${def.title}`}
                     className={`px-2 py-0.5 rounded text-[10px] font-mono transition-all border ${
                       selectedAgents.includes(def.slug)
                         ? "border-primary/50 bg-primary/10 text-primary"
@@ -1285,7 +1310,7 @@ export default function Boardroom() {
                     }
                   >
                     {hasVoice && <Mic className="h-2 w-2 inline mr-0.5 opacity-60" />}
-                    {def.name.split(" ")[0]}
+                    {compactAgentLabel(def.name)}
                   </button>
                 );
               })}

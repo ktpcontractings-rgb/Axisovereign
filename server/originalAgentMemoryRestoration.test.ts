@@ -39,12 +39,12 @@ describe("original agent memory restoration", () => {
     expect(db).toContain("historicalAgentMemory.ownerId");
     expect(router).toContain("memorySummary: protectedProcedure");
     expect(router).not.toContain("memorySummary: publicProcedure");
-    expect(stream).toContain("Historical agent memory is restored continuity evidence");
-    expect(stream).toContain("getHistoricalAgentMemory(user.id, selected.map(agent => agent.id), memoryLimit)");
+    expect(stream).toContain("Historical memory is continuity evidence");
+    expect(stream).toContain("getHistoricalAgentMemory(user.id, contextAgents.map(agent => agent.id), 8)");
     expect(stream).toContain("getSharedHistoricalAgentMemory(user.id, effectiveContent, 12)");
-    expect(stream).toContain("Shared historical team memory for SIGMA-2");
-    expect(stream).toContain('agent.slug === "drone-uas-specialist"');
-    expect(stream).toContain("const systemPrompt = [");
+    expect(stream).toContain("sigmaTwoSharedMemory");
+    expect(stream).toContain("selectIndependentSpecialists");
+    expect(stream).toContain("baseSystemPrompt(");
     expect(stream).toContain("Recovered historical memory:");
     expect(stream).toContain("Canonical original-repository lattice knowledge:");
     expect(stream).toContain("protected trade-secret boundary");

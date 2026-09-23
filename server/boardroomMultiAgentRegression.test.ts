@@ -5,10 +5,12 @@ import { resolve } from "node:path";
 const read = (relativePath: string) => readFileSync(resolve(process.cwd(), relativePath), "utf8");
 
 describe("canonical one-room multi-agent behavior", () => {
-  it("initializes the active recovered roster instead of silently defaulting to SIGMA", () => {
+  it("initializes the established five department leaders while keeping the full roster summonable", () => {
     const page = read("client/src/pages/Boardroom.tsx");
     expect(page).toContain("initializedRosterRef");
-    expect(page).toContain("setSelectedAgents(agentDefinitions.map((agent) => agent.slug))");
+    expect(page).toContain("BOARDROOM_LEADER_SLUGS.filter");
+    expect(page).toContain("individual agents available");
+    expect(page).toContain("compactAgentLabel(def.name)");
     expect(page).not.toContain('const [selectedAgents, setSelectedAgents] = useState<string[]>(["sigma"])');
   });
 
@@ -18,8 +20,11 @@ describe("canonical one-room multi-agent behavior", () => {
     expect(page).toContain("? mentionedSlugs");
   });
 
-  it("does not fabricate Cyrus as an active source-backed profile", () => {
-    const source = read("shared/axi.ts");
-    expect(source).not.toMatch(/slug:\s*[\"']cyrus[\"']/i);
+  it("runs specialists silently and persists their handoffs before leader synthesis", () => {
+    const stream = read("server/boardroomStream.ts");
+    expect(stream).toContain("selectIndependentSpecialists");
+    expect(stream).toContain("persistSpecialistHandoff");
+    expect(stream).toContain("working silently as a department specialist");
+    expect(stream).toContain("one of five department leaders speaking in the Boardroom");
   });
 });

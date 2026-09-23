@@ -121,7 +121,7 @@ import { engineeringJobEligibilityError, engineeringOutputReviewEligibilityError
 import { dynamicRootTradeSecretError, ipEvidenceCreationError, ipInitialEvidenceStatus, ipQualifiedReviewError, ipReleaseAuthorizationError } from "./ipEvidenceGuards";
 import { buildPortabilityExportBundle } from "./portability";
 import { validateEvaluationRun } from "../shared/agentEvaluation";
-import { createHeartbeatJob, deleteHeartbeatJob, updateHeartbeatJob } from "./_core/heartbeat";
+import { createHeartbeatJob, deleteHeartbeatJob, listHeartbeatJobs, updateHeartbeatJob } from "./_core/heartbeat";
 import { ELEVENLABS_AGENT_VOICE_MAPPINGS } from "../shared/elevenLabsVoices";
 import { ElevenLabsProviderError, listElevenLabsVoices, synthesizeAgentSpeech } from "./elevenLabs";
 import { transcribeAudio } from "./_core/voiceTranscription";
@@ -1339,11 +1339,18 @@ const hiveWorkerRouter = router({
   }),
   resume: adminProcedure.input(z.object({ id: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
     const job = (await listHiveWorkerJobs(ctx.user.id)).find(item => item.id === input.id);
-    if (!job?.scheduleCronTaskUid) throw new TRPCError({ code: "NOT_FOUND", message: "Scheduled Hive worker job not found." });
+    if (!job) throw new TRPCError({ code: "NOT_FOUND", message: "Hive worker job not found." });
     const sessionToken = parseCookie(ctx.req.headers.cookie ?? "")[COOKIE_NAME] ?? "";
-    await updateHeartbeatJob(job.scheduleCronTaskUid, { enable: true }, sessionToken);
-    await updateHiveWorkerSchedule(job.id, job.scheduleCronTaskUid, "active");
-    return { ok: true as const, status: "active" as const };
+    const scheduled = await listHeartbeatJobs(sessionToken, { page: 1, pageSize: 100 });
+    const existing = job.scheduleCronTaskUid ? scheduled.jobs.find(item => item.taskUid === job.scheduleCronTaskUid) : undefined;
+    if (existing) {
+      const updated = await updateHeartbeatJob(existing.taskUid, { enable: true }, sessionToken);
+      await updateHiveWorkerSchedule(job.id, existing.taskUid, "active");
+      return { ok: true as const, status: "active" as const, repaired: false as const, nextExecutionAt: updated.nextExecutionAt ?? null };
+    }
+    const replacement = await createHeartbeatJob({ name: job.name, cron: job.cronExpression, path: "/api/scheduled/hive-research", method: "POST", description: "Axi Sovereign, LLC hierarchical independent-agent R&D cycle" }, sessionToken);
+    await updateHiveWorkerSchedule(job.id, replacement.taskUid, "active");
+    return { ok: true as const, status: "active" as const, repaired: true as const, nextExecutionAt: replacement.nextExecutionAt ?? null };
   }),
   stop: adminProcedure.input(z.object({ id: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
     const job = (await listHiveWorkerJobs(ctx.user.id)).find(item => item.id === input.id);
