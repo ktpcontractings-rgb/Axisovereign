@@ -2,7 +2,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { startLogin } from "@/const";
 import { trpc } from "@/lib/trpc";
 import { COMPANY_NAME, RECOVERY_BOUNDARIES } from "@shared/recovery";
-import { Archive, ArrowUpRight, Atom, BookOpenCheck, FileKey2, Fingerprint, Landmark, LayoutDashboard, LockKeyhole, MessageSquareText, ShieldCheck, Upload, UsersRound } from "lucide-react";
+import { Archive, ArrowUpRight, Atom, BookOpenCheck, FileKey2, Fingerprint, Landmark, LayoutDashboard, LockKeyhole, MessageSquareText, ShieldCheck, Sigma, Upload, UsersRound } from "lucide-react";
 import { ChangeEvent, FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useBoardroomSSE } from "@/hooks/useBoardroomSSE";
@@ -27,6 +27,7 @@ const workspaceLinks = [
 ];
 
 const adminWorkspaceLink = { href: "/admin", label: "Administration", icon: LayoutDashboard };
+const cryptologyWorkspaceLink = { href: "/cryptology", label: "Archimedes cryptology", icon: Sigma };
 
 function initials(name?: string | null) {
   return name?.split(" ").map(part => part[0]).join("").slice(0, 2).toUpperCase() || "AS";
@@ -37,7 +38,7 @@ export function AxiWorkspace({ eyebrow, title, children }: { eyebrow: string; ti
   const [location] = useLocation();
   if (loading) return <div className="axi-page axi-grid flex min-h-screen items-center justify-center"><span className="axi-kicker">Authenticating sovereign R&amp;D workspace</span></div>;
   if (!isAuthenticated) return <AccessGate />;
-  const visibleLinks = user?.role === "admin" ? [...workspaceLinks, adminWorkspaceLink] : workspaceLinks;
+  const visibleLinks = user?.role === "admin" ? [...workspaceLinks, cryptologyWorkspaceLink, adminWorkspaceLink] : workspaceLinks;
   return <div className="axi-page axi-grid">
     <header className="axi-nav px-5 py-3 md:px-8">
       <div className="mx-auto flex max-w-[1500px] items-center justify-between gap-5">
@@ -249,4 +250,47 @@ export function RecoveryPage() {
   const status = trpc.recovery.status.useQuery();
   const cards = useMemo(() => status.data ? Object.entries(status.data) : [], [status.data]);
   return <AxiWorkspace eyebrow="Relaunch control" title="Recovery status"><div className="grid gap-5 md:grid-cols-3">{cards.map(([label, value]) => <article className="axi-frame p-6" key={label}><p className="axi-kicker">{label}</p><p className="mt-4 text-sm leading-7 text-[var(--axi-cream)]">{value}</p></article>)}</div><section className="axi-frame mt-6 p-6"><p className="axi-kicker">Explicit boundaries</p><div className="mt-5 grid gap-3 md:grid-cols-3">{RECOVERY_BOUNDARIES.map(boundary => <div className="border border-[var(--axi-line)] bg-black/20 p-4 text-sm leading-6 text-[var(--axi-muted)]" key={boundary}>{boundary}</div>)}</div><div className="mt-6 flex items-start gap-3 border-t border-[var(--axi-line)] pt-5"><BookOpenCheck className="mt-1 shrink-0 text-[var(--axi-gold)]" size={18}/><p className="text-sm leading-6 text-[var(--axi-muted)]">The temporary Manus deployment must pass functional, permission, storage, and recovery-boundary validation before `axisovereign.com` or `www.axisovereign.com` is attached.</p></div></section></AxiWorkspace>;
+}
+
+export function CryptologyValidationPage() {
+  const { user } = useAuth();
+  const validation = trpc.cryptology.balancedPhiValidation.useQuery(undefined, {
+    enabled: user?.role === "admin",
+  });
+
+  if (user?.role !== "admin") {
+    return <AxiWorkspace eyebrow="Access boundary" title="Archimedes cryptology"><section className="axi-frame max-w-2xl p-7"><p className="axi-kicker">Owner administration required</p><h2 className="axi-serif mt-3 text-xl">Cryptology validation is restricted.</h2><p className="mt-4 text-sm leading-7 text-[var(--axi-muted)]">This view exposes controlled validation metadata for Archimedes’ review. It does not expose the sequence source, Dynamic Root substance, credentials, or cryptographic secrets.</p></section></AxiWorkspace>;
+  }
+
+  const data = validation.data;
+  return <AxiWorkspace eyebrow="Archimedes · evidence review" title="Balanced-phi cryptology validation">
+    <div className="flex flex-wrap items-center justify-between gap-3 border border-[var(--axi-gold)]/30 bg-[rgba(215,183,105,.06)] px-5 py-4">
+      <div><p className="axi-kicker">Controlled research projection</p><p className="mt-2 text-sm text-[var(--axi-cream)]">Visible to the authorized owner workspace for Archimedes’ independent review.</p></div>
+      <span className="axi-chip">{data?.validationStatus ?? "loading"}</span>
+    </div>
+    {validation.isLoading ? <section className="axi-frame mt-6 p-7"><p className="axi-kicker">Loading evidence projection</p><p className="mt-3 text-sm text-[var(--axi-muted)]">Retrieving the bounded branch-local measurement record.</p></section> : null}
+    {validation.error ? <section className="axi-frame mt-6 p-7"><p className="axi-kicker">Access or retrieval error</p><p className="mt-3 text-sm text-red-200">{validation.error.message}</p></section> : null}
+    {data ? <>
+      <div className="mt-6 grid gap-4 md:grid-cols-4">
+        {[
+          ["Prime density", `${data.primeDensityPercent.toFixed(3)}%`, "Measured symbols mapped to 2 or 3"],
+          ["Shannon entropy", `${data.shannonEntropyBitsPerSymbol.toFixed(12)} bits/symbol`, `Ceiling: ${data.theoreticalEntropyCeilingBitsPerSymbol} bits`],
+          ["Sample size", data.sampleSymbols.toLocaleString(), "Deterministic branch-local reproduction"],
+          ["Security posture", "Not established", "Research input only"],
+        ].map(([label, value, detail]) => <article className="axi-frame p-5" key={label}><p className="axi-kicker">{label}</p><p className="mt-3 text-xl font-semibold text-[var(--axi-green)]">{value}</p><p className="mt-2 text-xs leading-5 text-[var(--axi-muted)]">{detail}</p></article>)}
+      </div>
+      <section className="axi-frame mt-6 overflow-hidden">
+        <div className="border-b border-[var(--axi-line)] px-6 py-5"><p className="axi-kicker">Reproduction parameters</p><h2 className="axi-serif mt-2 text-lg text-[var(--axi-cream)]">{data.mode}</h2></div>
+        <div className="grid gap-0 md:grid-cols-2">
+          {[["Phase", data.phase.toString()], ["Bucket mapping", data.bucketMapping.join(" · ")], ["Source branch", data.sourceBranch], ["Source commit", data.sourceCommit]].map(([label, value]) => <div className="border-b border-[var(--axi-line)] p-5 md:nth-[odd]:border-r" key={label}><p className="axi-kicker">{label}</p><code className="axi-mono mt-2 block break-all text-xs text-[var(--axi-gold)]">{value}</code></div>)}
+        </div>
+        <div className="overflow-x-auto"><table className="axi-table"><thead><tr><th>Symbol</th><th>Observed count</th><th>Role in reported density</th></tr></thead><tbody>{Object.entries(data.symbolCounts).map(([symbol, count]) => <tr key={symbol}><td className="font-semibold text-[var(--axi-cream)]">{symbol}</td><td className="text-[var(--axi-muted)]">{count.toLocaleString()}</td><td className="text-xs text-[var(--axi-muted)]">{symbol === "2" || symbol === "3" ? "Included as prime digit" : "Not included as prime digit"}</td></tr>)}</tbody></table></div>
+      </section>
+      <section className="mt-6 grid gap-5 md:grid-cols-2">
+        <article className="axi-frame p-6"><p className="axi-kicker">What this establishes</p><ul className="mt-4 space-y-3 text-sm leading-6 text-[var(--axi-muted)]"><li>• The requested phase and bucket map were reproduced deterministically.</li><li>• The measured four-symbol distribution is approximately uniform at this sample size.</li><li>• The observed entropy remains at the four-symbol ceiling; it does not exceed 2 bits per symbol.</li><li>• The observed prime-digit density is approximately 50%, not 95.11%.</li></ul></article>
+        <article className="axi-frame border-red-500/30 p-6"><p className="axi-kicker text-red-200">What this does not establish</p><ul className="mt-4 space-y-3 text-sm leading-6 text-[var(--axi-muted)]"><li>• No private-key generation, entropy-source, LWE, PQC, or quantum-security qualification.</li><li>• No unpredictability, state-recovery resistance, or distinguishability analysis.</li><li>• No physical, manufacturing, flight, or Dynamic Root validation.</li><li>• No licensing, commercialization, or external release approval.</li></ul></article>
+      </section>
+      <p className="mt-6 text-xs leading-6 text-[var(--axi-muted)]">This projection is an evidence-bound research record for Archimedes. Independent cryptology and security review remain open; the source sequence remains isolated on <code className="axi-mono">{data.sourceBranch}</code>.</p>
+    </> : null}
+  </AxiWorkspace>;
 }

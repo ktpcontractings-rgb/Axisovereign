@@ -113,6 +113,7 @@ import { systemRouter } from "./_core/systemRouter";
 import { adminProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { storageGet, storagePut } from "./storage";
 import { BoardroomAttachmentReviewError, prepareBoardroomAttachmentReview } from "./boardroomAttachmentReview";
+import { getBalancedPhiValidationProjection } from "./cryptologyValidation";
 import { COOKIE_NAME } from "../shared/const";
 import { parse as parseCookie } from "cookie";
 import { artifactEligibilityError, deliveryRecordEligibilityError, frozenManifestError, manifestFreezeEligibilityError, packageManifestMutationError, packageRestrictionError, prototypePackageEligibilityError, sourceOpportunityPackageEligibilityError } from "./licensingGuards";
@@ -1483,6 +1484,9 @@ export const appRouter = router({
     }),
   }),
   recovery: router({ status: publicProcedure.query(() => RECOVERY_STATUS) }),
+  cryptology: router({
+    balancedPhiValidation: adminProcedure.query(() => getBalancedPhiValidationProjection()),
+  }),
   admin: router({
     overview: adminProcedure.query(async () => getAdminOverview()),
     rosterEvidence: adminProcedure.query(() => VISIBLE_ROSTER_SCREENSHOT_EVIDENCE),
