@@ -623,6 +623,7 @@ export default function Boardroom() {
   const [liveSendError, setLiveSendError] = useState<string | null>(null);
   const [keyboardDictationMode, setKeyboardDictationMode] = useState(false);
   const liveSendPendingRef = useRef(false);
+  const liveSessionIdRef = useRef<number | null>(null);
   const [selectedAgents, setSelectedAgents] = useState<string[]>([]);
   const initializedRosterRef = useRef(false);
   const [isStreaming, setIsStreaming] = useState(false);
@@ -721,50 +722,68 @@ export default function Boardroom() {
     }
   }, [agentDefinitions]);
 
-  // Inject persisted context into agent prompts
-  const agentContextWithPersistence = sessionContext
-    ? `${sessionContext}\n\n---\n\nContinuing from previous discussion...`
-    : "";
-
   // --- Live Meeting Mode: continuous listening with VAD ---
   const handleLiveTranscription = useCallback((text: string) => {
-    const activeSessionId = sessionId !== null && Number.isInteger(sessionId) && sessionId > 0
-      ? sessionId
-      : getActiveSessionQuery.data?.session?.id ?? null;
     const normalizedText = text.trim();
-    if (!activeSessionId) {
-      setLiveSendError("Live Meeting captured speech before a Boardroom session was ready.");
-      return;
-    }
     if (!normalizedText) {
       setLiveSendError("Live Meeting produced an empty transcript and did not send it.");
       return;
     }
-    autoScrollRef.current = true;
-    setSmartRouting(null);
-    setLiveSendError(null);
-    liveSendPendingRef.current = true;
+    if (liveSendPendingRef.current || isStreaming) {
+      setLiveSendError("Live Meeting captured speech while the previous Boardroom turn was still active; it was not sent twice.");
+      return;
+    }
 
-    const mentionedSlugs = extractMentionedSlugs(normalizedText, agentDefinitions);
-    const effectiveTargets = mentionedSlugs.length > 0
-      ? mentionedSlugs
-      : selectedAgents.length > 0
-        ? selectedAgents
-        : undefined;
+    void (async () => {
+      let activeSessionId = liveSessionIdRef.current;
+      if (!activeSessionId || !Number.isInteger(activeSessionId) || activeSessionId <= 0) {
+        const queriedId = getActiveSessionQuery.data?.session?.id;
+        if (queriedId && Number.isInteger(queriedId) && queriedId > 0) {
+          activeSessionId = queriedId;
+        } else {
+          try {
+            const readySession = await sessionMutation.mutateAsync();
+            activeSessionId = readySession?.id ?? null;
+          } catch (error) {
+            setLiveSendError(`Live Meeting could not prepare a Boardroom session: ${error instanceof Error ? error.message : "unknown error"}`);
+            return;
+          }
+        }
+      }
+      if (!activeSessionId || !Number.isInteger(activeSessionId) || activeSessionId <= 0) {
+        setLiveSendError("Live Meeting captured speech before a Boardroom session was ready.");
+        return;
+      }
 
-    // Include persisted context in the message
-    const contextualContent = agentContextWithPersistence
-      ? `[CONTEXT: ${agentContextWithPersistence}]\n\n${normalizedText}`
-      : normalizedText;
+      liveSessionIdRef.current = activeSessionId;
+      setSessionId(activeSessionId);
+      autoScrollRef.current = true;
+      setSmartRouting(null);
+      setLiveSendError(null);
+      liveSendPendingRef.current = true;
 
-    void send({
-      type: "boardroom_message",
-      sessionId: activeSessionId,
-      content: contextualContent,
-      targetAgentSlugs: effectiveTargets,
-      userId: user?.id,
-    });
-  }, [sessionId, getActiveSessionQuery.data?.session?.id, selectedAgents, user, send, agentDefinitions, agentContextWithPersistence]);
+      const mentionedSlugs = extractMentionedSlugs(normalizedText, agentDefinitions);
+      const effectiveTargets = mentionedSlugs.length > 0
+        ? mentionedSlugs
+        : selectedAgents.length > 0
+          ? selectedAgents
+          : undefined;
+
+      // The server already loads session history and agent memory. Sending only the current
+      // transcript avoids duplicating a potentially long persisted context into the 6,000-character request.
+      const sent = await send({
+        type: "boardroom_message",
+        sessionId: activeSessionId,
+        content: normalizedText,
+        targetAgentSlugs: effectiveTargets,
+        userId: user?.id,
+      });
+      if (!sent && liveSendPendingRef.current) {
+        liveSendPendingRef.current = false;
+        setLiveSendError("Live Meeting send failed before the Boardroom accepted the transcript.");
+      }
+    })();
+  }, [getActiveSessionQuery.data?.session?.id, selectedAgents, user, send, agentDefinitions, sessionMutation, isStreaming]);
 
   const handleLiveInterrupt = useCallback(() => {
     abort();
@@ -805,6 +824,7 @@ export default function Boardroom() {
   useEffect(() => {
     if (getActiveSessionQuery.data?.session) {
       const activeSession = getActiveSessionQuery.data.session;
+      liveSessionIdRef.current = activeSession.id;
       setSessionId(activeSession.id);
       // Load persisted context if available
       if (getActiveSessionQuery.data.context) {
@@ -1124,6 +1144,7 @@ export default function Boardroom() {
       {
         onSuccess: (data) => {
           if (data) {
+            liveSessionIdRef.current = data.id;
             setSessionId(data.id);
             setStreamingAgents(new Map());
             setReferralBanners([]);

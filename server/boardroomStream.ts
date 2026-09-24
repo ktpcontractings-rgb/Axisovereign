@@ -118,8 +118,18 @@ export async function handleBoardroomStream(req: Request, res: Response) {
     const requested = Array.isArray(body.targetAgentSlugs) ? body.targetAgentSlugs.filter((slug): slug is string => typeof slug === "string") : [];
     const requestedAttachmentId = body.attachmentFileId === undefined || body.attachmentFileId === null ? null : Number(body.attachmentFileId);
 
-    if (!Number.isInteger(sessionId) || sessionId <= 0 || (!content && requestedAttachmentId === null) || content.length > 6000) {
-      sendEvent(res, "error", { message: "A valid sessionId and content are required." });
+    if (!Number.isInteger(sessionId) || sessionId <= 0) {
+      sendEvent(res, "error", { message: "A valid positive Boardroom sessionId is required." });
+      res.end();
+      return;
+    }
+    if (!content && requestedAttachmentId === null) {
+      sendEvent(res, "error", { message: "Non-empty Boardroom content or an attachment is required." });
+      res.end();
+      return;
+    }
+    if (content.length > 6000) {
+      sendEvent(res, "error", { message: "Boardroom content exceeds the 6,000-character request limit." });
       res.end();
       return;
     }

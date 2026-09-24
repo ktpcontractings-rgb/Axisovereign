@@ -86,11 +86,13 @@ describe("Live Meeting voice continuity", () => {
 
   it("normalizes the active session and rejects empty Live Meeting transcripts before send", () => {
     const boardroom = read("client/src/pages/Boardroom.tsx");
-    expect(boardroom).toContain("const activeSessionId = sessionId !== null && Number.isInteger(sessionId) && sessionId > 0");
-    expect(boardroom).toContain("getActiveSessionQuery.data?.session?.id ?? null");
+    expect(boardroom).toContain("const queriedId = getActiveSessionQuery.data?.session?.id");
+    expect(boardroom).toContain("const readySession = await sessionMutation.mutateAsync()");
+    expect(boardroom).toContain("liveSessionIdRef.current = activeSessionId");
     expect(boardroom).toContain("const normalizedText = text.trim()");
     expect(boardroom).toContain("Live Meeting produced an empty transcript and did not send it.");
     expect(boardroom).toContain("sessionId: activeSessionId");
+    expect(boardroom).toContain("server already loads session history and agent memory");
   });
 
   it("surfaces the final transcription-stage detail after retries", () => {
