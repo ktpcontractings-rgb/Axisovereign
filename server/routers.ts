@@ -50,6 +50,7 @@ import {
   getPortabilityRecordFamilies,
   getRecoveredAgents,
   getSessionMessages,
+  searchOwnedBoardroomMessages,
   getVaultDocument,
   insertTranscript,
   insertContactRequest,
@@ -499,6 +500,10 @@ const sessionRouter = router({
     return { session, context: context ? { context } : null, recentMessages: messages.slice(-10), success: true as const };
   }),
   getUserSessions: protectedProcedure.query(async ({ ctx }) => listUserBoardroomSessions(ctx.user.id)),
+  searchTranscripts: protectedProcedure.input(z.object({
+    keyword: z.string().trim().max(160).default(""),
+    sessionId: z.number().int().positive().optional(),
+  })).query(({ ctx, input }) => searchOwnedBoardroomMessages(ctx.user.id, { ...input, limit: 100 })),
   getContextForPrompt: protectedProcedure.input(z.object({ sessionId: z.number().int().positive() })).query(async ({ ctx, input }) => {
     requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
     return { context: buildBoardroomContext(await getSessionMessages(input.sessionId)) };

@@ -18,6 +18,7 @@ import PlatformBlueprintPage from "./pages/PlatformBlueprintPage";
 import ResearchSprintsPage from "./pages/ResearchSprintsPage";
 import AgentEvaluationsPage from "./pages/AgentEvaluationsPage";
 import LicenseOpportunitiesPage from "./pages/LicenseOpportunitiesPage";
+import TranscriptSearchPage from "./pages/TranscriptSearch";
 import OriginalBoardroom from "./pages/Boardroom";
 import HistoricalLedger from "./pages/HistoricalLedger";
 import { DashboardLayout as OriginalDashboardLayout } from "./components/OriginalDashboardLayout";
@@ -38,6 +39,7 @@ function Router() {
     <Route path="/technology" component={Technology}/>
     <Route path="/plasma-divertor" component={PlasmaFacingDivertor}/>
     <Route path="/boardroom" component={RestoredOriginalBoardroom}/>
+    <Route path="/transcripts" component={TranscriptSearchPage}/>
     <Route path="/recovery-boardroom" component={BoardroomPage}/>
     <Route path="/proposals" component={ProposalsPage}/>
     <Route path="/licensing" component={LicensingWorkspace}/>

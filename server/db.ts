@@ -288,6 +288,25 @@ export async function getSessionMessages(sessionId: number) {
   return db ? db.select().from(boardroomMessages).where(eq(boardroomMessages.sessionId, sessionId)).orderBy(boardroomMessages.createdAt) : [];
 }
 
+export async function searchOwnedBoardroomMessages(userId: number, input: { keyword?: string; sessionId?: number; limit: number }) {
+  const db = await getDb();
+  if (!db) return { total: 0, results: [] };
+  const keyword = input.keyword?.trim();
+  const filters = [eq(boardroomSessions.userId, userId)];
+  if (input.sessionId) filters.push(eq(boardroomMessages.sessionId, input.sessionId));
+  if (keyword) filters.push(like(boardroomMessages.content, `%${keyword.replace(/[%_]/g, "\\$&")}%`));
+  const rows = await db.select({
+    messageId: boardroomMessages.id,
+    sessionId: boardroomMessages.sessionId,
+    sessionTitle: boardroomSessions.title,
+    role: boardroomMessages.role,
+    content: boardroomMessages.content,
+    createdAt: boardroomMessages.createdAt,
+  }).from(boardroomMessages).innerJoin(boardroomSessions, eq(boardroomSessions.id, boardroomMessages.sessionId))
+    .where(and(...filters)).orderBy(desc(boardroomMessages.createdAt)).limit(input.limit);
+  return { total: rows.length, results: rows };
+}
+
 export async function getOwnedBoardroomMessage(messageId: number, userId: number) {
   const db = await getDb();
   if (!db) return undefined;

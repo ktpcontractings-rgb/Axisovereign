@@ -402,3 +402,5 @@
 - [x] Finish and validate the Archimedes-directed Butterfly export package, including provenance and explicit completeness/omission notes, then attach it to the owner. Package validation passes for JSON parsing and high-confidence credential-value scanning; the manifest records that `external_api_keys` is excluded and all 43,431 tool-health snapshots are included in nine bounded pages.
 
 - [x] Maximize Archimedes’ Butterfly evidence visibility by completing full accessible record exports and routing the package through a controlled read-only handoff; do not expose Neon credentials or enable uncontrolled write operations. The R&D/chain-of-custody transfer is assembled, sanitized, and includes all 43,431 tool-health snapshots in additional bounded pages; `tdai-internal-db` remains deferred.
+
+- [x] Add authenticated Transcript Search at `/transcripts`: exact session-ID filtering, escaped keyword matching, owner-scoped server query, 100-result bound, responsive sidebar navigation, and explicit metadata-only evidence messaging. Dedicated regression, full 152-test suite, TypeScript check, production build, and screenshot verification passed.
