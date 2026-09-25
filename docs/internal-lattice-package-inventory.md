@@ -39,6 +39,20 @@ The following are present in the checked-out `main` baseline at commit `a4fecdc1
 
 The isolated `experimental-crypto-pqc` branch is at commit `ba072e69901b59a9f2c6e51dd132f09044354502`. It remains separate from `main`; no crypto branch files are treated as physical engineering release material.
 
+## 3A. Additional local package and audit records
+
+The local scan found the following records. They are **not** verified release artifacts:
+
+| Path | Recorded identity/status | Intended use | IDs recorded | Classification | SHA-256 |
+|---|---|---|---|---|---|
+| `docs/technical-packages/AXS-LIC-2026-MTIZ8JAN_OPERATIONS_PACKAGE_REGISTRATION.json` | Package `AXS-LIC-2026-MTIZ8JAN`, package version `0.1`, operations archive version `0.2`; status `draft`; manifest `open`; package artifact release status `engineering_draft` | Internal evidence-controlled development and separately authorized prototype planning | Package ID `1`; Vault document ID `60001`; package artifact ID `30001`; opportunity `AXS-OPP-2026-MTIY6O4U` | Confidential internal draft; prototype and delivery not approved; manufacturing and physical testing recorded false | `b4686c28aefa311ec17117cb09510c1a46ba5f21ecb06220789543a715dcece8` |
+| `docs/technical-packages/AXS-LIC-2026-MTIZ8JAN_OPERATIONS_PACKAGE_v0.2/PACKAGE_WORKBOOK.md` | Revision `v0.2`; 12 build-to-test work items; 0 complete; required inputs remain blank | Internal evidence-controlled development and preparation for an independently authorized prototype/test program | References package `AXS-LIC-2026-MTIZ8JAN` and opportunity `AXS-OPP-2026-MTIY6O4U` | Internal confidential engineering workbook; not a release approval | `68bfe5973f8281c91ab35be9988efb36f32472ebb4c79fe7efc21acbeeb2c593` |
+| `/home/ubuntu/upload/PACKAGE_WORKBOOK.md` | Byte-identical copy of the repository workbook by SHA-256 | Uploaded working copy for internal review | Same package/opportunity references; no new artifact ID | Internal uploaded working copy | `68bfe5973f8281c91ab35be9988efb36f32472ebb4c79fe7efc21acbeeb2c593` |
+| `scripts/kannan_lwe_audit.py` | Toy LWE/Kannan audit harness; public reproducible test vector; not a lattice fabrication artifact | Internal cryptology research and attack-audit experiment | None | Internal research tool; no PQC qualification claim | `3180ea68ea5d5e9b0df825127d8d76897dcafa1bb5ffb1a335f9151f849910d7` |
+| `/home/ubuntu/upload/Kannan.txt` | Owner-supplied Kannan audit draft; not executed as a release package | Internal research proposal/review input | None; any identifiers in text are not promoted | Internal-only owner-supplied draft | `db4a728757652a20ad660b096345c5f17ab095b2d7a796a857cd949e76d4a961` |
+
+The package workbook describes required fields for geometry, material lot, machine/process parameters, simulation, build readiness, inspection, physical testing, counsel review, and final disposition, but its completion fields are blank. The registration explicitly records `approvedForPrototype: false`, `approvedForDelivery: false`, `manufacturingExecuted: false`, and `physicalTestingExecuted: false`. No actual STL, CAD, production G-code, qualified FEA result, metrology report, or material certificate was found in the scan.
+
 ## 4. Missing authoritative release information
 
 The following fields are currently **unknown or absent**, so no release decision can be made:
@@ -75,3 +89,7 @@ The controlled export contains historical references to Ledger and artifact-like
 6. Run engineering acceptance separately. Do not equate a Dynamic Root derived output, TDA analysis, LLL/BKZ result, or FEA assertion with physical validation or manufacturing qualification.
 
 **Disposition:** Internal-only. No external recipient. No release authorization. No license authorization. No fabrication authorization.
+
+## Transcript bundle checksum addendum
+
+The final internal-only transcript bundle is `/home/ubuntu/exports/axi-boardroom-transcripts-internal.zip`. It contains 11,507 Boardroom message rows across 40 message sessions, metadata for 89 Boardroom sessions, 25 meeting-transcript records, 35 session summaries, and a byte-linked SHA-256 manifest. Final ZIP SHA-256: `f13cf337fdd9f9ad5b59d5394491cc069be8bc2b287d180d407b0df5ae34873d`. Included Boardroom message pages have content bytes; the meeting-transcript records remain metadata/hash-only in the recovered export.
