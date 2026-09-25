@@ -61,6 +61,10 @@ The following fields are currently **unknown or absent**, so no release decision
 | Confidentiality/trade-secret marking for each artifact | Package-level marking not established; keep internal-only |
 | Current SHA-256 recomputation versus Ledger | No current artifact-level results available |
 
+### Identifier search result
+
+The controlled export contains historical references to Ledger and artifact-like identifiers in preserved transcript/evidence text, including an explicitly labeled example PPA Ledger ID and historical attachment/file references. Those records are continuity evidence only; they are not authoritative identifiers for a current lattice release package. They were not promoted into this inventory as release IDs and were not routed to Archimedes. The application schema also contains historical fields such as `originalLedgerId`, `attachmentFileId`, and `licensePackageArtifactId`, but no populated, owner-confirmed lattice package identifier was established by this review.
+
 ## 5. Required controlled next steps
 
 1. Freeze this inventory as an internal working record. Do not export, license, fabricate, send, or publish a lattice package.
