@@ -1421,7 +1421,12 @@ const voiceRouter = router({
     const result = await transcribeAudio({ audioUrl: input.audioUrl, mimeType: input.mimeType, language: input.language ?? "en", prompt: input.prompt ?? "Transcribe the Chairman's voice command for the Axi Sovereign Boardroom" });
     if ("error" in result) {
       console.error("[Voice transcription] request failed", { code: result.code, details: result.details });
-      throw new TRPCError({ code: "BAD_REQUEST", message: `${result.error} (${result.code})` });
+      const detail = (result.details ?? "")
+        .replace(/Bearer\s+[^\s]+/gi, "Bearer [redacted]")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 220);
+      throw new TRPCError({ code: "BAD_REQUEST", message: `${result.error} (${result.code})${detail ? `: ${detail}` : ""}` });
     }
     return { text: result.text, language: result.language, duration: result.duration };
   }),

@@ -27,4 +27,12 @@ describe("Boardroom voice routes", () => {
     expect(hook).toContain("audioUrl,");
     expect(hook).toContain("transcribe.mutateAsync");
   });
+
+  it("surfaces bounded transcription diagnostics without exposing bearer values", () => {
+    const root = path.resolve(import.meta.dirname, "..");
+    const routers = fs.readFileSync(path.join(root, "server/routers.ts"), "utf8");
+    expect(routers).toContain(".replace(/Bearer\\s+[^\\s]+/gi, \"Bearer [redacted]\")");
+    expect(routers).toContain(".slice(0, 220)");
+    expect(routers).toContain("${result.error} (${result.code})${detail ? `: ${detail}` : \"\"}");
+  });
 });
