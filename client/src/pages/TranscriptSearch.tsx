@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Search, RotateCcw, MessageSquareText, ShieldCheck } from "lucide-react";
+import { Search, RotateCcw, MessageSquareText, ShieldCheck, Loader2, AlertCircle } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,25 @@ function formatDate(value: Date | string | null | undefined) {
   if (!value) return "Unknown time";
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? "Unknown time" : date.toLocaleString();
+}
+
+function LoadingResultCard() {
+  return (
+    <Card className="border-slate-800 bg-slate-950/70" aria-hidden="true">
+      <CardContent className="space-y-4 p-5">
+        <div className="flex gap-2">
+          <div className="h-5 w-24 animate-pulse rounded-full bg-slate-800" />
+          <div className="h-5 w-28 animate-pulse rounded-full bg-slate-800" />
+          <div className="h-5 w-20 animate-pulse rounded-full bg-slate-800" />
+        </div>
+        <div className="space-y-2">
+          <div className="h-3 w-full animate-pulse rounded bg-slate-800" />
+          <div className="h-3 w-11/12 animate-pulse rounded bg-slate-800" />
+          <div className="h-3 w-3/5 animate-pulse rounded bg-slate-800" />
+        </div>
+      </CardContent>
+    </Card>
+  );
 }
 
 export default function TranscriptSearchPage() {
@@ -66,12 +85,50 @@ export default function TranscriptSearchPage() {
           </Card>
 
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3 text-sm text-slate-400">
-            <span>{search.isLoading ? "Searching…" : `${search.data?.total ?? 0} result${search.data?.total === 1 ? "" : "s"}`}</span>
+            <span className="flex items-center gap-2" aria-live="polite">
+              {search.isFetching ? <Loader2 className="h-4 w-4 animate-spin text-emerald-400" aria-hidden="true" /> : null}
+              {search.isLoading ? "Searching…" : `${search.data?.total ?? 0} result${search.data?.total === 1 ? "" : "s"}`}
+            </span>
             <span className="text-xs">Maximum 100 results per search</span>
           </div>
 
-          {search.error ? <Card className="mt-4 border-red-500/40 bg-red-950/20"><CardContent className="py-5 text-sm text-red-200">{search.error.message}</CardContent></Card> : null}
-          {!search.isLoading && !search.error && search.data?.results.length === 0 ? <Card className="mt-4 border-slate-800 bg-slate-950/60"><CardContent className="py-10 text-center"><MessageSquareText className="mx-auto h-8 w-8 text-slate-600" /><p className="mt-3 text-sm text-slate-300">No matching transcript messages.</p><p className="mt-1 text-xs text-slate-500">Try a shorter keyword or remove the session filter.</p></CardContent></Card> : null}
+          {search.isLoading ? (
+            <div className="mt-4 space-y-3" role="status" aria-label="Loading transcript results">
+              <LoadingResultCard />
+              <LoadingResultCard />
+              <span className="sr-only">Searching accessible transcript messages.</span>
+            </div>
+          ) : null}
+
+          {search.error ? (
+            <Card className="mt-4 border-red-500/40 bg-red-950/20">
+              <CardContent className="flex items-start gap-3 py-5 text-sm text-red-200">
+                <AlertCircle className="mt-0.5 h-5 w-5 shrink-0 text-red-300" aria-hidden="true" />
+                <div>
+                  <p className="font-medium">Transcript search could not be completed.</p>
+                  <p className="mt-1 text-red-200/80">{search.error.message}</p>
+                  <Button type="button" variant="outline" size="sm" onClick={() => search.refetch()} className="mt-3 border-red-400/40 bg-transparent text-red-100 hover:bg-red-900/40">Try again</Button>
+                </div>
+              </CardContent>
+            </Card>
+          ) : null}
+
+          {!search.isLoading && !search.error && search.data?.results.length === 0 ? (
+            <Card className="mt-4 border-slate-800 bg-slate-950/60">
+              <CardContent className="py-10 text-center">
+                <MessageSquareText className="mx-auto h-9 w-9 text-slate-600" aria-hidden="true" />
+                <p className="mt-3 text-sm font-medium text-slate-200">
+                  {submitted.keyword || submitted.sessionId ? "No transcripts matched these filters" : "No accessible transcripts yet"}
+                </p>
+                <p className="mx-auto mt-2 max-w-md text-xs leading-5 text-slate-500">
+                  {submitted.keyword || submitted.sessionId
+                    ? "Try a shorter keyword, check the session ID, or clear the filters to search the full owner-scoped index."
+                    : "Boardroom messages will appear here after they are recorded in your authenticated workspace. Historical records without recovered body text remain excluded rather than reconstructed."}
+                </p>
+                {submitted.keyword || submitted.sessionId ? <Button type="button" variant="outline" onClick={clear} className="mt-4 border-slate-700 bg-transparent text-slate-300 hover:bg-slate-800">Clear filters</Button> : null}
+              </CardContent>
+            </Card>
+          ) : null}
 
           <div className="mt-4 space-y-3">
             {search.data?.results.map((result) => (

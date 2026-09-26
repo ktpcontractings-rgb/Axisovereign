@@ -22,47 +22,73 @@ export default function ResearchSprintsPage() {
   const [objective, setObjective] = useState("");
   const [constraints, setConstraints] = useState("");
   const [completionStatement, setCompletionStatement] = useState("");
+  const [runNotice, setRunNotice] = useState("");
   const sprints = trpc.researchSprints.list.useQuery();
-  const create = trpc.researchSprints.create.useMutation({
-    onSuccess: () => {
+  const session = trpc.boardroom.getOrCreateSession.useMutation();
+  const hive = trpc.boardroom.autonomousCycle.useMutation({
+    onSuccess: result => {
+      setRunNotice(`Hive cycle complete: ${result.responses.length} independent specialist packets and a ${result.synthesis.generated ? "SIGMA synthesis" : "continuity report"} were recorded in Boardroom session ${result.sprintId}.`);
       setTitle("");
       setHypothesis("");
       setObjective("");
       setConstraints("");
       setCompletionStatement("");
-      sprints.refetch();
+      void sprints.refetch();
     },
   });
-  const ready = title.trim().length >= 3 && hypothesis.trim().length >= 20 && objective.trim().length >= 20 && constraints.trim().length >= 20 && completionStatement.trim().length >= 20 && !create.isPending;
+  const create = trpc.researchSprints.create.useMutation({
+    onSuccess: () => {
+      setRunNotice("Research plan recorded. Use Start Hive to assign it to the independent agent roster.");
+      setTitle("");
+      setHypothesis("");
+      setObjective("");
+      setConstraints("");
+      setCompletionStatement("");
+      void sprints.refetch();
+    },
+  });
+  const ready = title.trim().length >= 3 && hypothesis.trim().length >= 20 && objective.trim().length >= 20 && constraints.trim().length >= 20 && completionStatement.trim().length >= 20 && !create.isPending && !hive.isPending && !session.isPending;
+  const objectivePacket = () => [
+    `Sprint: ${title.trim()}`,
+    `Hypothesis: ${hypothesis.trim()}`,
+    `Objective: ${objective.trim()}`,
+    `Constraints: ${constraints.trim()}`,
+    `Completion evidence: ${completionStatement.trim()}`,
+  ].join("\n\n");
+
+  const startHive = () => {
+    if (!ready) return;
+    setRunNotice("");
+    session.mutate(undefined, { onSuccess: boardroomSession => hive.mutate({ sessionId: boardroomSession.id, objective: objectivePacket() }) });
+  };
 
   return (
     <AxiWorkspace eyebrow="R&D control room" title="Research sprints">
       <div className="grid gap-6 xl:grid-cols-[410px_minmax(0,1fr)]">
         <section className="axi-frame p-6">
-          <p className="axi-kicker">Human-governed work item</p>
-          <h2 className="axi-serif mt-2 text-lg">Open a research sprint</h2>
-          <p className="mt-3 text-sm leading-6 text-[var(--axi-muted)]">This record preserves a hypothesis and a reviewable plan. It does not run agents, create findings, report progress metrics, or authorize external action.</p>
-          <form className="mt-6 space-y-4" onSubmit={event => {
-            event.preventDefault();
-            if (ready) create.mutate({ title: title.trim(), hypothesis: hypothesis.trim(), objective: objective.trim(), constraints: constraints.trim(), completionStatement: completionStatement.trim(), evidenceManifest: [] });
-          }}>
+          <p className="axi-kicker">Autonomous internal R&D</p>
+          <h2 className="axi-serif mt-2 text-lg">Start a research sprint</h2>
+          <p className="mt-3 text-sm leading-6 text-[var(--axi-muted)]">This objective is assigned to the restored specialist roster. Specialists work independently under their own identities, department leaders synthesize, and the Boardroom records the attributable packets. The cycle is internal-only: no external sending, licensing, fabrication, or protected Root disclosure occurs.</p>
+          <form className="mt-6 space-y-4" onSubmit={event => { event.preventDefault(); startHive(); }}>
             <Field label="Sprint title"><input className="axi-input mt-2" value={title} onChange={event => setTitle(event.target.value)} maxLength={256} placeholder="A bounded research question" /></Field>
             <Field label="Hypothesis"><textarea className="axi-input mt-2 min-h-24" value={hypothesis} onChange={event => setHypothesis(event.target.value)} maxLength={6000} placeholder="What could be true, and why is it testable?" /></Field>
-            <Field label="Objective"><textarea className="axi-input mt-2 min-h-24" value={objective} onChange={event => setObjective(event.target.value)} maxLength={6000} placeholder="What should this sprint establish or clarify?" /></Field>
+            <Field label="Objective"><textarea className="axi-input mt-2 min-h-24" value={objective} onChange={event => setObjective(event.target.value)} maxLength={6000} placeholder="What should the team establish or clarify?" /></Field>
             <Field label="Constraints"><textarea className="axi-input mt-2 min-h-20" value={constraints} onChange={event => setConstraints(event.target.value)} maxLength={6000} placeholder="Evidence, safety, legal, resource, or scope limits" /></Field>
             <Field label="Completion statement"><textarea className="axi-input mt-2 min-h-20" value={completionStatement} onChange={event => setCompletionStatement(event.target.value)} maxLength={4000} placeholder="What evidence would allow a human reviewer to close this sprint?" /></Field>
-            <button className="axi-button w-full" type="submit" disabled={!ready}>{create.isPending ? "Recording…" : "Record proposed sprint"}</button>
-            {create.error ? <p className="text-xs text-red-300">{create.error.message}</p> : null}
+            <button className="axi-button w-full" type="submit" disabled={!ready}>{session.isPending || hive.isPending ? "Hive working…" : "Start Hive research cycle"}</button>
+            <button className="axi-button secondary w-full" type="button" disabled={!ready} onClick={() => create.mutate({ title: title.trim(), hypothesis: hypothesis.trim(), objective: objective.trim(), constraints: constraints.trim(), completionStatement: completionStatement.trim(), evidenceManifest: [] })}>{create.isPending ? "Recording…" : "Record plan without running"}</button>
+            {hive.error || create.error || session.error ? <p className="text-xs text-red-300">{hive.error?.message || create.error?.message || session.error?.message}</p> : null}
+            {runNotice ? <p className="border border-[var(--axi-line)] bg-black/20 p-3 text-xs leading-5 text-[var(--axi-gold-bright)]" role="status">{runNotice}</p> : null}
           </form>
         </section>
         <section className="space-y-4">
           <div className="axi-frame p-6">
-            <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="axi-kicker">Persistent register</p><h2 className="axi-serif mt-2 text-lg">Research queue</h2></div><span className="axi-status">No autonomous execution</span></div>
-            <p className="mt-4 text-sm leading-6 text-[var(--axi-muted)]">State changes are human-recorded and hash-linked. A completed state records review workflow only; it does not prove a scientific result.</p>
+            <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="axi-kicker">Persistent register</p><h2 className="axi-serif mt-2 text-lg">Research queue</h2></div><span className="axi-status">Hive runtime online</span></div>
+            <p className="mt-4 text-sm leading-6 text-[var(--axi-muted)]">Starting a sprint invokes the existing hierarchical runtime: independent specialists compute in parallel, five department leaders synthesize their packets, and SIGMA produces the Boardroom synthesis. Completion and release claims remain evidence- and human-review governed.</p>
           </div>
           {sprints.isLoading ? <section className="axi-frame p-8 text-sm text-[var(--axi-muted)]">Loading research queue…</section> : null}
-          {!sprints.isLoading && !sprints.data?.length ? <section className="axi-frame p-8 text-center text-sm leading-7 text-[var(--axi-muted)]">No research sprints have been recorded in this clean environment.</section> : null}
-          {sprints.data?.map(sprint => <SprintCard key={sprint.id} sprint={sprint} onStateChange={() => sprints.refetch()} />)}
+          {!sprints.isLoading && !sprints.data?.length ? <section className="axi-frame p-8 text-center text-sm leading-7 text-[var(--axi-muted)]">No research sprints have been recorded in this clean environment. Start one above to activate the team.</section> : null}
+          {sprints.data?.map(sprint => <SprintCard key={sprint.id} sprint={sprint} onStateChange={() => void sprints.refetch()} />)}
         </section>
       </div>
     </AxiWorkspace>

@@ -25,6 +25,10 @@ describe("transcript search boundaries", () => {
   it("exposes both filters and states the metadata-only boundary in the UI", () => {
     expect(pageSource).toContain("Keyword in transcript text");
     expect(pageSource).toContain("Session ID");
+    expect(pageSource).toContain("Loading transcript results");
+    expect(pageSource).toContain("No transcripts matched these filters");
+    expect(pageSource).toContain("No accessible transcripts yet");
+    expect(pageSource).toContain("Try again");
     expect(pageSource).toContain("Meeting-transcript records whose original body bytes were not recovered");
   });
 });

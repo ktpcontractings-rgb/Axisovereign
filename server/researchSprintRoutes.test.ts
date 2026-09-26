@@ -35,4 +35,13 @@ describe("Human-governed research sprints", () => {
     expect(columns).toContain("completionStatement");
     expect(columns).toContain("evidenceManifest");
   });
+
+  it("connects the Research Sprints page to the hierarchical Hive runtime", async () => {
+    const source = await import("node:fs").then(({ readFileSync }) => readFileSync("client/src/pages/ResearchSprintsPage.tsx", "utf8"));
+    expect(source).toContain("trpc.boardroom.autonomousCycle.useMutation");
+    expect(source).toContain("Start Hive research cycle");
+    expect(source).toContain("Hive runtime online");
+    expect(source).toContain("specialists compute in parallel");
+    expect(source).not.toContain("It does not run agents");
+  });
 });
