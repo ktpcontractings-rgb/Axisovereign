@@ -10,7 +10,7 @@ import {
   Zap, UserPlus, ArrowRight, Sparkles, GitBranch, Globe,
   Volume2, VolumeX, Mic, MicOff, Keyboard, Archive, Plus, Hash,
   Clock, ChevronDown, ChevronUp, FileText, Lock, Paperclip, X,
-  Microscope, Scale,
+  Microscope, Scale, AlertTriangle, Lightbulb,
 } from "lucide-react";
 import { FileManager } from "@/components/FileManager";
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
@@ -1758,8 +1758,26 @@ export default function Boardroom() {
         )}
         {/* Live meeting error */}
         {liveMeetingState.error && (
-          <div className="mt-2 px-3 py-1.5 rounded-md text-xs font-mono bg-red-500/10 text-red-400 flex items-center gap-2">
-            <span>{liveMeetingState.error}</span>
+          <div className="mt-2 rounded-md border border-red-500/25 bg-red-500/10 px-3 py-3 text-xs text-red-200">
+            <div className="flex items-start gap-2">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold text-red-100">{liveMeetingState.errorGuidance?.title ?? "Live Meeting needs attention"}</p>
+                <p className="mt-1 leading-5 text-red-200/90">{liveMeetingState.errorGuidance?.message ?? liveMeetingState.error}</p>
+                {liveMeetingState.errorGuidance?.tips.length ? (
+                  <div className="mt-2 rounded border border-red-500/15 bg-black/10 px-2.5 py-2">
+                    <p className="flex items-center gap-1 font-medium text-red-100"><Lightbulb className="h-3.5 w-3.5" />Try this</p>
+                    <ul className="mt-1 list-disc space-y-0.5 pl-4 text-red-200/80">
+                      {liveMeetingState.errorGuidance.tips.map((tip) => <li key={tip}>{tip}</li>)}
+                    </ul>
+                  </div>
+                ) : null}
+                <details className="mt-2 text-[10px] text-red-200/60">
+                  <summary className="cursor-pointer select-none">Show technical detail</summary>
+                  <p className="mt-1 break-words font-mono">{liveMeetingState.error}</p>
+                </details>
+              </div>
+            </div>
           </div>
         )}
         {/* Voice input status bar (push-to-talk mode) */}

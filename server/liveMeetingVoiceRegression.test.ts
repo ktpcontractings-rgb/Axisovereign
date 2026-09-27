@@ -102,6 +102,25 @@ describe("Live Meeting voice continuity", () => {
     expect(hook).toContain("${userMessage}: ${detail}. Continuing to listen...");
   });
 
+  it("provides cause-specific troubleshooting guidance instead of only a raw error", async () => {
+    const { getLiveMeetingErrorGuidance } = await import("../client/src/hooks/useLiveMeeting");
+    const provider = getLiveMeetingErrorGuidance("Transcription service request failed (TRANSCRIPTION_FAILED): 429", "final");
+    expect(provider.title).toContain("did not accept");
+    expect(provider.tips.some((tip) => /usage limit/i.test(tip))).toBe(true);
+
+    const microphone = getLiveMeetingErrorGuidance("Microphone access denied", "microphone");
+    expect(microphone.title).toContain("Microphone access");
+    expect(microphone.tips.some((tip) => /permission/i.test(tip))).toBe(true);
+  });
+
+  it("renders friendly Live Meeting guidance with an expandable technical detail", () => {
+    const boardroom = read("client/src/pages/Boardroom.tsx");
+    expect(boardroom).toContain("Live Meeting needs attention");
+    expect(boardroom).toContain("Try this");
+    expect(boardroom).toContain("Show technical detail");
+    expect(boardroom).toContain("liveMeetingState.errorGuidance?.tips");
+  });
+
   it("surfaces a downstream Live Meeting send failure", () => {
     const boardroom = read("client/src/pages/Boardroom.tsx");
     const sse = read("client/src/hooks/useOriginalBoardroomSSE.ts");

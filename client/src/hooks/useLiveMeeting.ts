@@ -29,9 +29,37 @@ export type LiveMeetingState = {
   audioLevel: number;
   /** Error message */
   error: string | null;
+  /** User-facing error title and troubleshooting steps */
+  errorGuidance: LiveMeetingErrorGuidance | null;
   /** Whether mic permission is granted */
   permissionGranted: boolean;
 };
+
+export type LiveMeetingErrorGuidance = {
+  title: string;
+  message: string;
+  tips: string[];
+};
+
+export function getLiveMeetingErrorGuidance(errorMessage: string, phase: "retrying" | "final" | "microphone" = "final"): LiveMeetingErrorGuidance {
+  const normalized = errorMessage.toLowerCase();
+  if (normalized.includes("transcription service request failed") || normalized.includes("transcription_failed") || normalized.includes("401") || normalized.includes("403") || normalized.includes("429")) {
+    return { title: phase === "retrying" ? "Transcription service is retrying" : "Transcription service did not accept the recording", message: "The microphone captured audio, but the speech service could not process this request.", tips: ["Check that the speech service account is active and within its usage limit.", "Keep this page open and try one short sentence after the service is available.", "If it continues, share the status code shown in the technical detail with your administrator."] };
+  }
+  if (normalized.includes("could not be decoded") || normalized.includes("invalid_format") || normalized.includes("unsupported") || normalized.includes("audio")) {
+    return { title: phase === "retrying" ? "Preparing the phone recording" : "Phone recording format was not recognized", message: "The recording reached the server, but its audio container could not be decoded.", tips: ["Use the latest Chrome or Safari and reload the Boardroom once.", "Allow microphone access, then speak for at least one second before pausing.", "If possible, use the keyboard microphone as a temporary fallback."] };
+  }
+  if (normalized.includes("download audio") || normalized.includes("fetch audio") || normalized.includes("upload") || normalized.includes("storage")) {
+    return { title: phase === "retrying" ? "Retrieving the recording" : "The recording could not be retrieved", message: "The audio was captured, but the temporary recording could not be handed to transcription.", tips: ["Check the phone connection and try again on a stable network.", "Keep the Boardroom tab open until transcription finishes.", "A short sentence is less likely to exceed the upload limit."] };
+  }
+  if (phase === "microphone") {
+    return { title: "Microphone access needs attention", message: errorMessage, tips: ["Allow microphone access for this site in the browser address-bar settings.", "Check that another app is not using the microphone.", "Reload the page after changing the permission and try Live Meeting again."] };
+  }
+  if (normalized.includes("timeout") || normalized.includes("network") || normalized.includes("offline") || normalized.includes("500") || normalized.includes("503")) {
+    return { title: phase === "retrying" ? "Connection issue — retrying" : "The transcription connection timed out", message: "Live Meeting could not maintain a reliable connection to the transcription service.", tips: ["Check the phone signal or switch between Wi-Fi and mobile data.", "Wait for the retry to finish before speaking again.", "If the service is unavailable, use keyboard dictation and press Send once."] };
+  }
+  return { title: phase === "retrying" ? "Transcription is retrying" : "Live Meeting could not transcribe this segment", message: "The speech segment was not converted to text, so nothing was sent to the Boardroom.", tips: ["Speak clearly for at least one second and pause briefly.", "Confirm the browser has microphone permission.", "If it repeats, use keyboard dictation and press Send once."] };
+}
 
 export type LiveMeetingActions = {
   /** Start live meeting mode — mic stays open */
@@ -92,6 +120,7 @@ export function useLiveMeeting(
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [audioLevel, setAudioLevel] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [errorGuidance, setErrorGuidance] = useState<LiveMeetingErrorGuidance | null>(null);
   const [permissionGranted, setPermissionGranted] = useState(false);
   const [agentsResponding, setAgentsResponding] = useState(false);
 
@@ -181,6 +210,7 @@ export function useLiveMeeting(
             }
           } else {
             setError("No clear speech detected; continuing to listen.");
+            setErrorGuidance(getLiveMeetingErrorGuidance("No clear speech detected", "final"));
             setTimeout(() => setError(null), 2500);
           }
           // Success — exit retry loop
@@ -213,12 +243,14 @@ export function useLiveMeeting(
             // Exponential backoff: 500ms, 1000ms, 2000ms
             const backoffMs = 500 * Math.pow(2, attempt - 1);
             setError(`${userMessage} (attempt ${attempt}/${maxRetries})`);
+            setErrorGuidance(getLiveMeetingErrorGuidance(errorMsg, "retrying"));
             await new Promise((resolve) => setTimeout(resolve, backoffMs));
           } else {
             // Final attempt failed: retain the provider/stage detail so phone testing can distinguish
             // upload, storage retrieval, MIME, and transcription-service failures.
             const detail = errorMsg.replace(/\s+/g, " ").slice(0, 220);
             setError(`${userMessage}: ${detail}. Continuing to listen...`);
+            setErrorGuidance(getLiveMeetingErrorGuidance(errorMsg, "final"));
             setTimeout(() => setError(null), 6000);
           }
         }
@@ -408,6 +440,7 @@ export function useLiveMeeting(
   // --- Start live meeting mode ---
   const start = useCallback(async () => {
     setError(null);
+    setErrorGuidance(null);
 
     try {
       // Request microphone with echo cancellation. Retry with browser-selected defaults
@@ -462,10 +495,13 @@ export function useLiveMeeting(
     } catch (err: any) {
       if (err.name === "NotAllowedError" || err.name === "PermissionDeniedError") {
         setError("Microphone access denied. Please allow microphone access in your browser settings.");
+        setErrorGuidance(getLiveMeetingErrorGuidance("Microphone access denied", "microphone"));
       } else if (err.name === "NotFoundError") {
         setError("No microphone found. Please connect a microphone and try again.");
+        setErrorGuidance(getLiveMeetingErrorGuidance("No microphone found", "microphone"));
       } else {
         setError("Could not access microphone. Please check your browser settings.");
+        setErrorGuidance(getLiveMeetingErrorGuidance(err?.message || "Could not access microphone", "microphone"));
       }
       console.error("[LiveMeeting] Mic error:", err);
     }
@@ -500,6 +536,7 @@ export function useLiveMeeting(
     agentsResponding,
     audioLevel,
     error,
+    errorGuidance,
     permissionGranted,
   };
 
