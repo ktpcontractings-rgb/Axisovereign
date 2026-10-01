@@ -1,4 +1,5 @@
 import { TRPCError } from "@trpc/server";
+import { ledgerCapabilitiesRouter } from "./ledgerCapabilitiesRouter";
 import { createHash } from "crypto";
 import { z } from "zod";
 import { RECOVERY_STATUS } from "../shared/recovery";
@@ -273,6 +274,13 @@ const boardroomRouter = router({
     const attachment = input.attachmentFileId ? await getOwnedVaultDocument(input.attachmentFileId, ctx.user.id) : null;
     if (input.attachmentFileId && (!attachment || attachment.status === "rejected" || attachment.objectAvailability !== "managed")) {
       throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The attached file is unavailable from the owner Vault." });
+    }
+    if (attachment) {
+      const attachmentMetadata = attachment.metadata && typeof attachment.metadata === "object" ? attachment.metadata as Record<string, unknown> : {};
+      const boundConversationId = attachmentMetadata.conversationId;
+      if (typeof boundConversationId === "number" && boundConversationId !== input.sessionId) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "This attachment is bound to a different consultation." });
+      }
     }
     const effectiveContent = attachment
       ? `${input.content}\n\n[Attached Boardroom file: ${attachment.fileName}; verified server-side content supplied to the authorized agent as untrusted evidence.]`
@@ -585,6 +593,7 @@ const filesRouter = router({
       const metadata = document.metadata && typeof document.metadata === "object" ? document.metadata as Record<string, unknown> : {};
       return {
         id: document.id,
+        attachmentId: typeof metadata.attachmentId === "string" ? metadata.attachmentId : `att_legacy_${document.id}`,
         fileName: document.fileName,
         fileType: document.fileType,
         fileSizeBytes: document.fileSizeBytes,
@@ -596,6 +605,8 @@ const filesRouter = router({
         description: typeof metadata.description === "string" ? metadata.description : null,
         tags: Array.isArray(metadata.tags) ? metadata.tags.filter((tag): tag is string => typeof tag === "string") : [],
         isPublic: metadata.isPublic === true,
+        processingStatus: metadata.processingStatus === "failed" ? "failed" as const : "ready" as const,
+        extractionStatus: metadata.extractionStatus === "ready" ? "ready" as const : "pending" as const,
       };
     });
   }),
@@ -603,21 +614,26 @@ const filesRouter = router({
     fileName: z.string().trim().min(1).max(512),
     fileType: z.string().trim().max(128),
     fileContent: z.string().min(1),
+    conversationId: z.number().int().positive().optional(),
     description: z.string().trim().max(2000).optional(),
     tags: z.array(z.string().trim().min(1).max(64)).max(40).optional(),
     isPublic: z.boolean().optional(),
   })).mutation(async ({ ctx, input }) => {
+    if (input.conversationId && !await getOwnedSession(input.conversationId, ctx.user.id)) {
+      throw new TRPCError({ code: "FORBIDDEN", message: "Attachment consultation access denied." });
+    }
     const buffer = Buffer.from(input.fileContent, "base64");
     if (!buffer.length || buffer.length > 5 * 1024 * 1024) throw new TRPCError({ code: "PAYLOAD_TOO_LARGE", message: "Boardroom files must be between 1 byte and 5 MB." });
     const safeName = input.fileName.replace(/[^a-zA-Z0-9._-]/g, "_");
     const fileType = input.fileType || "application/octet-stream";
     const contentHash = sha256(buffer);
     const stored = await storagePut(`axi-sovereign/user-files/${ctx.user.id}/${Date.now()}-${safeName}`, buffer, fileType);
-    const documentId = await createVaultDocument({ fileName: safeName, fileType, fileSizeBytes: buffer.length, sha256Hash: contentHash, storageKey: stored.key, storageUrl: stored.url, classification: "internal", status: "pending", uploadedBy: ctx.user.id, metadata: { description: input.description ?? null, tags: input.tags ?? [], isPublic: input.isPublic === true, originalFileManager: true } });
+    const attachmentId = `att_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+    const documentId = await createVaultDocument({ fileName: safeName, fileType, fileSizeBytes: buffer.length, sha256Hash: contentHash, storageKey: stored.key, storageUrl: stored.url, classification: "internal", status: "pending", uploadedBy: ctx.user.id, metadata: { description: input.description ?? null, tags: input.tags ?? [], isPublic: input.isPublic === true, originalFileManager: true, attachmentId, conversationId: input.conversationId ?? null, processingStatus: "ready", extractionStatus: "pending" } });
     const previousHash = await latestForensicHash();
     await appendForensicEvent({ action: "BOARDROOM_FILE_UPLOADED", entityType: "vault_document", entityId: documentId, hash: sha256(`${previousHash ?? "GENESIS"}:BOARDROOM_FILE_UPLOADED:${documentId}:${contentHash}`), previousHash, performedBy: ctx.user.id, details: { fileName: safeName, sha256Hash: contentHash, originalFileManager: true } });
     await appendLedgerEntry({ eventType: "vault_ingested", description: `Boardroom file ${safeName} uploaded through the restored original File Manager.`, proofHash: contentHash, relatedDocumentId: documentId, createdBy: ctx.user.id });
-    return { success: true as const, documentId, fileName: safeName, sha256Hash: contentHash };
+    return { success: true as const, documentId, attachmentId, fileName: safeName, sha256Hash: contentHash, processingStatus: "ready" as const, extractionStatus: "pending" as const };
   }),
   downloadFile: protectedProcedure.input(z.object({ fileId: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
     const document = await getOwnedVaultDocument(input.fileId, ctx.user.id);
@@ -1518,6 +1534,7 @@ export const appRouter = router({
   voice: voiceRouter,
   contact: contactRouter,
   ledger: historicalLedgerRouter,
+  ledgerCapabilities: ledgerCapabilitiesRouter,
 });
 
 export type AppRouter = typeof appRouter;

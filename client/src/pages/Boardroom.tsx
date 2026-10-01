@@ -634,7 +634,7 @@ export default function Boardroom() {
   const [isArchiving, setIsArchiving] = useState(false);
   const [showFileManager, setShowFileManager] = useState(false);
   const [hiveStatusError, setHiveStatusError] = useState<string | null>(null);
-  const [pendingAttachment, setPendingAttachment] = useState<{ documentId: number; fileName: string; sha256Hash: string } | null>(null);
+  const [pendingAttachment, setPendingAttachment] = useState<{ documentId: number; attachmentId: string; fileName: string; sha256Hash: string; processingStatus: "ready" | "failed"; extractionStatus: "pending" | "ready" } | null>(null);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const attachmentInputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -672,7 +672,7 @@ export default function Boardroom() {
   const utils = trpc.useUtils();
   const attachmentUploadMutation = trpc.files.uploadFile.useMutation({
     onSuccess: (data) => {
-      setPendingAttachment({ documentId: data.documentId, fileName: data.fileName, sha256Hash: data.sha256Hash });
+      setPendingAttachment({ documentId: data.documentId, attachmentId: data.attachmentId, fileName: data.fileName, sha256Hash: data.sha256Hash, processingStatus: data.processingStatus, extractionStatus: data.extractionStatus });
       setAttachmentError(null);
     },
     onError: (error) => setAttachmentError(error.message),
@@ -1010,12 +1010,13 @@ export default function Boardroom() {
         fileName: file.name,
         fileType: file.type,
         fileContent,
+        conversationId: sessionId ?? undefined,
         description: "Attached from the canonical Boardroom composer.",
         isPublic: false,
       });
     };
     reader.readAsDataURL(file);
-  }, [attachmentUploadMutation]);
+  }, [attachmentUploadMutation, sessionId]);
 
   const removePendingAttachment = useCallback(() => {
     setPendingAttachment(null);
@@ -1563,7 +1564,7 @@ export default function Boardroom() {
               <div className="mb-2 flex max-w-full items-center gap-2 rounded-md border border-primary/25 bg-primary/5 px-3 py-2 text-[10px] font-mono text-primary">
                 <Paperclip className="h-3 w-3 shrink-0" />
                 <span className="min-w-0 flex-1 truncate" title={pendingAttachment.fileName}>{pendingAttachment.fileName}</span>
-                <span className="hidden text-[9px] uppercase tracking-wider text-primary/60 sm:inline">Ready to send</span>
+                <span className="hidden text-[9px] uppercase tracking-wider text-primary/60 sm:inline">{pendingAttachment.processingStatus === "ready" ? "Ready" : "Unavailable"} · {pendingAttachment.attachmentId}</span>
                 <button type="button" onClick={removePendingAttachment} className="shrink-0 text-primary/60 hover:text-primary" aria-label="Remove pending attachment" title="Remove attachment">
                   <X className="h-3 w-3" />
                 </button>

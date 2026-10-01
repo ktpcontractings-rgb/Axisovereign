@@ -21,7 +21,7 @@ describe("Boardroom direct attachments", () => {
   it("returns a safe document reference from the existing protected upload workflow", () => {
     const router = read("server/routers.ts");
     expect(router).toContain("const documentId = await createVaultDocument");
-    expect(router).toContain("return { success: true as const, documentId, fileName: safeName");
+    expect(router).toContain("return { success: true as const, documentId, attachmentId, fileName: safeName");
     expect(router).toContain("storagePut(`axi-sovereign/user-files/${ctx.user.id}/");
     expect(router).toContain("Boardroom files must be between 1 byte and 5 MB.");
     const uploadBlock = router.slice(router.indexOf("uploadFile:"), router.indexOf("downloadFile:"));
@@ -45,6 +45,8 @@ describe("Boardroom direct attachments", () => {
     expect(router).toContain("Attached Boardroom file:");
     expect(stream).toContain("requestedAttachmentId = body.attachmentFileId");
     expect(stream).toContain("The attached file is unavailable from the owner Vault.");
+    expect(stream).toContain("bound to a different consultation");
+    expect(router).toContain("bound to a different consultation");
   });
 
   it("keeps browser-visible chat contracts to a filename chip and never a storage URL", () => {
@@ -98,5 +100,16 @@ describe("Boardroom attachment content review", () => {
     const browserAttachmentBlock = boardroom.slice(boardroom.indexOf("const handleAttachmentSelect"), boardroom.indexOf("// Send message"));
     expect(browserAttachmentBlock).not.toContain("storageUrl");
     expect(browserAttachmentBlock).not.toContain("storageKey");
+  });
+
+  it("binds specialized-agent uploads to a consultation and returns processing states", () => {
+    const router = read("server/routers.ts");
+    const boardroom = read("client/src/pages/Boardroom.tsx");
+    expect(router).toContain("conversationId: z.number().int().positive().optional()");
+    expect(router).toContain("const attachmentId = `att_");
+    expect(router).toContain("processingStatus: \"ready\"");
+    expect(router).toContain("extractionStatus: \"pending\"");
+    expect(boardroom).toContain("conversationId: sessionId ?? undefined");
+    expect(boardroom).toContain("pendingAttachment.attachmentId");
   });
 });

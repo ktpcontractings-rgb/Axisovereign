@@ -302,6 +302,23 @@ export const truthLedgerEntries = mysqlTable("truth_ledger_entries", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
+/** Append-only audit trail for bounded read-only Ledger capability requests. */
+export const ledgerAccessAudit = mysqlTable("ledger_access_audit", {
+  id: int("id").autoincrement().primaryKey(),
+  requestId: varchar("requestId", { length: 64 }).notNull().unique(),
+  userId: int("userId").notNull(),
+  conversationId: int("conversationId").notNull(),
+  agentSlug: varchar("agentSlug", { length: 64 }).notNull(),
+  operation: varchar("operation", { length: 64 }).notNull(),
+  targetRecordId: int("targetRecordId"),
+  targetArtifactId: int("targetArtifactId"),
+  decision: mysqlEnum("decision", ["allowed", "denied", "error"]).notNull(),
+  reasonCode: varchar("reasonCode", { length: 128 }).notNull(),
+  retrievedCount: int("retrievedCount").default(0).notNull(),
+  latencyMs: int("latencyMs").default(0).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
 /** Read-only continuity records from the original production Truth Tax verification ledger. */
 export const historicalTruthTaxLedger = mysqlTable("historical_truth_tax_ledger", {
   id: int("id").autoincrement().primaryKey(),

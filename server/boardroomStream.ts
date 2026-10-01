@@ -153,6 +153,13 @@ export async function handleBoardroomStream(req: Request, res: Response) {
         res.end();
         return;
       }
+      const attachmentMetadata = document.metadata && typeof document.metadata === "object" ? document.metadata as Record<string, unknown> : {};
+      const boundConversationId = attachmentMetadata.conversationId;
+      if (typeof boundConversationId === "number" && boundConversationId !== sessionId) {
+        sendEvent(res, "error", { message: "This attachment is bound to a different consultation." });
+        res.end();
+        return;
+      }
       attachment = { id: document.id, fileName: document.fileName };
       try {
         attachmentUserContent = (await prepareBoardroomAttachmentReview(document, content)).userContent;
