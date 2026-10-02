@@ -27,4 +27,17 @@ describe("canonical one-room multi-agent behavior", () => {
     expect(stream).toContain("working silently as a department specialist");
     expect(stream).toContain("one of five department leaders speaking in the Boardroom");
   });
+
+  it("supports a live handoff-backed roundtable where leaders respond in sequence", () => {
+    const stream = read("server/boardroomStream.ts");
+    const page = read("client/src/pages/Boardroom.tsx");
+    const sse = read("client/src/hooks/useOriginalBoardroomSSE.ts");
+    expect(stream).toContain('const roundtableMode = body.meetingMode === "roundtable"');
+    expect(stream).toContain("const generateLeader = async (agent: ActiveAgent, priorPositions = \"\")");
+    expect(stream).toContain("for (const agent of nonSigmaSpeakers)");
+    expect(stream).toContain("Preceding department positions:");
+    expect(page).toContain("ROUNDTABLE ON");
+    expect(page).toContain('meetingMode: agentRoundtableMode ? "roundtable" : "standard"');
+    expect(sse).toContain('meetingMode?: "standard" | "roundtable"');
+  });
 });

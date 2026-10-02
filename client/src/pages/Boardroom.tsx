@@ -10,7 +10,7 @@ import {
   Zap, UserPlus, ArrowRight, Sparkles, GitBranch, Globe,
   Volume2, VolumeX, Mic, MicOff, Keyboard, Archive, Plus, Hash,
   Clock, ChevronDown, ChevronUp, FileText, Lock, Paperclip, X,
-  Microscope, Scale, AlertTriangle, Lightbulb,
+  Microscope, Scale, AlertTriangle, Lightbulb, Settings2,
 } from "lucide-react";
 import { FileManager } from "@/components/FileManager";
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
@@ -619,6 +619,21 @@ function TranscriptArchivePanel({
 /* --- Main Boardroom Component --------------------------------------------- */
 export default function Boardroom() {
   const { user } = useAuth();
+  const [showAudioSettings, setShowAudioSettings] = useState(false);
+  const [agentRoundtableMode, setAgentRoundtableMode] = useState(() => {
+    if (typeof window === "undefined") return true;
+    return window.localStorage.getItem("axi-agent-roundtable-mode") !== "off";
+  });
+  const [liveMeetingNoiseGate, setLiveMeetingNoiseGate] = useState(() => {
+    if (typeof window === "undefined") return 0.02;
+    const stored = Number(window.localStorage.getItem("axi-live-meeting-noise-gate"));
+    return Number.isFinite(stored) && stored >= 0.005 && stored <= 0.08 ? stored : 0.02;
+  });
+  const [liveMeetingPauseTolerance, setLiveMeetingPauseTolerance] = useState(() => {
+    if (typeof window === "undefined") return 2200;
+    const stored = Number(window.localStorage.getItem("axi-live-meeting-pause-tolerance"));
+    return Number.isFinite(stored) && stored >= 800 && stored <= 4000 ? stored : 2200;
+  });
   const [message, setMessage] = useState("");
   const [liveSendError, setLiveSendError] = useState<string | null>(null);
   const [keyboardDictationMode, setKeyboardDictationMode] = useState(false);
@@ -776,6 +791,7 @@ export default function Boardroom() {
         sessionId: activeSessionId,
         content: normalizedText,
         targetAgentSlugs: effectiveTargets,
+        meetingMode: agentRoundtableMode ? "roundtable" : "standard",
         userId: user?.id,
       });
       if (!sent && liveSendPendingRef.current) {
@@ -783,7 +799,7 @@ export default function Boardroom() {
         setLiveSendError("Live Meeting send failed before the Boardroom accepted the transcript.");
       }
     })();
-  }, [getActiveSessionQuery.data?.session?.id, selectedAgents, user, send, agentDefinitions, sessionMutation, isStreaming]);
+  }, [getActiveSessionQuery.data?.session?.id, selectedAgents, agentRoundtableMode, user, send, agentDefinitions, sessionMutation, isStreaming]);
 
   const handleLiveInterrupt = useCallback(() => {
     abort();
@@ -796,10 +812,28 @@ export default function Boardroom() {
     onTranscription: handleLiveTranscription,
     onInterrupt: handleLiveInterrupt,
     isStreaming,
-    silenceThreshold: 2200,
+    silenceThreshold: liveMeetingPauseTolerance,
     minSpeechDuration: 700,
-    vadThreshold: 0.02,
+    vadThreshold: liveMeetingNoiseGate,
   });
+
+  const updateLiveMeetingNoiseGate = useCallback((value: number) => {
+    setLiveMeetingNoiseGate(value);
+    window.localStorage.setItem("axi-live-meeting-noise-gate", String(value));
+  }, []);
+
+  const updateLiveMeetingPauseTolerance = useCallback((value: number) => {
+    setLiveMeetingPauseTolerance(value);
+    window.localStorage.setItem("axi-live-meeting-pause-tolerance", String(value));
+  }, []);
+
+  const toggleAgentRoundtableMode = useCallback(() => {
+    setAgentRoundtableMode((enabled) => {
+      const next = !enabled;
+      window.localStorage.setItem("axi-agent-roundtable-mode", next ? "on" : "off");
+      return next;
+    });
+  }, []);
 
   const toggleKeyboardDictationMode = useCallback(() => {
     if (!keyboardDictationMode && liveMeetingState.isActive) {
@@ -1067,11 +1101,12 @@ export default function Boardroom() {
       sessionId,
       content,
       targetAgentSlugs: effectiveTargets,
+      meetingMode: agentRoundtableMode ? "roundtable" : "standard",
       attachmentFileId: pendingAttachment?.documentId,
       attachmentFileName: pendingAttachment?.fileName,
       userId: user?.id,
     });
-  }, [message, pendingAttachment, sessionId, isStreaming, selectedAgents, user, send, abort, voiceActions]);
+  }, [message, pendingAttachment, sessionId, isStreaming, selectedAgents, agentRoundtableMode, user, send, abort, voiceActions]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {
@@ -1270,6 +1305,30 @@ export default function Boardroom() {
               <span className="hidden sm:inline">FILES</span>
               <span className="sm:hidden">📁</span>
             </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => setShowAudioSettings((open) => !open)}
+              aria-expanded={showAudioSettings}
+              aria-controls="live-meeting-audio-settings"
+              className={`h-7 text-[9px] md:text-[10px] font-mono transition-all px-2 md:px-3 ${showAudioSettings ? "border-primary/50 bg-primary/10 text-primary" : "border-border/30 text-muted-foreground hover:text-foreground"}`}
+            >
+              <Settings2 className="h-3 w-3 mr-1" />
+              <span className="hidden sm:inline">AUDIO SETTINGS</span>
+              <span className="sm:hidden">AUDIO</span>
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={toggleAgentRoundtableMode}
+              aria-pressed={agentRoundtableMode}
+              title={agentRoundtableMode ? "Agents will respond in sequential handoff dialogue" : "Agents will respond in standard parallel leader mode"}
+              className={`h-7 text-[9px] md:text-[10px] font-mono transition-all px-2 md:px-3 ${agentRoundtableMode ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400" : "border-border/30 text-muted-foreground hover:text-foreground"}`}
+            >
+              <Users className="h-3 w-3 mr-1" />
+              <span className="hidden sm:inline">{agentRoundtableMode ? "ROUNDTABLE ON" : "ROUNDTABLE OFF"}</span>
+              <span className="sm:hidden">ROOM</span>
+            </Button>
             {user?.role === "admin" && primaryHiveWorker && (
               <Button
                 size="sm"
@@ -1297,6 +1356,57 @@ export default function Boardroom() {
             onUnlockVoice={voiceActions.unlockVoice}
           />
         </div>
+        {showAudioSettings && (
+          <div id="live-meeting-audio-settings" className="mt-3 rounded-lg border border-primary/20 bg-primary/[0.04] p-3 md:p-4">
+            <div className="flex items-start justify-between gap-3 mb-3">
+              <div>
+                <p className="text-[10px] font-mono font-semibold uppercase tracking-wider text-primary">Live Meeting audio tuning</p>
+                <p className="text-[10px] text-muted-foreground mt-1">Adjust for your room. Changes apply immediately and are saved on this device.</p>
+              </div>
+              <Badge variant="outline" className="shrink-0 text-[9px] font-mono border-primary/20 text-primary/80">VAD</Badge>
+            </div>
+            <div className="grid gap-4 md:grid-cols-2">
+              <label className="grid gap-2">
+                <span className="flex items-center justify-between gap-3 text-[10px] font-mono text-foreground">
+                  <span>Noise gate threshold</span>
+                  <span className="text-primary">{liveMeetingNoiseGate.toFixed(3)}</span>
+                </span>
+                <input
+                  aria-label="Noise gate threshold"
+                  type="range"
+                  min="0.005"
+                  max="0.08"
+                  step="0.005"
+                  value={liveMeetingNoiseGate}
+                  onChange={(event) => updateLiveMeetingNoiseGate(Number(event.target.value))}
+                  className="w-full accent-primary"
+                />
+                <span className="text-[9px] text-muted-foreground">Higher rejects more background noise; lower catches quieter speech.</span>
+              </label>
+              <label className="grid gap-2">
+                <span className="flex items-center justify-between gap-3 text-[10px] font-mono text-foreground">
+                  <span>Pause tolerance</span>
+                  <span className="text-primary">{(liveMeetingPauseTolerance / 1000).toFixed(1)}s</span>
+                </span>
+                <input
+                  aria-label="Pause tolerance"
+                  type="range"
+                  min="800"
+                  max="4000"
+                  step="100"
+                  value={liveMeetingPauseTolerance}
+                  onChange={(event) => updateLiveMeetingPauseTolerance(Number(event.target.value))}
+                  className="w-full accent-primary"
+                />
+                <span className="text-[9px] text-muted-foreground">Longer waits prevent cutoffs during pauses; shorter sends sooner.</span>
+              </label>
+            </div>
+            <div className="mt-4 border-t border-primary/10 pt-3 text-[10px] text-muted-foreground">
+              <span className="font-mono text-emerald-400">{agentRoundtableMode ? "ROUNDTABLE ON" : "ROUNDTABLE OFF"}</span>
+              <span className="ml-2">When enabled, each department leader receives the prior leader’s position, responds in turn, and hands the combined discussion to SIGMA for synthesis. Specialists remain internal and feed the leaders through the existing hashed handoff chain.</span>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Agent selector bar */}

@@ -147,7 +147,7 @@ describe("Live Meeting voice continuity", () => {
     expect(hook).toContain("speechCandidateFramesRef.current < 3");
     expect(hook).toContain("if (isStreamingRef.current)");
     expect(hook).toContain("ambientNoiseFloorRef.current * 2.8 + 0.008");
-    expect(boardroom).toContain("silenceThreshold: 2200");
+    expect(boardroom).toContain("silenceThreshold: liveMeetingPauseTolerance");
     expect(boardroom).toContain("minSpeechDuration: 700");
   });
 
@@ -158,5 +158,18 @@ describe("Live Meeting voice continuity", () => {
     expect(voice).toContain("archimedes: { preferred: [\"Samantha\"");
     expect(voice).toContain("chooseFreeBrowserVoice");
     expect(voice).toContain("will use Web Speech API fallback");
+  });
+
+  it("provides persistent owner-tunable noise gate and pause tolerance sliders", () => {
+    const boardroom = read("client/src/pages/Boardroom.tsx");
+    expect(boardroom).toContain("showAudioSettings");
+    expect(boardroom).toContain("axi-live-meeting-noise-gate");
+    expect(boardroom).toContain("axi-live-meeting-pause-tolerance");
+    expect(boardroom).toContain('aria-label="Noise gate threshold"');
+    expect(boardroom).toContain('aria-label="Pause tolerance"');
+    expect(boardroom).toContain("updateLiveMeetingNoiseGate(Number(event.target.value))");
+    expect(boardroom).toContain("updateLiveMeetingPauseTolerance(Number(event.target.value))");
+    expect(boardroom).toContain("silenceThreshold: liveMeetingPauseTolerance");
+    expect(boardroom).toContain("vadThreshold: liveMeetingNoiseGate");
   });
 });

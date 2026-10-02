@@ -83,6 +83,7 @@ export function useBoardroomSSE() {
       sessionId: number;
       content: string;
       targetAgentSlugs?: string[];
+      meetingMode?: "standard" | "roundtable";
       attachmentFileId?: number;
       attachmentFileName?: string;
       userId?: number;
@@ -112,6 +113,7 @@ export function useBoardroomSSE() {
             sessionId: data.sessionId,
             content: data.content,
             targetAgentSlugs: data.targetAgentSlugs,
+            meetingMode: data.meetingMode,
             attachmentFileId: data.attachmentFileId,
             attachmentFileName: data.attachmentFileName,
           }),

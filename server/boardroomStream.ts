@@ -116,6 +116,7 @@ export async function handleBoardroomStream(req: Request, res: Response) {
     const sessionId = Number(body.sessionId);
     const content = typeof body.content === "string" ? body.content.trim() : "";
     const requested = Array.isArray(body.targetAgentSlugs) ? body.targetAgentSlugs.filter((slug): slug is string => typeof slug === "string") : [];
+    const roundtableMode = body.meetingMode === "roundtable";
     const requestedAttachmentId = body.attachmentFileId === undefined || body.attachmentFileId === null ? null : Number(body.attachmentFileId);
 
     if (!Number.isInteger(sessionId) || sessionId <= 0) {
@@ -240,7 +241,7 @@ export async function handleBoardroomStream(req: Request, res: Response) {
 
     const responseRecords: Array<{ agentSlug: string; agentName: string; response: string }> = [];
     const nonSigmaSpeakers = speakingAgents.filter(agent => agent.slug !== "sigma");
-    const leaderResults = await Promise.all(nonSigmaSpeakers.map(async agent => {
+    const generateLeader = async (agent: ActiveAgent, priorPositions = "") => {
       if (finished) return null;
       sendEvent(res, "agent_stream_start", { agentSlug: agent.slug, agentName: agent.name, agentColor: agent.accent });
       const assigned = specialistWork.filter(work => work.leaderSlug === agent.slug);
@@ -257,8 +258,8 @@ export async function handleBoardroomStream(req: Request, res: Response) {
           preferredModel: LEADER_MODEL,
           maxTokens: 650,
           messages: [
-            { role: "system", content: `${baseSystemPrompt(agent, historicalContext, latticeContext, ledgerContext, Boolean(attachment), activeAgents)}\n\nYou are one of five department leaders speaking in the Boardroom. Synthesize your specialists' independent work into your own position. Name material disagreements and evidence gaps. Do not pretend a failed specialist produced a finding.` },
-            { role: "user", content: `Chairman objective:\n${effectiveContent}\n\nInternal specialist packets:\n${assigned.length ? assigned.map(work => `[${work.agent.name} · ${work.generated ? "generated" : "unavailable"}] ${work.response}`).join("\n\n") : "No specialist packet was routed to this leader; provide only your own bounded analysis."}` },
+            { role: "system", content: `${baseSystemPrompt(agent, historicalContext, latticeContext, ledgerContext, Boolean(attachment), activeAgents)}\n\nYou are one of five department leaders speaking in the Boardroom. Synthesize your specialists' independent work into your own position. Name material disagreements and evidence gaps. Do not pretend a failed specialist produced a finding.${priorPositions ? " You are participating in a live roundtable: respond directly to the preceding department positions, identify agreement or disagreement, and add only your department's distinct analysis." : ""}` },
+            { role: "user", content: `Chairman objective:\n${effectiveContent}\n\n${priorPositions ? `Preceding department positions:\n${priorPositions}\n\n` : ""}Internal specialist packets:\n${assigned.length ? assigned.map(work => `[${work.agent.name} · ${work.generated ? "generated" : "unavailable"}] ${work.response}`).join("\n\n") : "No specialist packet was routed to this leader; provide only your own bounded analysis."}` },
           ],
         });
         response = result.content;
@@ -274,7 +275,20 @@ export async function handleBoardroomStream(req: Request, res: Response) {
       const record = { agentSlug: agent.slug, agentName: agent.name, response };
       responseRecords.push(record);
       return record;
-    }));
+    };
+
+    let leaderResults: Array<{ agentSlug: string; agentName: string; response: string } | null>;
+    if (roundtableMode) {
+      const positions: string[] = [];
+      leaderResults = [];
+      for (const agent of nonSigmaSpeakers) {
+        const result = await generateLeader(agent, positions.join("\n\n"));
+        leaderResults.push(result);
+        if (result) positions.push(`[${result.agentName}] ${result.response}`);
+      }
+    } else {
+      leaderResults = await Promise.all(nonSigmaSpeakers.map(agent => generateLeader(agent)));
+    }
 
     const sigma = speakingAgents.find(agent => agent.slug === "sigma");
     if (!finished && sigma) {
