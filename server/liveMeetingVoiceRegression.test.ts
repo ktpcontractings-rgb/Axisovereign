@@ -139,4 +139,24 @@ describe("Live Meeting voice continuity", () => {
     expect(boardroom).toContain("disabled={liveMeetingState.isActive && !keyboardDictationMode}");
     expect(boardroom).toContain("onClick={handleSend}");
   });
+
+  it("requires calibration and consecutive frames, ignores agent turns, and gives speech more end-of-turn grace", () => {
+    const hook = read("client/src/hooks/useLiveMeeting.ts");
+    const boardroom = read("client/src/pages/Boardroom.tsx");
+    expect(hook).toContain("noiseCalibrationFramesRef");
+    expect(hook).toContain("speechCandidateFramesRef.current < 3");
+    expect(hook).toContain("if (isStreamingRef.current)");
+    expect(hook).toContain("ambientNoiseFloorRef.current * 2.8 + 0.008");
+    expect(boardroom).toContain("silenceThreshold: 2200");
+    expect(boardroom).toContain("minSpeechDuration: 700");
+  });
+
+  it("keeps a free browser voice fallback with distinct leader profiles", () => {
+    const voice = read("client/src/hooks/useElevenLabsVoice.ts");
+    expect(voice).toContain("FREE_BROWSER_VOICE_PROFILES");
+    expect(voice).toContain("sigma: { preferred: [\"Daniel\"");
+    expect(voice).toContain("archimedes: { preferred: [\"Samantha\"");
+    expect(voice).toContain("chooseFreeBrowserVoice");
+    expect(voice).toContain("will use Web Speech API fallback");
+  });
 });

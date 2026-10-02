@@ -796,9 +796,9 @@ export default function Boardroom() {
     onTranscription: handleLiveTranscription,
     onInterrupt: handleLiveInterrupt,
     isStreaming,
-    silenceThreshold: 1500,
-    minSpeechDuration: 500,
-    vadThreshold: 0.015,
+    silenceThreshold: 2200,
+    minSpeechDuration: 700,
+    vadThreshold: 0.02,
   });
 
   const toggleKeyboardDictationMode = useCallback(() => {

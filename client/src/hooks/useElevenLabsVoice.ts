@@ -37,6 +37,24 @@ export interface VoiceSynthesisActions {
 /* --- ElevenLabs-enabled agent slugs ------------------------------------- */
 const ELEVENLABS_AGENTS = new Set(["sigma", "archimedes", "cassandra-voss", "dr-elena-vasquez", "adaeze-okonkwo"]);
 
+const FREE_BROWSER_VOICE_PROFILES: Record<string, { preferred: string[]; rate: number; pitch: number }> = {
+  sigma: { preferred: ["Daniel", "David", "Alex", "Google UK English Male", "Male"], rate: 0.92, pitch: 0.82 },
+  archimedes: { preferred: ["Samantha", "Zira", "Karen", "Google UK English Female", "Female"], rate: 0.95, pitch: 1.08 },
+  "cassandra-voss": { preferred: ["Samantha", "Zira", "Karen", "Female"], rate: 0.94, pitch: 1.0 },
+  "dr-elena-vasquez": { preferred: ["Victoria", "Moira", "Samantha", "Female"], rate: 0.9, pitch: 0.96 },
+  "adaeze-okonkwo": { preferred: ["Samantha", "Tessa", "Zira", "Female"], rate: 0.96, pitch: 1.02 },
+};
+
+function chooseFreeBrowserVoice(agentSlug: string, voices: SpeechSynthesisVoice[]) {
+  const profile = FREE_BROWSER_VOICE_PROFILES[agentSlug] ?? { preferred: ["Alex", "Google US English"], rate: 1, pitch: 1 };
+  const english = voices.filter((voice) => voice.lang.toLowerCase().startsWith("en"));
+  for (const preferred of profile.preferred) {
+    const match = english.find((voice) => voice.name.toLowerCase().includes(preferred.toLowerCase()));
+    if (match) return { voice: match, rate: profile.rate, pitch: profile.pitch };
+  }
+  return { voice: english[0] ?? voices[0] ?? null, rate: profile.rate, pitch: profile.pitch };
+}
+
 /* --- Sentence Splitter (same as original) ------------------------------- */
 function splitSentences(text: string): [string[], string] {
   const sentenceRegex = /[^.!?:]+[.!?:]+(?:\s|$)/g;
@@ -84,6 +102,7 @@ export function useElevenLabsVoice(): [VoiceSynthesisState, VoiceSynthesisAction
   const abortControllerRef = useRef<AbortController | null>(null);
   const currentSourceRef = useRef<AudioBufferSourceNode | null>(null);
   const elevenLabsAvailableRef = useRef<boolean | null>(null);
+  const browserVoicesRef = useRef<SpeechSynthesisVoice[]>([]);
 
   // Keep refs in sync
   useEffect(() => { globalEnabledRef.current = globalEnabled; }, [globalEnabled]);
@@ -105,6 +124,16 @@ export function useElevenLabsVoice(): [VoiceSynthesisState, VoiceSynthesisAction
       .catch(() => {
         elevenLabsAvailableRef.current = false;
       });
+  }, []);
+
+  useEffect(() => {
+    if (!window.speechSynthesis) return;
+    const loadBrowserVoices = () => {
+      browserVoicesRef.current = window.speechSynthesis.getVoices();
+    };
+    loadBrowserVoices();
+    window.speechSynthesis.addEventListener("voiceschanged", loadBrowserVoices);
+    return () => window.speechSynthesis.removeEventListener("voiceschanged", loadBrowserVoices);
   }, []);
 
   // Get or create AudioContext
@@ -184,15 +213,17 @@ export function useElevenLabsVoice(): [VoiceSynthesisState, VoiceSynthesisAction
 
   // Web Speech API fallback for non-ElevenLabs agents
   const playWebSpeechFallback = useCallback(
-    (text: string, _agentSlug: string): Promise<void> => {
+    (text: string, agentSlug: string): Promise<void> => {
       return new Promise<void>((resolve) => {
         if (!window.speechSynthesis) {
           resolve();
           return;
         }
         const utterance = new SpeechSynthesisUtterance(text);
-        utterance.rate = 0.95;
-        utterance.pitch = 1.0;
+        const selected = chooseFreeBrowserVoice(agentSlug, browserVoicesRef.current);
+        if (selected.voice) utterance.voice = selected.voice;
+        utterance.rate = selected.rate;
+        utterance.pitch = selected.pitch;
         utterance.volume = 1.0;
         utterance.onend = () => resolve();
         utterance.onerror = () => resolve();

@@ -95,9 +95,9 @@ interface UseLiveMeetingOptions {
   isStreaming: boolean;
   /** Silence duration in ms before auto-transcribe (default: 1500ms) */
   silenceThreshold?: number;
-  /** Minimum speech duration in ms to trigger transcription (default: 500ms) */
+  /** Minimum speech duration in ms to trigger transcription (default: 700ms) */
   minSpeechDuration?: number;
-  /** Audio level threshold for VAD (0-1, default: 0.015) */
+  /** Audio level threshold for VAD (0-1, default: 0.02) */
   vadThreshold?: number;
 }
 
@@ -110,9 +110,9 @@ export function useLiveMeeting(
     onProcessingStart,
     onProcessingEnd,
     isStreaming,
-    silenceThreshold = 1500,
-    minSpeechDuration = 500,
-    vadThreshold = 0.015,
+    silenceThreshold = 2200,
+    minSpeechDuration = 700,
+    vadThreshold = 0.02,
   } = options;
 
   const [isActive, setIsActive] = useState(false);
@@ -141,6 +141,8 @@ export function useLiveMeeting(
   const lastSubmittedTranscriptRef = useRef<{ text: string; at: number } | null>(null);
   const ambientNoiseFloorRef = useRef(0);
   const speechPeakRef = useRef(0);
+  const noiseCalibrationFramesRef = useRef(0);
+  const speechCandidateFramesRef = useRef(0);
   const isStreamingRef = useRef(false);
 
   // tRPC mutations
@@ -341,8 +343,23 @@ export function useLiveMeeting(
       setAudioLevel(Math.min(1, rms * 10)); // Scale for visual feedback
 
       const now = Date.now();
+      // Do not capture agent playback or overlapping turns. The next VAD frame
+      // after streaming ends begins a fresh user turn.
+      if (isStreamingRef.current) {
+        if (isSpeakingRef.current) {
+          isSpeakingRef.current = false;
+          setIsSpeaking(false);
+          stopRecordingSegment();
+        }
+        speechCandidateFramesRef.current = 0;
+        silenceStartRef.current = 0;
+        animFrameRef.current = requestAnimationFrame(tick);
+        return;
+      }
+
       const wasSpeaking = isSpeakingRef.current;
       if (!wasSpeaking) {
+        noiseCalibrationFramesRef.current = Math.min(60, noiseCalibrationFramesRef.current + 1);
         ambientNoiseFloorRef.current = Math.min(
           0.05,
           ambientNoiseFloorRef.current === 0
@@ -350,10 +367,15 @@ export function useLiveMeeting(
             : ambientNoiseFloorRef.current * 0.97 + rms * 0.03,
         );
       }
-      const dynamicThreshold = Math.max(vadThreshold, ambientNoiseFloorRef.current * 2.2 + 0.006);
+      const dynamicThreshold = Math.max(vadThreshold, ambientNoiseFloorRef.current * 2.8 + 0.008);
       if (wasSpeaking) speechPeakRef.current = Math.max(speechPeakRef.current, rms);
 
       if (rms > dynamicThreshold) {
+        speechCandidateFramesRef.current += 1;
+        if (!wasSpeaking && (noiseCalibrationFramesRef.current < 12 || speechCandidateFramesRef.current < 3)) {
+          animFrameRef.current = requestAnimationFrame(tick);
+          return;
+        }
         // Speech detected
         if (!wasSpeaking) {
           // Speech just started
@@ -369,6 +391,7 @@ export function useLiveMeeting(
         // Reset silence timer while speaking
         silenceStartRef.current = 0;
       } else {
+        speechCandidateFramesRef.current = 0;
         // Silence
         if (wasSpeaking) {
           if (silenceStartRef.current === 0) {
@@ -432,6 +455,8 @@ export function useLiveMeeting(
     lastSubmittedTranscriptRef.current = null;
     ambientNoiseFloorRef.current = 0;
     speechPeakRef.current = 0;
+    noiseCalibrationFramesRef.current = 0;
+    speechCandidateFramesRef.current = 0;
     setAudioLevel(0);
     setIsSpeaking(false);
     isSpeakingRef.current = false;
