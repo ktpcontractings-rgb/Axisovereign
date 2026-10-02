@@ -10,7 +10,7 @@ import {
   Zap, UserPlus, ArrowRight, Sparkles, GitBranch, Globe,
   Volume2, VolumeX, Mic, MicOff, Keyboard, Archive, Plus, Hash,
   Clock, ChevronDown, ChevronUp, FileText, Lock, Paperclip, X,
-  Microscope, Scale, AlertTriangle, Lightbulb, Settings2, MessageSquare, Radio,
+  Microscope, Scale, AlertTriangle, Lightbulb, Settings2, MessageSquare, Radio, Copy, Check,
 } from "lucide-react";
 import { FileManager } from "@/components/FileManager";
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
@@ -52,7 +52,14 @@ type LiveTranscriptEntry = {
   color: string | null;
   content: string;
   isComplete: boolean;
+  timestamp: number;
 };
+
+function formatPreciseTimestamp(timestamp: number) {
+  const date = new Date(timestamp);
+  const pad = (value: number, width = 2) => String(value).padStart(width, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}.${pad(date.getMilliseconds(), 3)}`;
+}
 
 type ReferralBanner = {
   id: string;
@@ -353,10 +360,14 @@ function LiveTranscriptPanel({
   entries,
   activeSpeaker,
   agentDefinitions,
+  copiedEntryId,
+  onCopy,
 }: {
   entries: LiveTranscriptEntry[];
   activeSpeaker: string | null;
   agentDefinitions: AgentDirectoryEntry[];
+  copiedEntryId: string | null;
+  onCopy: (entry: LiveTranscriptEntry) => void;
 }) {
   if (entries.length === 0) return null;
 
@@ -392,6 +403,18 @@ function LiveTranscriptPanel({
                   <span className="text-[10px] font-bold" style={{ color }}>{entry.name}</span>
                   {isActive && <span className="flex items-center gap-1 text-[8px] font-mono text-primary"><span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />LIVE</span>}
                   {!entry.isComplete && !isActive && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
+                  <span className="ml-auto shrink-0 text-[9px] font-mono tabular-nums text-muted-foreground/60" title="Local transcript timestamp">
+                    {formatPreciseTimestamp(entry.timestamp)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onCopy(entry)}
+                    className="shrink-0 rounded p-1 text-muted-foreground/60 transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-primary"
+                    aria-label={`Copy ${entry.name} transcript message`}
+                    title="Copy transcript message"
+                  >
+                    {copiedEntryId === entry.id ? <Check className="h-3 w-3 text-primary" /> : <Copy className="h-3 w-3" />}
+                  </button>
                 </div>
                 <div className="mt-1 text-[11px] leading-5 text-foreground/85 break-words overflow-wrap-anywhere">
                   {entry.content ? <Streamdown>{stripReferralTags(entry.content)}</Streamdown> : <span className="text-muted-foreground/50">Listening for the response...</span>}
@@ -711,6 +734,7 @@ export default function Boardroom() {
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamingAgents, setStreamingAgents] = useState<Map<string, StreamingAgent>>(new Map());
   const [liveTranscriptEntries, setLiveTranscriptEntries] = useState<LiveTranscriptEntry[]>([]);
+  const [copiedTranscriptEntryId, setCopiedTranscriptEntryId] = useState<string | null>(null);
   const [referralBanners, setReferralBanners] = useState<ReferralBanner[]>([]);
   const [smartRouting, setSmartRouting] = useState<SmartRoutingInfo | null>(null);
   const [showArchive, setShowArchive] = useState(false);
@@ -926,6 +950,17 @@ export default function Boardroom() {
     ? voiceState.currentSpeaker
     : Array.from(streamingAgents.values()).find((agent) => agent.isStreaming)?.slug ?? null;
 
+  const copyTranscriptEntry = useCallback(async (entry: LiveTranscriptEntry) => {
+    const text = `${entry.name} — ${formatPreciseTimestamp(entry.timestamp)}\n${stripReferralTags(entry.content)}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedTranscriptEntryId(entry.id);
+      window.setTimeout(() => setCopiedTranscriptEntryId((current) => current === entry.id ? null : current), 1400);
+    } catch {
+      setCopiedTranscriptEntryId(null);
+    }
+  }, []);
+
   // Auto-resume session on mount with context persistence
   useEffect(() => {
     if (getActiveSessionQuery.data?.session) {
@@ -1003,6 +1038,7 @@ export default function Boardroom() {
               color: msg.agentColor,
               content: "",
               isComplete: false,
+              timestamp: Date.now(),
             },
           ]);
           setStreamingAgents((prev) => {
@@ -1680,6 +1716,8 @@ export default function Boardroom() {
             entries={liveTranscriptEntries}
             activeSpeaker={activeSpeakerSlug}
             agentDefinitions={agentDefinitions}
+            copiedEntryId={copiedTranscriptEntryId}
+            onCopy={copyTranscriptEntry}
           />
 
           {/* Live streaming agent responses */}

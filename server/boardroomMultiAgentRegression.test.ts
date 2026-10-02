@@ -49,5 +49,9 @@ describe("canonical one-room multi-agent behavior", () => {
     expect(page).toContain("activeSpeakerSlug");
     expect(page).toContain("ring-2 ring-primary");
     expect(page).toContain("aria-live=\"polite\"");
+    expect(page).toContain("timestamp: Date.now()");
+    expect(page).toContain("formatPreciseTimestamp(entry.timestamp)");
+    expect(page).toContain("Copy transcript message");
+    expect(page).toContain("navigator.clipboard.writeText(text)");
   });
 });
