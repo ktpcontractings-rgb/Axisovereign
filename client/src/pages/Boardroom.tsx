@@ -10,7 +10,7 @@ import {
   Zap, UserPlus, ArrowRight, Sparkles, GitBranch, Globe,
   Volume2, VolumeX, Mic, MicOff, Keyboard, Archive, Plus, Hash,
   Clock, ChevronDown, ChevronUp, FileText, Lock, Paperclip, X,
-  Microscope, Scale, AlertTriangle, Lightbulb, Settings2,
+  Microscope, Scale, AlertTriangle, Lightbulb, Settings2, MessageSquare, Radio,
 } from "lucide-react";
 import { FileManager } from "@/components/FileManager";
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
@@ -42,6 +42,15 @@ type StreamingAgent = {
   color: string | null;
   content: string;
   isStreaming: boolean;
+  isComplete: boolean;
+};
+
+type LiveTranscriptEntry = {
+  id: string;
+  slug: string;
+  name: string;
+  color: string | null;
+  content: string;
   isComplete: boolean;
 };
 
@@ -101,11 +110,12 @@ function AgentAvatar({ slug, color, isSpeaking }: { slug?: string; color?: strin
   const bg = color ?? "#666";
   return (
     <div
-      className="h-7 w-7 rounded-md flex items-center justify-center text-[10px] font-bold shrink-0 relative"
+      className={`h-7 w-7 rounded-md flex items-center justify-center text-[10px] font-bold shrink-0 relative transition-all duration-200 ${isSpeaking ? "ring-2 ring-primary ring-offset-2 ring-offset-background scale-110 animate-pulse" : ""}`}
       style={{
         backgroundColor: `${bg}15`,
         color: bg,
         border: `1px solid ${bg}30`,
+        boxShadow: isSpeaking ? `0 0 18px ${bg}80` : undefined,
       }}
     >
       {slug === "sigma" ? (
@@ -335,6 +345,63 @@ function StreamingAgentCard({
         </div>
       </div>
     </div>
+  );
+}
+
+/* --- Live Meeting Transcript ---------------------------------------------- */
+function LiveTranscriptPanel({
+  entries,
+  activeSpeaker,
+  agentDefinitions,
+}: {
+  entries: LiveTranscriptEntry[];
+  activeSpeaker: string | null;
+  agentDefinitions: AgentDirectoryEntry[];
+}) {
+  if (entries.length === 0) return null;
+
+  return (
+    <section className="mx-2 rounded-xl border border-primary/20 bg-primary/[0.035] overflow-hidden" aria-label="Live meeting transcript">
+      <div className="flex items-center justify-between gap-3 border-b border-primary/10 px-3 py-2.5">
+        <div className="flex items-center gap-2">
+          <MessageSquare className="h-3.5 w-3.5 text-primary" />
+          <span className="text-[10px] font-mono font-bold tracking-[0.16em] text-primary">LIVE MEETING TRANSCRIPT</span>
+          <span className="rounded-full border border-primary/20 px-1.5 py-0.5 text-[8px] font-mono text-primary/70">{entries.length} TURNS</span>
+        </div>
+        {activeSpeaker ? (
+          <span className="flex items-center gap-1.5 text-[9px] font-mono text-primary">
+            <Radio className="h-3 w-3 animate-pulse" />
+            {agentDefinitions.find((agent) => agent.slug === activeSpeaker)?.name ?? "Agent"} SPEAKING
+          </span>
+        ) : (
+          <span className="text-[9px] font-mono text-muted-foreground/60">ROOM LISTENING</span>
+        )}
+      </div>
+      <div className="max-h-72 space-y-2 overflow-y-auto p-3" aria-live="polite">
+        {entries.map((entry) => {
+          const isActive = activeSpeaker === entry.slug;
+          const color = entry.color ?? agentDefinitions.find((agent) => agent.slug === entry.slug)?.avatarColor ?? "#888";
+          return (
+            <div
+              key={entry.id}
+              className={`flex gap-2.5 rounded-lg border px-2.5 py-2 transition-all duration-200 ${isActive ? "border-primary/40 bg-primary/[0.08] shadow-[0_0_18px_rgba(34,197,94,0.08)]" : "border-border/30 bg-background/20"}`}
+            >
+              <AgentAvatar slug={entry.slug} color={color} isSpeaking={isActive} />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-bold" style={{ color }}>{entry.name}</span>
+                  {isActive && <span className="flex items-center gap-1 text-[8px] font-mono text-primary"><span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />LIVE</span>}
+                  {!entry.isComplete && !isActive && <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />}
+                </div>
+                <div className="mt-1 text-[11px] leading-5 text-foreground/85 break-words overflow-wrap-anywhere">
+                  {entry.content ? <Streamdown>{stripReferralTags(entry.content)}</Streamdown> : <span className="text-muted-foreground/50">Listening for the response...</span>}
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 
@@ -643,6 +710,7 @@ export default function Boardroom() {
   const initializedRosterRef = useRef(false);
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamingAgents, setStreamingAgents] = useState<Map<string, StreamingAgent>>(new Map());
+  const [liveTranscriptEntries, setLiveTranscriptEntries] = useState<LiveTranscriptEntry[]>([]);
   const [referralBanners, setReferralBanners] = useState<ReferralBanner[]>([]);
   const [smartRouting, setSmartRouting] = useState<SmartRoutingInfo | null>(null);
   const [showArchive, setShowArchive] = useState(false);
@@ -854,6 +922,10 @@ export default function Boardroom() {
     return map;
   }, [agentDefinitions]);
 
+  const activeSpeakerSlug = voiceState.isSpeaking && voiceState.currentSpeaker
+    ? voiceState.currentSpeaker
+    : Array.from(streamingAgents.values()).find((agent) => agent.isStreaming)?.slug ?? null;
+
   // Auto-resume session on mount with context persistence
   useEffect(() => {
     if (getActiveSessionQuery.data?.session) {
@@ -906,6 +978,7 @@ export default function Boardroom() {
         case "agents_responding":
           setIsStreaming(true);
           setStreamingAgents(new Map());
+          setLiveTranscriptEntries([]);
           setSmartRouting(null);
           // Stop any ongoing speech when new responses start
           voiceActions.stopAll();
@@ -921,6 +994,17 @@ export default function Boardroom() {
           break;
 
         case "agent_stream_start":
+          setLiveTranscriptEntries((prev) => [
+            ...prev,
+            {
+              id: `${msg.agentSlug}-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+              slug: msg.agentSlug,
+              name: msg.agentName,
+              color: msg.agentColor,
+              content: "",
+              isComplete: false,
+            },
+          ]);
           setStreamingAgents((prev) => {
             const next = new Map(prev);
             next.set(msg.agentSlug, {
@@ -936,6 +1020,11 @@ export default function Boardroom() {
           break;
 
         case "agent_stream_chunk":
+          setLiveTranscriptEntries((prev) => prev.map((entry) =>
+            entry.slug === msg.agentSlug && !entry.isComplete
+              ? { ...entry, content: entry.content + msg.chunk }
+              : entry
+          ));
           setStreamingAgents((prev) => {
             const next = new Map(prev);
             const existing = next.get(msg.agentSlug);
@@ -959,6 +1048,9 @@ export default function Boardroom() {
           break;
 
         case "agent_stream_end":
+          setLiveTranscriptEntries((prev) => prev.map((entry) =>
+            entry.slug === msg.agentSlug ? { ...entry, isComplete: true } : entry
+          ));
           setStreamingAgents((prev) => {
             const next = new Map(prev);
             const existing = next.get(msg.agentSlug);
@@ -998,6 +1090,7 @@ export default function Boardroom() {
           // Server detected a halt command — no agent responses sent
           setIsStreaming(false);
           setStreamingAgents(new Map());
+          setLiveTranscriptEntries((prev) => prev.map((entry) => ({ ...entry, isComplete: true })));
           voiceActions.stopAll();
           setTimeout(() => messagesQuery.refetch(), 300);
           break;
@@ -1582,6 +1675,12 @@ export default function Boardroom() {
           {/* Smart routing indicator */}
           {smartRouting && <SmartRoutingIndicator info={smartRouting} />}
           <CollaborationHandoffPanel handoffs={(handoffsQuery.data ?? []) as HandoffSummary[]} isLoading={handoffsQuery.isLoading} />
+
+          <LiveTranscriptPanel
+            entries={liveTranscriptEntries}
+            activeSpeaker={activeSpeakerSlug}
+            agentDefinitions={agentDefinitions}
+          />
 
           {/* Live streaming agent responses */}
           {streamingAgents.size > 0 && (

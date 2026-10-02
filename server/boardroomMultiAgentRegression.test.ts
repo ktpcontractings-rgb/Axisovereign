@@ -40,4 +40,14 @@ describe("canonical one-room multi-agent behavior", () => {
     expect(page).toContain('meetingMode: agentRoundtableMode ? "roundtable" : "standard"');
     expect(sse).toContain('meetingMode?: "standard" | "roundtable"');
   });
+
+  it("renders a live speaker-colored transcript and highlights the audible agent", () => {
+    const page = read("client/src/pages/Boardroom.tsx");
+    expect(page).toContain("type LiveTranscriptEntry");
+    expect(page).toContain("LIVE MEETING TRANSCRIPT");
+    expect(page).toContain("setLiveTranscriptEntries");
+    expect(page).toContain("activeSpeakerSlug");
+    expect(page).toContain("ring-2 ring-primary");
+    expect(page).toContain("aria-live=\"polite\"");
+  });
 });
