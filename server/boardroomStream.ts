@@ -8,7 +8,7 @@ import { buildOriginalLatticeKnowledgeContext, isLatticeDomainAgent } from "./or
 import { BoardroomAttachmentReviewError, prepareBoardroomAttachmentReview } from "./boardroomAttachmentReview";
 
 const MAX_DIRECT_AGENTS = 5;
-const MAX_BACKGROUND_SPECIALISTS = 12;
+const MAX_BACKGROUND_SPECIALISTS = 5;
 const MAX_HISTORY = 40;
 const SPECIALIST_MODEL = "gpt-5-mini";
 const LEADER_MODEL = "claude-haiku-4-5";
@@ -20,8 +20,15 @@ function sendEvent(res: Response, event: string, data: unknown) {
   res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
 }
 
-function continuityResponse(agentName: string, title: string, objective: string) {
-  return `[Continuity mode — non-generative holding record] ${agentName} (${title}) is standing by. The managed response path did not return a usable answer for this objective: “${objective.slice(0, 240)}”. No agent advice, engineering result, legal conclusion, or completed research is being claimed.`;
+// Small talk does not need a twelve-specialist research run or five sequential
+// leaders. Substantive directions, attachments, and directly summoned agents
+// still take the established specialist -> leader -> SIGMA route.
+export function isConversationalCheckIn(content: string) {
+  return /^(?:hi|hello|hey|good (?:morning|afternoon|evening)|how are you|are you (?:there|online)|can you hear me|thanks|thank you|what's up)[\s.!?]*$/i.test(content.trim());
+}
+
+export function isContinuationRequest(content: string) {
+  return /^(?:(?:please|just)\s+)?(?:continue|go on|carry on|keep going|proceed)[\s.!?]*$/i.test(content.trim());
 }
 
 async function runWithFallback(input: {
@@ -40,9 +47,10 @@ async function runWithFallback(input: {
       const generated = result.choices[0]?.message?.content;
       if (typeof generated === "string" && generated.trim()) return { content: generated.trim(), model };
       lastError = new Error(`Managed model ${model} returned no usable content`);
+      console.warn("[Boardroom hierarchy] empty model answer", { agent: input.agent.slug, model });
     } catch (error) {
       lastError = error;
-      console.error("[Boardroom hierarchy] managed response unavailable", { agent: input.agent.slug, model, error });
+      console.warn("[Boardroom hierarchy] managed response unavailable", { agent: input.agent.slug, model, error: error instanceof Error ? error.message : "unknown" });
     }
   }
   throw lastError instanceof Error ? lastError : new Error("Managed agent response unavailable");
@@ -180,8 +188,11 @@ export async function handleBoardroomStream(req: Request, res: Response) {
     const activeAgents = (await getRecoveredAgents()).filter(agent => agent.status === "active");
     const requestedAgents = requested.length ? activeAgents.filter(agent => requested.includes(agent.slug)) : [];
     const directSpecialistMode = requestedAgents.length > 0 && requestedAgents.length <= MAX_DIRECT_AGENTS && requestedAgents.some(agent => !isBoardroomLeader(agent.slug));
+    const conversationalCheckIn = !attachment && !directSpecialistMode && isConversationalCheckIn(effectiveContent);
     const speakingAgents = directSpecialistMode
       ? requestedAgents.slice(0, MAX_DIRECT_AGENTS)
+      : conversationalCheckIn
+        ? activeAgents.filter(agent => agent.slug === "sigma").slice(0, 1)
       : BOARDROOM_LEADER_SLUGS.map(slug => activeAgents.find(agent => agent.slug === slug)).filter((agent): agent is ActiveAgent => Boolean(agent));
 
     if (!speakingAgents.length) {
@@ -190,17 +201,24 @@ export async function handleBoardroomStream(req: Request, res: Response) {
       return;
     }
 
-    const specialistAssignments = directSpecialistMode ? [] : selectIndependentSpecialists(activeAgents, effectiveContent, MAX_BACKGROUND_SPECIALISTS);
+    const history = (await getSessionMessages(sessionId)).slice(-MAX_HISTORY).map(message => ({
+      role: message.role === "assistant" ? "assistant" as const : "user" as const,
+      content: message.content,
+    }));
+    const routingObjective = isContinuationRequest(effectiveContent)
+      ? [...history].reverse().find(message => message.role === "user" && !isContinuationRequest(message.content))?.content ?? effectiveContent
+      : effectiveContent;
+    const specialistAssignments = directSpecialistMode || conversationalCheckIn ? [] : selectIndependentSpecialists(activeAgents, routingObjective, MAX_BACKGROUND_SPECIALISTS);
     const contextAgents = Array.from(new Map([...speakingAgents, ...specialistAssignments.map(item => item.agent)].map(agent => [agent.id, agent])).values());
     const memoryRows = await getHistoricalAgentMemory(user.id, contextAgents.map(agent => agent.id), 8);
     const memoryByAgent = buildMemoryMap(memoryRows);
     const sigmaTwoSharedMemory = speakingAgents.some(agent => agent.slug === "sigma-2")
       ? buildSharedHistoricalAgentContext(await getSharedHistoricalAgentMemory(user.id, effectiveContent, 12))
       : "";
-    const history = (await getSessionMessages(sessionId)).slice(-MAX_HISTORY).map(message => ({
-      role: message.role === "assistant" ? "assistant" as const : "user" as const,
-      content: message.content,
-    }));
+    // Old holding records are not agent findings. Bound context for both speed
+    // and predictable model request size; the full transcript remains in DB.
+    const recentHistory = history.filter(message => !message.content.includes("[Continuity mode — non-generative holding record]"))
+      .slice(-8).map(message => ({ ...message, content: message.content.slice(0, 1400) }));
     await appendMessage({ sessionId, userId: user.id, role: "user", content: effectiveContent, attachmentFileId: attachment?.id ?? null, attachmentFileName: attachment?.fileName ?? null });
 
     if (specialistAssignments.length) {
@@ -214,7 +232,7 @@ export async function handleBoardroomStream(req: Request, res: Response) {
       const historicalContext = memoryByAgent.get(agent.id) ?? "";
       const latticeContext = isLatticeDomainAgent(agent) ? buildOriginalLatticeKnowledgeContext(effectiveContent) : "";
       const ledgerContext = await buildReadOnlyLedgerContext(user.id, agent.slug, effectiveContent);
-      let response = continuityResponse(agent.name, agent.title, effectiveContent);
+      let response = "No generated specialist result; model unavailable. No finding is claimed.";
       let generated = false;
       let model = SPECIALIST_MODEL;
       try {
@@ -226,7 +244,7 @@ export async function handleBoardroomStream(req: Request, res: Response) {
           maxTokens: 420,
           messages: [
             { role: "system", content: `${baseSystemPrompt(agent, historicalContext, latticeContext, ledgerContext, Boolean(attachment), activeAgents)}\n\nYou are working silently as a department specialist. Return a concise internal work packet for ${leaderSlug}: analysis, evidence used, uncertainties, and next action. Do not address the Chairman directly unless you were explicitly summoned.` },
-            ...history,
+            ...recentHistory,
             { role: "user", content: attachmentUserContent ?? effectiveContent },
           ],
         });
@@ -253,7 +271,7 @@ export async function handleBoardroomStream(req: Request, res: Response) {
         : memoryByAgent.get(agent.id) ?? "";
       const latticeContext = isLatticeDomainAgent(agent) ? buildOriginalLatticeKnowledgeContext(effectiveContent) : "";
       const ledgerContext = await buildReadOnlyLedgerContext(user.id, agent.slug, effectiveContent);
-      let response = continuityResponse(agent.name, agent.title, effectiveContent);
+      let response: string;
       try {
         const result = await runWithFallback({
           agent,
@@ -262,13 +280,17 @@ export async function handleBoardroomStream(req: Request, res: Response) {
           preferredModel: LEADER_MODEL,
           maxTokens: 650,
           messages: [
-            { role: "system", content: `${baseSystemPrompt(agent, historicalContext, latticeContext, ledgerContext, Boolean(attachment), activeAgents)}\n\nYou are one of five department leaders speaking in the Boardroom. Synthesize your specialists' independent work into your own position. Name material disagreements and evidence gaps. Do not pretend a failed specialist produced a finding.${priorPositions ? " You are participating in a live roundtable: respond directly to the preceding department positions, identify agreement or disagreement, and add only your department's distinct analysis." : ""}` },
+            { role: "system", content: `${baseSystemPrompt(agent, historicalContext, latticeContext, ledgerContext, Boolean(attachment), activeAgents)}\n\n${isBoardroomLeader(agent.slug) ? "You are one of five department leaders speaking in the Boardroom. Synthesize your specialists' independent work into your own position. Name material disagreements and evidence gaps. Do not pretend a failed specialist produced a finding." : "You were directly summoned as an individual specialist. Answer in your own voice; do not claim to speak as a department leader."}${priorPositions ? " You are participating in a live roundtable: respond directly to the preceding department positions, identify agreement or disagreement, and add only your department's distinct analysis." : ""}` },
+            ...recentHistory,
             { role: "user", content: `Chairman objective:\n${effectiveContent}\n\n${priorPositions ? `Preceding department positions:\n${priorPositions}\n\n` : ""}Internal specialist packets:\n${assigned.length ? assigned.map(work => `[${work.agent.name} · ${work.generated ? "generated" : "unavailable"}] ${work.response}`).join("\n\n") : "No specialist packet was routed to this leader; provide only your own bounded analysis."}` },
           ],
         });
         response = result.content;
       } catch {
-        // The explicit holding record remains a truthful non-result.
+        // A failed model is not a speaking agent. Do not persist or voice a
+        // synthetic continuity answer as though this person said it.
+        if (!finished) sendEvent(res, "agent_stream_end", { agentSlug: agent.slug, agentName: agent.name, failed: true });
+        return null;
       }
       if (finished) return null;
       await appendMessage({ sessionId, agentId: agent.id, role: "assistant", content: `[${agent.name}]: ${response}` });
@@ -299,7 +321,7 @@ export async function handleBoardroomStream(req: Request, res: Response) {
       sendEvent(res, "agent_stream_start", { agentSlug: sigma.slug, agentName: sigma.name, agentColor: sigma.accent, role: "synthesis" });
       const historicalContext = memoryByAgent.get(sigma.id) ?? "";
       const ledgerContext = await buildReadOnlyLedgerContext(user.id, sigma.slug, effectiveContent);
-      let response = continuityResponse(sigma.name, sigma.title, effectiveContent);
+      let response: string | null = null;
       try {
         const result = await runWithFallback({
           agent: sigma,
@@ -308,21 +330,27 @@ export async function handleBoardroomStream(req: Request, res: Response) {
           preferredModel: LEADER_MODEL,
           maxTokens: 750,
           messages: [
-            { role: "system", content: `${baseSystemPrompt(sigma, historicalContext, buildOriginalLatticeKnowledgeContext(effectiveContent), ledgerContext, Boolean(attachment), activeAgents)}\n\nYou are the primary synthesis leader and one of exactly five normal Boardroom speakers. Reconcile the other leaders and all silent specialist packets into an actionable R&D response. Preserve disagreements, name the responsible specialists, and distinguish completed internal analysis from work still requiring evidence or external qualification.` },
+            { role: "system", content: `${baseSystemPrompt(sigma, historicalContext, buildOriginalLatticeKnowledgeContext(effectiveContent), ledgerContext, Boolean(attachment), activeAgents)}\n\nYou are the primary synthesis leader and one of exactly five normal Boardroom speakers. Respond naturally to a short check-in; for substantive work, reconcile the other leaders and silent specialist packets into an actionable R&D response. Preserve disagreements and distinguish completed analysis from work requiring evidence.` },
+            ...recentHistory,
             { role: "user", content: `Chairman objective:\n${effectiveContent}\n\nLeader positions:\n${leaderResults.filter(Boolean).map(record => `[${record!.agentName}] ${record!.response}`).join("\n\n")}\n\nSpecialist work packets:\n${specialistWork.map(work => `[${work.agent.name} -> ${work.leaderSlug} · ${work.generated ? "generated" : "unavailable"}] ${work.response}`).join("\n\n")}` },
           ],
         });
         response = result.content;
       } catch {
-        // The explicit holding record remains a truthful non-result.
+        // An unavailable model never impersonates SIGMA in the transcript.
       }
-      await appendMessage({ sessionId, agentId: sigma.id, role: "assistant", content: `[${sigma.name}]: ${response}` });
-      responseRecords.push({ agentSlug: sigma.slug, agentName: sigma.name, response });
-      sendEvent(res, "agent_stream_chunk", { agentSlug: sigma.slug, chunk: response, role: "synthesis" });
-      sendEvent(res, "agent_stream_end", { agentSlug: sigma.slug, agentName: sigma.name, role: "synthesis" });
+      if (response && !finished) {
+        await appendMessage({ sessionId, agentId: sigma.id, role: "assistant", content: `[${sigma.name}]: ${response}` });
+        responseRecords.push({ agentSlug: sigma.slug, agentName: sigma.name, response });
+        sendEvent(res, "agent_stream_chunk", { agentSlug: sigma.slug, chunk: response, role: "synthesis" });
+      }
+      if (!finished) sendEvent(res, "agent_stream_end", { agentSlug: sigma.slug, agentName: sigma.name, role: "synthesis", failed: !response });
     }
 
     if (!finished) {
+      if (!responseRecords.length) {
+        sendEvent(res, "error", { message: "The agents could not generate a reply right now. Please retry; your message was saved." });
+      }
       sendEvent(res, "all_agents_complete", { responseCount: responseRecords.length, specialistCount: specialistWork.length, synthesis: Boolean(sigma) });
       res.end();
     }

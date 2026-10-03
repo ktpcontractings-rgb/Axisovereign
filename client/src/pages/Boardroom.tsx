@@ -726,6 +726,7 @@ export default function Boardroom() {
   });
   const [message, setMessage] = useState("");
   const [liveSendError, setLiveSendError] = useState<string | null>(null);
+  const [streamError, setStreamError] = useState<string | null>(null);
   const [keyboardDictationMode, setKeyboardDictationMode] = useState(false);
   const liveSendPendingRef = useRef(false);
   const liveSessionIdRef = useRef<number | null>(null);
@@ -1012,6 +1013,7 @@ export default function Boardroom() {
       switch (msg.type) {
         case "agents_responding":
           setIsStreaming(true);
+          setStreamError(null);
           setStreamingAgents(new Map());
           setLiveTranscriptEntries([]);
           setSmartRouting(null);
@@ -1084,11 +1086,12 @@ export default function Boardroom() {
           break;
 
         case "agent_stream_end":
-          setLiveTranscriptEntries((prev) => prev.map((entry) =>
-            entry.slug === msg.agentSlug ? { ...entry, isComplete: true } : entry
-          ));
+          setLiveTranscriptEntries((prev) => prev
+            .filter((entry) => !(entry.slug === msg.agentSlug && msg.failed && !entry.content))
+            .map((entry) => entry.slug === msg.agentSlug ? { ...entry, isComplete: true } : entry));
           setStreamingAgents((prev) => {
             const next = new Map(prev);
+            if (msg.failed) { next.delete(msg.agentSlug); return next; }
             const existing = next.get(msg.agentSlug);
             if (existing) {
               next.set(msg.agentSlug, {
@@ -1100,7 +1103,7 @@ export default function Boardroom() {
             return next;
           });
           // Flush remaining buffered text for this agent
-          voiceActions.flushAgent(msg.agentSlug);
+          if (!msg.failed) voiceActions.flushAgent(msg.agentSlug);
           break;
 
         case "agent_referral":
@@ -1142,6 +1145,7 @@ export default function Boardroom() {
 
         case "error":
           setIsStreaming(false);
+          setStreamError(msg.message);
           if (liveSendPendingRef.current) {
             liveSendPendingRef.current = false;
             setLiveSendError(`Live Meeting send failed: ${msg.message}`);
@@ -1958,6 +1962,12 @@ export default function Boardroom() {
             >
               Dismiss
             </button>
+          </div>
+        )}
+        {streamError && !liveSendError && (
+          <div role="alert" className="mt-2 px-3 py-1.5 rounded-md text-xs font-mono bg-red-500/10 text-red-400 flex items-center gap-2">
+            <span>{streamError}</span>
+            <button onClick={() => setStreamError(null)} className="ml-auto text-red-400/70 hover:text-red-400 text-[10px] uppercase tracking-wider">Dismiss</button>
           </div>
         )}
         {liveMeetingState.isActive && (

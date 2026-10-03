@@ -23,7 +23,7 @@ export type SSEMessage =
   | { type: "agents_responding"; agents: { slug: string; name: string; color: string | null }[] }
   | { type: "agent_stream_start"; agentSlug: string; agentName: string; agentColor: string | null }
   | { type: "agent_stream_chunk"; agentSlug: string; chunk: string }
-  | { type: "agent_stream_end"; agentSlug: string; agentName: string }
+  | { type: "agent_stream_end"; agentSlug: string; agentName: string; failed?: boolean }
   | { type: "agent_referral"; fromAgentSlug: string; fromAgentName: string; referrals: { slug: string; name: string; division: string }[] }
   | { type: "smart_routing"; suggestedAgents: { slug: string; name: string; domains: string[] }[] }
   | { type: "interrupt_halt"; message: string; timestamp: number }

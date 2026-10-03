@@ -1023,7 +1023,9 @@ export async function runAgentWithApprovedTools(input: {
       maxTokens: input.maxTokens,
       messages,
       tools: APPROVED_AGENT_TOOLS as unknown as unknown[],
-      toolChoice: "auto",
+      // The last allowed round must produce a reply, not an unexecutable
+      // tool request that the Boardroom mistakes for an empty response.
+      toolChoice: round === MAX_TOOL_ROUNDS ? "none" : "auto",
     };
     lastResponse = await invokeLLM(request) as ToolAwareResponse;
     const message = lastResponse.choices[0]?.message;
