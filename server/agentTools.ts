@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { invokeLLM, type InvokeLLMInput, type LLMMessage, type LLMResponse } from "./_core/llm";
-import { buildReadOnlyLedgerContext, completeRockyFileHandoff, createAgentCollaborationHandoff, getOwnedSession, getRecoveredAgents, recordLicensingInteraction, recomputeLedgerArtifactHashes } from "./db";
+import { buildReadOnlyLedgerContext, completeRockyFileHandoff, createAgentCollaborationHandoff, getHiveWorkerJobByOwner, getOwnedSession, getRecoveredAgents, recordLicensingInteraction, recomputeLedgerArtifactHashes } from "./db";
+import { CHIEF_SLUG, createChiefMission, requestsExternalAction } from "./autonomyChief";
 import { runTdaSequenceAnalysis } from "./tda/sequenceAnalysis";
 import { DynamicRootMonolith } from "./dynamic-root/dynamicRootMonolith";
 import { CalibrationEngine } from "./dynamic-root/Calibration";
@@ -128,6 +129,17 @@ export const APPROVED_AGENT_TOOLS = [
         required: ["keyword", "source", "reason"],
         additionalProperties: false,
       },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "queue_internal_chief_mission",
+      description: "Chief of Autonomy only. Record a bounded internal research work order for the existing scheduled Hive. Returns a queued ID, never an executed result; cannot authorize external actions.",
+      parameters: { type: "object", properties: {
+        objective: { type: "string", description: "Specific owner-requested internal R&D objective, 20–2500 characters." },
+        constraints: { type: "string", description: "Evidence and approval constraints, at most 1500 characters." },
+      }, required: ["objective", "constraints"], additionalProperties: false },
     },
   },
   {
@@ -795,6 +807,24 @@ async function executeApprovedTool(agentSlug: string, userId: number, call: Tool
       sourceRef: "boardroom-agent-tool",
     });
     return { ok: true, tool: name, authorization: "owner-scoped-persistent-handoff", handoffId, handoffHash, status: "proposed", authority: "none" };
+  }
+  if (name === "queue_internal_chief_mission") {
+    if (agentSlug !== CHIEF_SLUG || userId !== 1 || !sessionId || !await getOwnedSession(sessionId, userId)) {
+      return { ok: false, tool: name, error: "Only the owner-bound Chief may queue internal missions in an owned session." };
+    }
+    let args: Record<string, unknown>;
+    try { args = JSON.parse(call.function?.arguments || "{}"); } catch { return { ok: false, tool: name, error: "Malformed mission request." }; }
+    const objective = typeof args.objective === "string" ? args.objective.trim() : "";
+    const constraints = typeof args.constraints === "string" ? args.constraints.trim() : "";
+    if (objective.length < 20 || objective.length > 2500 || constraints.length > 1500 || requestsExternalAction(objective)) {
+      return { ok: false, tool: name, error: "Use a bounded internal objective; external actions require the Chairman's separate approval." };
+    }
+    const job = await getHiveWorkerJobByOwner(userId);
+    if (!job || job.status !== "active" || !job.scheduleCronTaskUid) return { ok: false, tool: name, error: "The scheduled Hive is inactive; no mission was queued." };
+    const missionId = await createChiefMission({ ownerId: userId, workerId: job.id, sessionId, createdBy: userId, objective,
+      constraints: constraints || "Internal R&D only; evidence and Chairman approval gates apply.", dedupeKey: `conversation:${sessionId}:${randomUUID()}` });
+    return { ok: true, tool: name, missionId, status: "queued", executed: false, externalActionPerformed: false,
+      nextExecution: "existing-four-hour-hive-schedule" };
   }
   if (name === "request_rocky_file_search") {
     let args: Record<string, unknown>;

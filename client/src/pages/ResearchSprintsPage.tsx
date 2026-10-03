@@ -17,6 +17,14 @@ type Sprint = {
 };
 
 export default function ResearchSprintsPage() {
+  const [missionObjective, setMissionObjective] = useState("");
+  const [missionNotice, setMissionNotice] = useState("");
+  const missions = trpc.autonomyChief.list.useQuery(undefined, { refetchInterval: 30_000 });
+  const queueMission = trpc.autonomyChief.queue.useMutation({ onSuccess: result => {
+    setMissionNotice(`Work order ${result.missionId} queued. Rowan will assign specialists when the existing four-hour Hive schedule next runs; this is not a completed research result.`);
+    setMissionObjective(""); void missions.refetch();
+  } });
+  const resumeMission = trpc.autonomyChief.resume.useMutation({ onSuccess: () => void missions.refetch() });
   const [title, setTitle] = useState("");
   const [hypothesis, setHypothesis] = useState("");
   const [objective, setObjective] = useState("");
@@ -64,6 +72,32 @@ export default function ResearchSprintsPage() {
 
   return (
     <AxiWorkspace eyebrow="R&D control room" title="Research sprints">
+      <section className="axi-frame mb-6 p-6" aria-label="Chief of Autonomy work orders">
+        <div className="flex flex-wrap items-center justify-between gap-2"><div><p className="axi-kicker">Mission control · Rowan Hale</p><h2 className="axi-serif mt-2 text-xl">Chief of Autonomy</h2></div><span className="axi-status">Internal coordination only</span></div>
+        <p className="mt-3 text-sm leading-6 text-[var(--axi-muted)]">Give Rowan one objective. The Chief plans and assigns bounded work to distinct specialists on the existing four-hour Hive cycle, follows their handoffs through the five department leaders, then records the next internal step or a genuine approval blocker. A queued order has <strong>not</strong> run yet. No external actions or technical validation are granted.</p>
+        <form className="mt-5 flex flex-col gap-3 md:flex-row" onSubmit={event => { event.preventDefault(); if (missionObjective.trim().length >= 20) { setMissionNotice(""); queueMission.mutate({ objective: missionObjective.trim() }); } }}>
+          <label className="sr-only" htmlFor="chief-mission-objective">Internal mission objective</label>
+          <input id="chief-mission-objective" className="axi-input flex-1" value={missionObjective} onChange={event => setMissionObjective(event.target.value)} minLength={20} maxLength={2500} placeholder="What should the team establish or advance next?" />
+          <button className="axi-button" type="submit" disabled={missionObjective.trim().length < 20 || queueMission.isPending}>{queueMission.isPending ? "Queueing…" : "Assign to Rowan"}</button>
+        </form>
+        {missionNotice && <p className="mt-3 text-sm text-[var(--axi-gold-bright)]" role="status">{missionNotice}</p>}
+        {queueMission.error && <p className="mt-3 text-sm text-red-300" role="alert">{queueMission.error.message}</p>}
+        {missions.error && <p className="mt-3 text-sm text-red-300" role="alert">Unable to load internal work orders: {missions.error.message}</p>}
+        {missions.isLoading && <p className="mt-4 text-sm text-[var(--axi-muted)]">Loading assigned work orders…</p>}
+        <div className="mt-5 grid gap-3 lg:grid-cols-2">
+          {missions.data?.slice().reverse().slice(0, 10).map(mission => <article key={mission.id} className="border border-[var(--axi-line)] bg-black/20 p-4">
+            <div className="flex items-center justify-between gap-2"><span className="axi-kicker">Order #{mission.id} · {mission.state}</span><span className="text-xs text-[var(--axi-muted)]">{mission.runCount} observed cycles</span></div>
+            <p className="mt-2 text-sm leading-6 text-[var(--axi-cream)]">{mission.objective}</p>
+            <p className="mt-3 text-xs text-[var(--axi-muted)]"><strong>Next:</strong> {mission.nextAction || "Awaiting plan"}</p>
+            {mission.assignments && Array.isArray(mission.assignments) && mission.assignments.length > 0 ? <p className="mt-2 text-xs text-[var(--axi-muted)]"><strong>Assigned:</strong> {mission.assignments.map((task: any) => task.agentSlug).filter(Boolean).join(", ")}</p> : null}
+            {mission.blocker && <p className="mt-2 text-xs text-amber-200"><strong>Blocker:</strong> {mission.blocker}</p>}
+            {mission.lastReport && <p className="mt-2 text-xs leading-5 text-[var(--axi-muted)]"><strong>Observed:</strong> {mission.lastReport}</p>}
+            {(mission.state === "review" || mission.state === "blocked") && <button className="axi-button secondary mt-3 text-xs" type="button" disabled={resumeMission.isPending} onClick={() => resumeMission.mutate({ missionId: mission.id })}>Resume after review</button>}
+          </article>)}
+        </div>
+        {missions.data?.length === 0 && <p className="mt-4 text-sm text-[var(--axi-muted)]">No work orders yet. Assign one objective; Rowan will route the internal research without requiring you to choose every specialist.</p>}
+        {resumeMission.error && <p className="mt-3 text-sm text-red-300" role="alert">{resumeMission.error.message}</p>}
+      </section>
       <div className="grid gap-6 xl:grid-cols-[410px_minmax(0,1fr)]">
         <section className="axi-frame p-6">
           <p className="axi-kicker">Autonomous internal R&D</p>

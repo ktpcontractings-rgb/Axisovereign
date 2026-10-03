@@ -57,6 +57,13 @@
       "when": 1791042193420,
       "tag": "0007_cooing_vin_gonzales",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "5",
+      "when": 1791070236872,
+      "tag": "0008_modern_spirit",
+      "breakpoints": true
     }
   ]
 }

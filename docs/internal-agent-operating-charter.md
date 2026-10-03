@@ -4,7 +4,7 @@
 
 ## Count and structure update
 
-The white paper describes **25** specialized agents as of its publication. The recovered system now has **42 original source-backed identities, all active**, plus **two additional active synthetic profiles** (44 active profiles total). These counts are distinct: the recovered 42 are not a claim that the original PDF listed 42. The **five established department leaders**—SIGMA, Archimedes, Dr. Cassandra Voss, Dr. Elena Vasquez, and Sarah Mitchell—normally speak for their departments in the one-room Boardroom. Specialists retain their distinct prompts, historical context and approved tools; they compute independently, exchange bounded handoffs, and speak directly when summoned. The appendix roster in the original PDF is historical and is not the current directory.
+The white paper describes **25** specialized agents as of its publication. The recovered system now has **42 original source-backed identities, all active**, plus **three additional active synthetic profiles** (45 active profiles total, including the new Chief of Autonomy). These counts are distinct: the recovered 42 are not a claim that the original PDF listed 42. The **five established department leaders**—SIGMA, Archimedes, Dr. Cassandra Voss, Dr. Elena Vasquez, and Sarah Mitchell—normally speak for their departments in the one-room Boardroom. The Chief of Autonomy owns internal work-order follow-through without becoming a sixth speaking leader. Specialists retain their distinct prompts, historical context and approved tools; they compute independently, exchange bounded handoffs, and speak directly when summoned. The appendix roster in the original PDF is historical and is not the current directory.
 
 ## Actual source words defining the flow
 

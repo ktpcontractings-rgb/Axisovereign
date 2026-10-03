@@ -5,10 +5,10 @@ import { AGENT_OPERATING_CHARTER } from "./agentOperatingCharter";
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
 describe("owner white-paper operating charter", () => {
-  it("corrects the historic 25 count without confusing 42 recovered agents with two synthetic profiles", () => {
+  it("corrects the historic 25 count without confusing 42 recovered agents with three synthetic profiles", () => {
     expect(AGENT_OPERATING_CHARTER).toContain("25 specialized agents");
     expect(AGENT_OPERATING_CHARTER).toContain("42 active original identities");
-    expect(AGENT_OPERATING_CHARTER).toContain("two additional active synthetic profiles");
+    expect(AGENT_OPERATING_CHARTER).toContain("three additional active synthetic profiles");
     expect(AGENT_OPERATING_CHARTER).toContain("five department leaders");
   });
 

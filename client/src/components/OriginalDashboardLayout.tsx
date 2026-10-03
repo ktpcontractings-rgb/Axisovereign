@@ -28,6 +28,7 @@ import { Button } from "./ui/button";
 
 const menuItems = [
   { icon: Shield, label: "Boardroom", path: "/boardroom" },
+  { icon: Bot, label: "Chief of Autonomy", path: "/research-sprints" },
   { icon: Search, label: "Transcript Search", path: "/transcripts" },
   { icon: Smartphone, label: "Phone Files", path: "/phone-files" },
   { icon: Users, label: "Agents", path: "/agents" },

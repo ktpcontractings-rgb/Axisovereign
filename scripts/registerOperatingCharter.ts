@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { vaultDocuments } from "../drizzle/schema";
 import { appendForensicEvent, appendLedgerEntry, createVaultDocument, getDb, getOwnedVaultDocument, latestForensicHash } from "../server/db";
 import { storageGet, storagePut } from "../server/storage";
@@ -36,6 +36,7 @@ async function register(ownerId: number, pdfDocumentId: number) {
   )).limit(10);
   const existing = matches.find(record => (record.metadata as Record<string, unknown> | null)?.sourcePdfVaultDocumentId === pdfDocumentId);
   if (existing) return { charterDocumentId: existing.id, pdfDocumentId, pdfSha256: PDF_SHA256, charterSha256: documentSha, alreadyRegistered: true };
+  const prior = (await db.select({ id: vaultDocuments.id }).from(vaultDocuments).where(and(eq(vaultDocuments.uploadedBy, ownerId), eq(vaultDocuments.fileName, fileName))).orderBy(desc(vaultDocuments.id)).limit(1))[0];
 
   const stored = await storagePut(`axi-sovereign/restricted-owner/${ownerId}/operating-charter/${documentSha}.md`, bytes, "text/markdown");
   const check = await fetch((await storageGet(stored.key)).url);
@@ -45,7 +46,7 @@ async function register(ownerId: number, pdfDocumentId: number) {
     storageKey: stored.key, storageUrl: stored.url, classification: "restricted", status: "pending", uploadedBy: ownerId,
     metadata: { isPublic: false, sourcePdfVaultDocumentId: pdfDocumentId, sourcePdfSha256: PDF_SHA256,
       teamOperatingCharter: true, sourceType: "owner_supplied_whitepaper_addendum", evidenceStatus: "architecture-source-not-technical-verification",
-      processingStatus: "ready", extractionStatus: "ready" },
+      processingStatus: "ready", extractionStatus: "ready", revision: "chief-of-autonomy-2026-10-03", supersedesVaultDocumentId: prior?.id ?? null },
   });
   const previousHash = await latestForensicHash();
   const eventHash = sha(Buffer.from(`${previousHash ?? "GENESIS"}:AUTONOMOUS_CHARTER_INGESTED:${charterDocumentId}:${documentSha}:${PDF_SHA256}`));

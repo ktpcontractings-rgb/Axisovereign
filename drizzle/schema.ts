@@ -237,6 +237,31 @@ export const hiveWorkerJobs = mysqlTable("hive_worker_jobs", {
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
 });
 
+/** Internal Chief-of-Autonomy work orders. Plans and metadata are not evidence of execution. */
+export const autonomyMissions = mysqlTable("autonomy_missions", {
+  id: int("id").autoincrement().primaryKey(),
+  ownerId: int("ownerId").notNull(),
+  workerId: int("workerId"),
+  sessionId: int("sessionId"),
+  sourceSprintId: int("sourceSprintId"),
+  dedupeKey: varchar("dedupeKey", { length: 160 }).notNull().unique(),
+  objective: text("objective").notNull(),
+  constraints: text("constraints").notNull(),
+  state: mysqlEnum("autonomyMissionState", ["queued", "active", "review", "blocked", "completed"]).default("queued").notNull(),
+  assignments: json("assignments").notNull(),
+  evidenceRefs: json("evidenceRefs").notNull(),
+  nextAction: text("nextAction"),
+  blocker: text("blocker"),
+  lastReport: text("lastReport"),
+  lastRunHash: varchar("lastRunHash", { length: 64 }),
+  runCount: int("runCount").default(0).notNull(),
+  leaseExpiresAt: timestamp("leaseExpiresAt"),
+  dueAt: timestamp("dueAt"),
+  createdBy: int("createdBy").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
 /** Fresh, access-controlled file metadata. Object bytes live in managed object storage. */
 export const vaultDocuments = mysqlTable("vault_documents", {
   id: int("id").autoincrement().primaryKey(),

@@ -2,11 +2,12 @@ import type { Request, Response } from "express";
 import { createHash } from "crypto";
 import { invokeLLM, type LLMMessage } from "./_core/llm";
 import { runAgentWithApprovedTools } from "./agentTools";
-import { BOARDROOM_LEADER_SLUGS, buildActiveRosterReferralPrompt, selectRotatingHiveSpecialists, type BoardroomLeaderSlug } from "./agentHierarchy";
+import { BOARDROOM_LEADER_SLUGS, buildActiveRosterReferralPrompt, leaderForSpecialist, type BoardroomLeaderSlug } from "./agentHierarchy";
 import { sdk } from "./_core/sdk";
 import { appendForensicEvent, appendLedgerEntry, appendMessage, buildHistoricalAgentContext, buildReadOnlyLedgerContext, createAgentCollaborationHandoff, createLicenseOpportunity, createResearchSprint, getHistoricalAgentMemory, getHiveWorkerJobByTaskUid, getOrCreateBoardroomSession, getRecoveredAgents, latestForensicHash, recordHiveWorkerRun } from "./db";
 import { buildOriginalLatticeKnowledgeContext, isLatticeDomainAgent } from "./originalLatticeKnowledge";
 import { AGENT_OPERATING_CHARTER } from "./agentOperatingCharter";
+import { CHIEF_SLUG, claimChiefMission, planChiefMission, recordChiefPlan, releaseChiefMissionOnError, reviewChiefMission, type Mission } from "./autonomyChief";
 
 const MAX_OBJECTIVE_LENGTH = 6000;
 const SPECIALIST_MODEL = "gpt-5-mini";
@@ -75,6 +76,7 @@ function agentPrompt(agent: ActiveAgent, historicalContext: string, ledgerContex
 
 export async function runHiveWorker(req: Request, res: Response) {
   const startedAt = new Date();
+  let claimedMission: Mission | null = null;
   try {
     const user = await sdk.authenticateRequest(req);
     if (!user.isCron || !user.taskUid) return res.status(403).json({ error: "cron-only" });
@@ -85,34 +87,46 @@ export async function runHiveWorker(req: Request, res: Response) {
     if (job.objective.length > MAX_OBJECTIVE_LENGTH) return res.status(400).json({ error: "objective-too-long" });
 
     const session = await getOrCreateBoardroomSession(job.ownerId);
+    claimedMission = await claimChiefMission({ ownerId: job.ownerId, workerId: job.id, sessionId: session.id, objective: job.objective, runCount: Number(job.runCount ?? 0) });
+    if (!claimedMission) return res.status(200).json({ ok: true, skipped: "no-queued-mission" });
+    const mission = claimedMission;
+    const objective = (mission.nextAction || mission.objective).slice(0, MAX_OBJECTIVE_LENGTH);
+    const activeAgents = (await getRecoveredAgents()).filter(agent => agent.status === "active");
+    const plan = await planChiefMission(mission, activeAgents, Math.min(Math.max(job.maxAgentsPerRun, 1), 4));
+    const specialistAssignments = plan.tasks.map(task => {
+      const agent = activeAgents.find(candidate => candidate.slug === task.agentSlug);
+      if (!agent) throw new Error("Chief assigned an agent absent from the live roster.");
+      return { agent, leaderSlug: leaderForSpecialist(agent), task };
+    });
     const sprintTitle = `Hive research cycle · ${startedAt.toISOString().slice(0, 10)}`;
-    const sprintBasis = { sprintTitle, objective: job.objective, ownerId: job.ownerId, sessionId: session.id, workerId: job.id };
+    const sprintBasis = { sprintTitle, objective, ownerId: job.ownerId, sessionId: session.id, workerId: job.id, missionId: mission.id, missionRun: mission.runCount + 1 };
     const sprintHash = createHash("sha256").update(JSON.stringify(sprintBasis)).digest("hex");
     const sprintId = await createResearchSprint({
       title: sprintTitle,
-      hypothesis: `The scheduled objective may identify a research direction that merits evidence review: ${job.objective}`,
-      objective: job.objective,
+      hypothesis: `The scheduled objective may identify a research direction that merits evidence review: ${objective}`,
+      objective,
       constraints: "Evidence review required; no Dynamic Root substance, legal conclusion, financial commitment, physical execution, or unsupported performance claim.",
-      evidenceManifest: [{ type: "boardroom_session", sessionId: session.id }, { type: "hive_worker", workerId: job.id, taskUid: user.taskUid }],
+      evidenceManifest: [{ type: "boardroom_session", sessionId: session.id }, { type: "hive_worker", workerId: job.id, taskUid: user.taskUid }, { type: "autonomy_mission", missionId: mission.id, state: "active" }],
       reviewState: "active",
       completionStatement: "Open research item; completion requires human review and documented evidence.",
       accountableOwnerId: job.ownerId,
-      leadAgentId: null,
+      leadAgentId: activeAgents.find(agent => agent.slug === CHIEF_SLUG)?.id ?? null,
       sprintHash,
       createdBy: job.ownerId,
     });
-    await appendMessage({ sessionId: session.id, role: "system", content: `[Always-on Hive] Independent specialist cycle started for worker ${job.name}. Objective: ${job.objective}. Research sprint ${sprintId} opened for accountable review.` });
+    await recordChiefPlan(job.ownerId, mission.id, plan, sprintId);
+    await appendMessage({ sessionId: session.id, role: "system", content: `[Chief of Autonomy · work order ${mission.id}] Internal specialist cycle started. Objective: ${objective}. Research sprint ${sprintId} opened for evidence review. Assigned: ${plan.tasks.map(task => task.agentSlug).join(", ")}. No external actions authorized.` });
 
-    const activeAgents = (await getRecoveredAgents()).filter(agent => agent.status === "active");
-    const specialistAssignments = selectRotatingHiveSpecialists(activeAgents, job.objective, job.maxAgentsPerRun, Number(job.runCount ?? 0));
     const leaders = BOARDROOM_LEADER_SLUGS.map(slug => activeAgents.find(agent => agent.slug === slug)).filter((agent): agent is ActiveAgent => Boolean(agent));
     const contextAgents = Array.from(new Map([...specialistAssignments.map(item => item.agent), ...leaders].map(agent => [agent.id, agent])).values());
     const memoryRows = await getHistoricalAgentMemory(job.ownerId, contextAgents.map(agent => agent.id), 8);
     const ledgerContexts = new Map<string, string>();
-    await Promise.all(contextAgents.map(async agent => ledgerContexts.set(agent.slug, await buildReadOnlyLedgerContext(job.ownerId, agent.slug, job.objective))));
+    await Promise.all(contextAgents.map(async agent => ledgerContexts.set(agent.slug, await buildReadOnlyLedgerContext(job.ownerId, agent.slug, objective))));
 
-    const specialistResults: WorkerResult[] = await Promise.all(specialistAssignments.map(async ({ agent, leaderSlug }) => {
-      let content = `[Continuity mode] ${agent.name} was unavailable for this autonomous cycle; no finding is claimed.`;
+    const specialistResults: WorkerResult[] = await Promise.all(specialistAssignments.map(async ({ agent, leaderSlug, task }) => {
+      const workOrder = JSON.stringify({ missionId: mission.id, task: task.task, evidenceRequired: task.evidenceRequired, dependency: plan.dependency, status: "assigned-not-completed" });
+      await createAgentCollaborationHandoff({ ownerId: job.ownerId, sessionId: session.id, fromAgentSlug: CHIEF_SLUG, toAgentSlug: agent.slug, collaborationType: "handoff", objective: task.task, packet: workOrder, status: "accepted", handoffHash: createHash("sha256").update(workOrder).digest("hex"), sourceRef: `autonomy-mission:${mission.id}:sprint:${sprintId}` });
+      let content = `Agent ${agent.slug} unavailable; no finding was generated.`;
       let generated = false;
       let model = SPECIALIST_MODEL;
       try {
@@ -124,7 +138,7 @@ export async function runHiveWorker(req: Request, res: Response) {
           maxTokens: Math.min(Math.max(job.maxTokensPerAgent, 256), 650),
           messages: [
             { role: "system", content: `${agentPrompt(agent, buildHistoricalAgentContext(memoryRows, agent.id), ledgerContexts.get(agent.slug) ?? "", activeAgents)}\n\nWork silently and independently. Return an internal packet for ${leaderSlug}: analysis performed, evidence used, uncertainties, referrals, and the next bounded R&D action.` },
-            { role: "user", content: job.objective },
+            { role: "user", content: `Mission objective: ${objective}\nYour assigned task: ${task.task}\nEvidence needed: ${task.evidenceRequired}\nDependency: ${plan.dependency}` },
           ],
         });
         content = result.content;
@@ -134,15 +148,16 @@ export async function runHiveWorker(req: Request, res: Response) {
         console.error("[Hive worker] specialist unavailable", { agent: agent.slug, error });
       }
       const workerResult = { slug: agent.slug, name: agent.name, content, generated, model, leaderSlug };
-      try { await saveHandoff({ ownerId: job.ownerId, sessionId: session.id, objective: job.objective, result: workerResult }); }
+      try { await saveHandoff({ ownerId: job.ownerId, sessionId: session.id, objective: task.task, result: workerResult }); }
       catch (error) { console.error("[Hive worker] handoff persistence failed", { agent: agent.slug, error }); }
+      const reply = JSON.stringify({ missionId: mission.id, generated, task: task.task, result: content.slice(0, 2500), evidenceStatus: "internal-analysis-not-qualified-validation" });
+      await createAgentCollaborationHandoff({ ownerId: job.ownerId, sessionId: session.id, fromAgentSlug: agent.slug, toAgentSlug: CHIEF_SLUG, collaborationType: "handoff", objective: task.task, packet: reply, status: generated ? "completed" : "blocked", handoffHash: createHash("sha256").update(reply).digest("hex"), sourceRef: `autonomy-mission:${mission.id}:sprint:${sprintId}` });
       return workerResult;
     }));
 
-    const leaderResults: WorkerResult[] = [];
-    for (const leader of leaders.filter(agent => agent.slug !== "sigma")) {
+    const departmentReports = await Promise.all(leaders.filter(agent => agent.slug !== "sigma").map(async leader => {
       const assigned = specialistResults.filter(result => result.leaderSlug === leader.slug);
-      let content = `[Continuity mode] ${leader.name} was unavailable to synthesize the department packet; no finding is claimed.`;
+      let content = `Department leader ${leader.slug} unavailable; no synthesis was generated.`;
       let generated = false;
       let model = LEADER_MODEL;
       try {
@@ -154,7 +169,7 @@ export async function runHiveWorker(req: Request, res: Response) {
           maxTokens: Math.min(Math.max(job.maxTokensPerAgent, 256), 700),
           messages: [
             { role: "system", content: `${agentPrompt(leader, buildHistoricalAgentContext(memoryRows, leader.id), ledgerContexts.get(leader.slug) ?? "", activeAgents)}\n\nYou are one of five department leaders. Speak for your department by synthesizing the independent specialist packets. Preserve disagreements and do not convert missing work into a finding.` },
-            { role: "user", content: `Objective:\n${job.objective}\n\nDepartment packets:\n${assigned.length ? assigned.map(result => `[${result.name} · ${result.generated ? "generated" : "unavailable"}] ${result.content}`).join("\n\n") : "No specialist packet was assigned; provide only your own bounded department assessment."}` },
+            { role: "user", content: `Objective:\n${objective}\n\nDepartment packets:\n${assigned.length ? assigned.map(result => `[${result.name} · ${result.generated ? "generated" : "unavailable"}] ${result.content}`).join("\n\n") : "No specialist packet was assigned; provide only your own bounded department assessment."}` },
           ],
         });
         content = result.content;
@@ -163,13 +178,16 @@ export async function runHiveWorker(req: Request, res: Response) {
       } catch (error) {
         console.error("[Hive worker] leader unavailable", { leader: leader.slug, error });
       }
-      leaderResults.push({ slug: leader.slug, name: leader.name, content, generated, model });
-      await appendMessage({ sessionId: session.id, agentId: leader.id, role: "assistant", content: `[Scheduled department report · ${leader.name}] ${content}` });
+      return { agentId: leader.id, result: { slug: leader.slug, name: leader.name, content, generated, model } };
+    }));
+    const leaderResults: WorkerResult[] = departmentReports.map(report => report.result);
+    for (const report of departmentReports) {
+      if (report.result.generated) await appendMessage({ sessionId: session.id, agentId: report.agentId, role: "assistant", content: `[Scheduled department report · ${report.result.name}] ${report.result.content}` });
     }
 
     const sigma = leaders.find(agent => agent.slug === "sigma");
     let synthesisGenerated = false;
-    let synthesis = "[Continuity mode] SIGMA synthesis was unavailable; department packets remain separately recorded.";
+    let synthesis = "SIGMA synthesis unavailable; department packets remain separately recorded.";
     let synthesisModel = LEADER_MODEL;
     if (sigma) {
       try {
@@ -181,7 +199,7 @@ export async function runHiveWorker(req: Request, res: Response) {
           maxTokens: Math.min(Math.max(job.maxTokensPerAgent, 256), 800),
           messages: [
             { role: "system", content: `${agentPrompt(sigma, buildHistoricalAgentContext(memoryRows, sigma.id), ledgerContexts.get(sigma.slug) ?? "", activeAgents)}\n\nYou are the primary synthesis leader. Reconcile the four other department reports and the independently generated specialist packets into evidence, hypotheses, disagreements, named owners, and next R&D actions.` },
-            { role: "user", content: `Objective:\n${job.objective}\n\nDepartment reports:\n${leaderResults.map(result => `[${result.name}] ${result.content}`).join("\n\n")}\n\nSpecialist packets:\n${specialistResults.map(result => `[${result.name} -> ${result.leaderSlug}] ${result.content}`).join("\n\n")}` },
+            { role: "user", content: `Objective:\n${objective}\n\nDepartment reports:\n${leaderResults.map(result => `[${result.name}] ${result.content}`).join("\n\n")}\n\nSpecialist packets:\n${specialistResults.map(result => `[${result.name} -> ${result.leaderSlug}] ${result.content}`).join("\n\n")}` },
           ],
         });
         synthesis = result.content;
@@ -190,18 +208,21 @@ export async function runHiveWorker(req: Request, res: Response) {
       } catch (error) {
         console.error("[Hive worker] SIGMA synthesis unavailable", { error });
       }
-      await appendMessage({ sessionId: session.id, agentId: sigma.id, role: "assistant", content: `[Hive synthesis · ${sigma.name}] ${synthesis}` });
+      if (synthesisGenerated) await appendMessage({ sessionId: session.id, agentId: sigma.id, role: "assistant", content: `[Hive synthesis · ${sigma.name}] ${synthesis}` });
     }
 
     const allResults = [...specialistResults, ...leaderResults, ...(sigma ? [{ slug: sigma.slug, name: sigma.name, content: synthesis, generated: synthesisGenerated, model: synthesisModel }] : [])];
-    const runHash = hashRun(job.id, job.objective, allResults.map(result => ({ slug: result.slug, content: result.content })).sort((a, b) => a.slug.localeCompare(b.slug)));
-    if (synthesisGenerated && specialistResults.some(result => result.generated)) {
-      const normalizedObjective = job.objective.toLowerCase();
+    const runHash = hashRun(job.id, objective, allResults.map(result => ({ slug: result.slug, content: result.content })).sort((a, b) => a.slug.localeCompare(b.slug)));
+    const chiefReview = await reviewChiefMission({ mission, sprintId, sessionId: session.id, runHash, results: allResults });
+    claimedMission = null;
+    await appendMessage({ sessionId: session.id, role: "system", content: `[Chief of Autonomy · work order ${mission.id}] ${chiefReview.status === "queued" ? "Next internal action queued for the next scheduled cycle" : chiefReview.status === "review" ? "Owner/qualified review required" : chiefReview.status === "completed" ? "Internal research work order completed; no technical validation or release implied" : "Blocked pending evidence or service restoration"}. Observed: ${chiefReview.observed.slice(0, 800)}. Next: ${chiefReview.nextAction.slice(0, 600)}. No external action was performed.` });
+    if (synthesisGenerated && specialistResults.some(result => result.generated) && chiefReview.status === "review") {
+      const normalizedObjective = objective.toLowerCase();
       const sector = normalizedObjective.includes("lattice") || normalizedObjective.includes("material") ? "materials" : normalizedObjective.includes("biomedical") || normalizedObjective.includes("medical") ? "biomedical" : normalizedObjective.includes("manufactur") || normalizedObjective.includes("g-code") ? "manufacturing" : normalizedObjective.includes("space") || normalizedObjective.includes("aerospace") ? "space" : normalizedObjective.includes("crypt") || normalizedObjective.includes("security") ? "cryptology" : "other";
       const opportunityNumber = `AXS-OPP-${new Date().getUTCFullYear()}-${Date.now().toString(36).toUpperCase()}`;
-      const opportunityBasis = { opportunityNumber, objective: job.objective, synthesis, sprintId, runHash, ownerId: job.ownerId };
+      const opportunityBasis = { opportunityNumber, objective: objective, synthesis, sprintId, runHash, ownerId: job.ownerId };
       const opportunityHash = createHash("sha256").update(JSON.stringify(opportunityBasis)).digest("hex");
-      const opportunityId = await createLicenseOpportunity({ opportunityNumber, title: `Hive candidate · ${job.objective.slice(0, 180)}`, sector, problemStatement: `Investigate the scheduled objective as a potential product problem; this record is an unvalidated research candidate, not a market or customer claim. Objective: ${job.objective}`, proposedProduct: synthesis, evidenceReferences: [{ type: "research_sprint", reference: String(sprintId) }, { type: "boardroom_session", reference: String(session.id) }, { type: "hive_run", reference: runHash }], licensingPath: "research", status: "idea", opportunityHash, accountableOwnerId: job.ownerId, sourceSprintId: sprintId, createdBy: job.ownerId });
+      const opportunityId = await createLicenseOpportunity({ opportunityNumber, title: `Hive candidate · ${objective.slice(0, 180)}`, sector, problemStatement: `Investigate the scheduled objective as a potential product problem; this record is an unvalidated research candidate, not a market or customer claim. Objective: ${objective}`, proposedProduct: synthesis, evidenceReferences: [{ type: "research_sprint", reference: String(sprintId) }, { type: "boardroom_session", reference: String(session.id) }, { type: "hive_run", reference: runHash }], licensingPath: "research", status: "idea", opportunityHash, accountableOwnerId: job.ownerId, sourceSprintId: sprintId, createdBy: job.ownerId });
       const previousHash = await latestForensicHash();
       const eventHash = createHash("sha256").update(`${previousHash ?? "GENESIS"}:LICENSE_OPPORTUNITY_CREATED:${opportunityId}:${opportunityHash}`).digest("hex");
       await appendForensicEvent({ action: "LICENSE_OPPORTUNITY_CREATED", entityType: "license_opportunity", entityId: opportunityId, hash: eventHash, previousHash, performedBy: job.ownerId, details: { opportunityNumber, source: "scheduled_hive_synthesis", sourceSprintId: sprintId, status: "idea", revenueClaim: false, customerClaim: false, patentClaim: false, performanceClaim: false } });
@@ -210,10 +231,11 @@ export async function runHiveWorker(req: Request, res: Response) {
     }
 
     const generatedSpecialists = specialistResults.filter(result => result.generated).length;
-    const summary = `Autonomous cycle completed: ${generatedSpecialists}/${specialistResults.length} independent specialists produced internal packets; ${leaderResults.filter(result => result.generated).length}/4 department leaders reported; SIGMA synthesis ${synthesisGenerated ? "generated" : "unavailable"}.`;
+    const summary = `Chief mission ${mission.id}: ${chiefReview.status}. ${generatedSpecialists}/${specialistResults.length} independent specialists produced internal packets; ${leaderResults.filter(result => result.generated).length}/4 department leaders reported; SIGMA synthesis ${synthesisGenerated ? "generated" : "unavailable"}. Next: ${chiefReview.nextAction.slice(0, 180)}`;
     await recordHiveWorkerRun({ id: job.id, lastRunAt: startedAt, lastRunHash: runHash, lastRunSummary: summary });
-    return res.status(200).json({ ok: true, runHash, specialistCount: specialistResults.length, generatedSpecialists, leaderReports: leaderResults.length, synthesisGenerated, sessionId: session.id });
+    return res.status(200).json({ ok: true, runHash, missionId: mission.id, missionState: chiefReview.status, specialistCount: specialistResults.length, generatedSpecialists, leaderReports: leaderResults.length, synthesisGenerated, sessionId: session.id });
   } catch (error) {
+    if (claimedMission) await releaseChiefMissionOnError(claimedMission, error).catch(releaseError => console.error("[Hive worker] mission release failed", releaseError));
     console.error("[Hive worker] callback failed", error);
     return res.status(500).json({ error: String(error), timestamp: new Date().toISOString() });
   }
