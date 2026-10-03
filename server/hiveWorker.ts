@@ -6,6 +6,7 @@ import { BOARDROOM_LEADER_SLUGS, buildActiveRosterReferralPrompt, selectRotating
 import { sdk } from "./_core/sdk";
 import { appendForensicEvent, appendLedgerEntry, appendMessage, buildHistoricalAgentContext, buildReadOnlyLedgerContext, createAgentCollaborationHandoff, createLicenseOpportunity, createResearchSprint, getHistoricalAgentMemory, getHiveWorkerJobByTaskUid, getOrCreateBoardroomSession, getRecoveredAgents, latestForensicHash, recordHiveWorkerRun } from "./db";
 import { buildOriginalLatticeKnowledgeContext, isLatticeDomainAgent } from "./originalLatticeKnowledge";
+import { AGENT_OPERATING_CHARTER } from "./agentOperatingCharter";
 
 const MAX_OBJECTIVE_LENGTH = 6000;
 const SPECIALIST_MODEL = "gpt-5-mini";
@@ -61,6 +62,7 @@ async function saveHandoff(input: { ownerId: number; sessionId: number; objectiv
 function agentPrompt(agent: ActiveAgent, historicalContext: string, ledgerContext: string, activeAgents: ActiveAgent[]) {
   return [
     agent.systemPrompt,
+    AGENT_OPERATING_CHARTER,
     "You are an individual autonomous-but-bounded Axi Sovereign, LLC R&D agent. Perform your own analysis under your own identity and specialty; do not imitate another agent or collapse your work into a generic assistant response.",
     "Use approved server-side tools when relevant. Separate evidence, hypothesis, calculations, uncertainty, and next actions. Do not disclose Dynamic Root substance, execute external actions, or claim legal, financial, safety, physical-test, licensing, compliance, or performance outcomes without evidence and required review.",
     "When a specific company file is needed, use request_rocky_file_search with a filename keyword, vault or phone source, and reason. Rocky returns only bounded owner-scoped file-location metadata through reciprocal handoffs; if the phone is offline or content is unavailable, record the gap and do not claim file review or validation.",

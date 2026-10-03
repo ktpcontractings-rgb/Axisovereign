@@ -6,6 +6,7 @@ import { BOARDROOM_LEADER_SLUGS, buildActiveRosterReferralPrompt, detectActiveRe
 import { appendMessage, buildReadOnlyLedgerContext, buildSharedHistoricalAgentContext, createAgentCollaborationHandoff, getHistoricalAgentMemory, getOwnedSession, getOwnedVaultDocument, getRecoveredAgents, getSessionMessages, getSharedHistoricalAgentMemory } from "./db";
 import { buildOriginalLatticeKnowledgeContext, isLatticeDomainAgent } from "./originalLatticeKnowledge";
 import { BoardroomAttachmentReviewError, prepareBoardroomAttachmentReview } from "./boardroomAttachmentReview";
+import { AGENT_OPERATING_CHARTER } from "./agentOperatingCharter";
 
 const MAX_DIRECT_AGENTS = 5;
 const MAX_BACKGROUND_SPECIALISTS = 5;
@@ -73,6 +74,7 @@ function buildMemoryMap(rows: Awaited<ReturnType<typeof getHistoricalAgentMemory
 function baseSystemPrompt(agent: ActiveAgent, historicalContext: string, latticeContext: string, ledgerContext: string, attachmentPresent: boolean, activeAgents: ActiveAgent[]) {
   return [
     agent.systemPrompt,
+    AGENT_OPERATING_CHARTER,
     "You are an individual Axi Sovereign, LLC agent operating under your own restored identity, specialty, and historical continuity. Perform your own analysis; do not imitate another agent or collapse your role into a generic assistant.",
     "Distinguish evidence, hypotheses, calculations, limitations, and next actions. Do not disclose Dynamic Root substance or claim legal, financial, engineering, physical-test, licensing, compliance, or safety outcomes without current evidence.",
     "Approved server-side tools are available. Use them when the objective requires current Ledger evidence, bounded TDA analysis, engineering review, or another authorized operation. Authorized chain-of-custody agents should use recompute_ledger_artifact_hashes when artifact-byte integrity must be checked, and must report historical metadata-only records as not recomputed; a denied or unavailable tool result must be reported as a gap, not permission to guess.",
