@@ -1,11 +1,16 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { ENV } from "./_core/env";
 import { adminProcedure, router } from "./_core/trpc";
 import { createPhonePairing, listOwnerPhones, revokePhone, searchOnlinePhones } from "./phoneRelay";
 
+// The restored project's owner is database user #1 (verified against the
+// configured owner identity and the authenticated stable-domain session).
+// Keep this exact binding plus the admin middleware: another admin is not
+// implicitly allowed to pair or search the owner's phone. A future restore
+// with a different owner ID must update this binding deliberately.
+const RECOVERY_OWNER_USER_ID = 1;
 const owner = adminProcedure.use(({ ctx, next }) => {
-  if (!ENV.ownerOpenId || ctx.user.openId !== ENV.ownerOpenId) throw new TRPCError({ code: "FORBIDDEN" });
+  if (ctx.user.id !== RECOVERY_OWNER_USER_ID) throw new TRPCError({ code: "FORBIDDEN" });
   return next({ ctx });
 });
 
