@@ -188,8 +188,9 @@ export async function handleBoardroomStream(req: Request, res: Response) {
     const activeAgents = (await getRecoveredAgents()).filter(agent => agent.status === "active");
     const requestedAgents = requested.length ? activeAgents.filter(agent => requested.includes(agent.slug)) : [];
     const directSpecialistMode = requestedAgents.length > 0 && requestedAgents.length <= MAX_DIRECT_AGENTS && requestedAgents.some(agent => !isBoardroomLeader(agent.slug));
+    const directAddressMode = requestedAgents.length > 0 && requestedAgents.length <= MAX_DIRECT_AGENTS && (directSpecialistMode || requestedAgents.length < BOARDROOM_LEADER_SLUGS.length);
     const conversationalCheckIn = !attachment && !directSpecialistMode && isConversationalCheckIn(effectiveContent);
-    const speakingAgents = directSpecialistMode
+    const speakingAgents = directAddressMode
       ? requestedAgents.slice(0, MAX_DIRECT_AGENTS)
       : conversationalCheckIn
         ? activeAgents.filter(agent => agent.slug === "sigma").slice(0, 1)
@@ -208,7 +209,8 @@ export async function handleBoardroomStream(req: Request, res: Response) {
     const routingObjective = isContinuationRequest(effectiveContent)
       ? [...history].reverse().find(message => message.role === "user" && !isContinuationRequest(message.content))?.content ?? effectiveContent
       : effectiveContent;
-    const specialistAssignments = directSpecialistMode || conversationalCheckIn ? [] : selectIndependentSpecialists(activeAgents, routingObjective, MAX_BACKGROUND_SPECIALISTS);
+    const specialistAssignments = directSpecialistMode || (directAddressMode && requestedAgents.length === 1) || conversationalCheckIn
+      ? [] : selectIndependentSpecialists(activeAgents, routingObjective, MAX_BACKGROUND_SPECIALISTS);
     const contextAgents = Array.from(new Map([...speakingAgents, ...specialistAssignments.map(item => item.agent)].map(agent => [agent.id, agent])).values());
     const memoryRows = await getHistoricalAgentMemory(user.id, contextAgents.map(agent => agent.id), 8);
     const memoryByAgent = buildMemoryMap(memoryRows);

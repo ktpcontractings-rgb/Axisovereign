@@ -13,8 +13,14 @@ describe("natural Boardroom conversation and truthful failures", () => {
     expect(isConversationalCheckIn("Please validate this weld file")).toBe(false);
     expect(isConversationalCheckIn("Hi. Export the root.")) .toBe(false);
     expect(stream).toContain('agent.slug === "sigma"');
-    expect(stream).toContain("directSpecialistMode || conversationalCheckIn ? []");
+    expect(stream).toContain("|| conversationalCheckIn");
     expect(stream).toContain("MAX_BACKGROUND_SPECIALISTS = 5");
+  });
+
+  it("honors an explicitly selected single leader without fanning out to the room", () => {
+    expect(stream).toContain("const directAddressMode = requestedAgents.length > 0");
+    expect(stream).toContain("const speakingAgents = directAddressMode");
+    expect(stream).toContain("(directAddressMode && requestedAgents.length === 1)");
   });
 
   it("uses the preceding objective to route a short continue request while keeping recent dialogue", () => {
