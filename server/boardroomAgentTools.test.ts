@@ -8,11 +8,11 @@ const toolSource = readFileSync(new URL("./agentTools.ts", import.meta.url), "ut
 const rosterSource = readFileSync(new URL("../shared/axi.ts", import.meta.url), "utf8");
 
 describe("approved Boardroom agent tools", () => {
-  it("exposes only enumerated approved tools, including Rocky's bounded database search", () => {
+  it("exposes only enumerated approved tools, including Rocky's bounded database and phone searches", () => {
     expect(APPROVED_AGENT_TOOLS.map(tool => tool.function.name)).toEqual([
       "apply_dynamic_root", "analyze_engineering_text", "run_tda_sequence_analysis", "prepare_fea_input",
-      "request_agent_collaboration_handoff", "get_read_only_ledger_context", "recompute_ledger_artifact_hashes",
-      "index_vault_archive", "search_vault_archive", "search_company_database", "review_gcode_program",
+      "request_agent_collaboration_handoff", "request_rocky_file_search", "get_read_only_ledger_context", "recompute_ledger_artifact_hashes",
+      "index_vault_archive", "search_vault_archive", "search_company_database", "search_phone_files", "review_gcode_program",
       "generate_reviewable_gcode_draft", "build_licensing_diligence_brief", "plan_licensing_next_steps",
       "route_licensing_workstream", "build_nonconfidential_data_room_index", "record_licensing_interaction",
       "classify_licensing_response", "draft_licensing_outreach",

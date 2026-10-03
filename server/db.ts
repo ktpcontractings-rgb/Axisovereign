@@ -390,6 +390,15 @@ export async function createAgentCollaborationHandoff(input: typeof agentCollabo
   return Number(result[0].insertId);
 }
 
+export async function completeRockyFileHandoff(ownerId: number, id: number, status: "completed" | "blocked") {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  await db.update(agentCollaborationHandoffs).set({ status }).where(and(
+    eq(agentCollaborationHandoffs.id, id), eq(agentCollaborationHandoffs.ownerId, ownerId),
+    eq(agentCollaborationHandoffs.toAgentSlug, "research-retrieval-agent"), eq(agentCollaborationHandoffs.status, "proposed"),
+  ));
+}
+
 export async function listAgentCollaborationHandoffs(ownerId: number, sessionId?: number) {
   const db = await getDb();
   if (!db) return [];

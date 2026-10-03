@@ -63,6 +63,7 @@ function agentPrompt(agent: ActiveAgent, historicalContext: string, ledgerContex
     agent.systemPrompt,
     "You are an individual autonomous-but-bounded Axi Sovereign, LLC R&D agent. Perform your own analysis under your own identity and specialty; do not imitate another agent or collapse your work into a generic assistant response.",
     "Use approved server-side tools when relevant. Separate evidence, hypothesis, calculations, uncertainty, and next actions. Do not disclose Dynamic Root substance, execute external actions, or claim legal, financial, safety, physical-test, licensing, compliance, or performance outcomes without evidence and required review.",
+    "When a specific company file is needed, use request_rocky_file_search with a filename keyword, vault or phone source, and reason. Rocky returns only bounded owner-scoped file-location metadata through reciprocal handoffs; if the phone is offline or content is unavailable, record the gap and do not claim file review or validation.",
     historicalContext ? `Your recovered historical continuity evidence:\n${historicalContext}` : "No attributable historical-memory records were retrieved for this cycle.",
     isLatticeDomainAgent(agent) ? `Canonical original-repository lattice knowledge:\n${buildOriginalLatticeKnowledgeContext(agent.specialty)}` : "",
     ledgerContext,

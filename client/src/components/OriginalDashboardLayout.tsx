@@ -20,7 +20,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { useIsMobile } from "@/hooks/useMobile";
-import { Shield, Users, Database, BookOpen, LogOut, PanelLeft, Crown, Hexagon, Flame, Grid3x3, FileText, DollarSign, Bot, Zap, CheckSquare, Lock, Clock, TrendingUp, Calendar, Search } from "lucide-react";
+import { Shield, Users, Database, BookOpen, LogOut, PanelLeft, Crown, Hexagon, Flame, Grid3x3, FileText, DollarSign, Bot, Zap, CheckSquare, Lock, Clock, TrendingUp, Calendar, Search, Smartphone } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from './DashboardLayoutSkeleton';
@@ -29,6 +29,7 @@ import { Button } from "./ui/button";
 const menuItems = [
   { icon: Shield, label: "Boardroom", path: "/boardroom" },
   { icon: Search, label: "Transcript Search", path: "/transcripts" },
+  { icon: Smartphone, label: "Phone Files", path: "/phone-files" },
   { icon: Users, label: "Agents", path: "/agents" },
   { icon: Database, label: "Vault", path: "/vault" },
   { icon: BookOpen, label: "Ledger", path: "/ledger" },

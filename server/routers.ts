@@ -1,5 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import { ledgerCapabilitiesRouter } from "./ledgerCapabilitiesRouter";
+import { phoneRouter } from "./phoneRouter";
 import { createHash } from "crypto";
 import { z } from "zod";
 import { RECOVERY_STATUS } from "../shared/recovery";
@@ -1552,6 +1553,7 @@ export const appRouter = router({
   contact: contactRouter,
   ledger: historicalLedgerRouter,
   ledgerCapabilities: ledgerCapabilitiesRouter,
+  phone: phoneRouter,
 });
 
 export type AppRouter = typeof appRouter;

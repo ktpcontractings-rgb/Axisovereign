@@ -1,0 +1,162 @@
+package com.axisovereign.rocky;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
+import android.graphics.Color;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import org.json.JSONObject;
+import org.json.JSONArray;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/** Only searches while visible; Android does not grant a website background access to phone files. */
+public final class MainActivity extends Activity {
+    private static final String PREVIEW = "https://3000-ii0q4g0zox95bgakbor55-e9810cb5.us1.manus.computer";
+    private static final String STABLE = "https://hiveccrecov-kx7skx3g.manus.space";
+    private final ExecutorService work = Executors.newSingleThreadExecutor();
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private LocalIndex index;
+    private TokenVault tokens;
+    private TextView state;
+    private EditText codeField;
+    private EditText nameField;
+    private EditText serverField;
+    private volatile boolean active = false;
+
+    @Override protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        index = new LocalIndex(this); tokens = new TokenVault(this);
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true); scroll.setBackgroundColor(Color.rgb(6, 10, 16));
+        LinearLayout column = new LinearLayout(this); column.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int)(24 * getResources().getDisplayMetrics().density); column.setPadding(pad, pad, pad, pad);
+        scroll.addView(column); setContentView(scroll);
+        addText(column, "ROCKY  /  PHONE FILE FINDER", 23, 0xff46dda3);
+        addText(column, "Local index • Read-only search • No bulk upload", 15, 0xffbecbd3);
+        addText(column, "1. Grant Android's broad 'Allow access to manage all files' permission. This app only indexes accessible shared file names, paths, sizes and dates; it cannot inspect other apps' private data.", 15, 0xffd3dbe0);
+        addButton(column, "Grant all-files access in Android Settings", () -> {
+            try { startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                Uri.parse("package:" + getPackageName()))); }
+            catch (Exception ignored) { startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)); }
+        });
+        addButton(column, "Build or refresh LOCAL file index", () -> {
+            if (!Environment.isExternalStorageManager()) { setState("Permission not granted. Open Android Settings first."); return; }
+            setState("Indexing accessible shared files on this phone… Leave this app open.");
+            work.execute(() -> {
+                try { int files = index.rebuild(); setState("Indexed " + files + " local files. No full index was uploaded."); }
+                catch (Exception e) { setState("Index failed: " + e.getClass().getSimpleName()); }
+            });
+        });
+        addText(column, "2. On the owner-only Phone Files page of the website, create a five-minute one-time pairing code. Enter it here. A phone is never paired by GitHub login alone.", 15, 0xffd3dbe0);
+        serverField = new EditText(this); serverField.setSingleLine(true); serverField.setTextColor(Color.WHITE);
+        serverField.setHintTextColor(0xff808a94); serverField.setHint("Server address shown with pairing code");
+        serverField.setText(tokens.getServer() == null ? PREVIEW : tokens.getServer()); column.addView(serverField);
+        nameField = new EditText(this); nameField.setSingleLine(true); nameField.setText("My Android phone");
+        nameField.setTextColor(Color.WHITE); nameField.setHintTextColor(0xff808a94); nameField.setHint("Device label"); column.addView(nameField);
+        codeField = new EditText(this); codeField.setSingleLine(true); codeField.setTextColor(Color.WHITE);
+        codeField.setHintTextColor(0xff808a94); codeField.setHint("Paste one-time pairing code"); column.addView(codeField);
+        addButton(column, "Pair with my owner account", () -> {
+            String code = codeField.getText().toString().trim(), name = nameField.getText().toString().trim();
+            String server = serverField.getText().toString().trim();
+            if (code.length() != 22 || name.isEmpty()) { setState("Enter the 22-character one-time code and a device label."); return; }
+            if (!validServer(server)) { setState("Use the exact HTTPS address shown on the Axi-Sovereign pairing page."); return; }
+            setState("Pairing with your website…");
+            work.execute(() -> {
+                try {
+                    JSONObject body = new JSONObject().put("code", code).put("name", name);
+                    JSONObject answer = request(server, "POST", "/api/phone/claim", body, null);
+                    tokens.save(answer.getString("token"));
+                    tokens.saveServer(server);
+                    main.post(() -> codeField.setText(""));
+                    setState("Paired. Keep this app open for Rocky to search the local index.");
+                } catch (Exception e) { setState("Pairing failed. Create a fresh code and check the network."); }
+            });
+        });
+        state = addText(column, "Not connected", 16, 0xfff2cc74);
+        addText(column, "3. Leave this screen open and connected. Rocky checks only when the companion is active; Android can pause network tasks when an app closes. Search results send at most 20 matching file metadata records per query, never file bytes.", 15, 0xffb6c4cc);
+        addButton(column, "Forget pairing on this phone", () -> {
+            tokens.clear(); setState("Pairing removed locally. Also select Unpair on the website to revoke the server token.");
+        });
+    }
+
+    @Override protected void onResume() {
+        super.onResume(); active = true;
+        if (state != null) setState("Storage permission: " + (Environment.isExternalStorageManager() ? "granted" : "not granted") +
+            " · Paired: " + (tokens.get() != null ? "yes" : "no") + " · Local index: " + index.count() + " files");
+        schedulePoll(800);
+    }
+    @Override protected void onPause() { active = false; super.onPause(); }
+    @Override protected void onDestroy() { active = false; work.shutdownNow(); index.close(); super.onDestroy(); }
+    private void schedulePoll(long delayMs) {
+        main.postDelayed(() -> {
+            if (!active) return;
+            String token = tokens.get();
+            String server = tokens.getServer();
+            if (token == null || server == null || !Environment.isExternalStorageManager() || index.count() == 0) { schedulePoll(3_500); return; }
+            work.execute(() -> {
+                try {
+                    JSONObject response = request(server, "GET", "/api/phone/poll", null, token);
+                    if (!response.isNull("job")) {
+                        JSONObject job = response.getJSONObject("job");
+                        JSONArray hits = index.search(job.getString("keyword"));
+                        request(server, "POST", "/api/phone/result", new JSONObject().put("requestId", job.getString("id")).put("matches", hits), token);
+                        setState("Answered an owner request with " + hits.length() + " file locations; no file contents sent.");
+                    }
+                } catch (Exception e) { setState("Connection unavailable. Reopen the website and verify pairing/network."); }
+                if (active) schedulePoll(3_000);
+            });
+        }, delayMs);
+    }
+    private boolean validServer(String server) { return PREVIEW.equals(server) || STABLE.equals(server); }
+    private JSONObject request(String server, String method, String path, JSONObject body, String token) throws Exception {
+        if (!validServer(server)) throw new SecurityException("Unrecognized Axi-Sovereign server");
+        URL url = new URL(server + path);
+        HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+        conn.setInstanceFollowRedirects(false); conn.setConnectTimeout(8_000); conn.setReadTimeout(12_000);
+        conn.setRequestMethod(method); conn.setRequestProperty("Accept", "application/json");
+        if (token != null) conn.setRequestProperty("Authorization", "Bearer " + token);
+        try {
+            if (body != null) {
+                conn.setDoOutput(true); conn.setRequestProperty("Content-Type", "application/json");
+                byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8);
+                if (bytes.length > 20_000) throw new SecurityException("Result exceeds bound");
+                try (OutputStream out = conn.getOutputStream()) { out.write(bytes); }
+            }
+            if (conn.getResponseCode() != 200) throw new IllegalStateException("HTTP " + conn.getResponseCode());
+            try (InputStream input = conn.getInputStream(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                byte[] buffer = new byte[4096]; int count;
+                while ((count = input.read(buffer)) != -1) {
+                    if (out.size() + count > 30_000) throw new SecurityException("Response exceeds bound");
+                    out.write(buffer, 0, count);
+                }
+                return new JSONObject(out.toString(StandardCharsets.UTF_8.name()));
+            }
+        } finally { conn.disconnect(); }
+    }
+    private TextView addText(LinearLayout parent, String text, int size, int color) {
+        TextView view = new TextView(this); view.setText(text); view.setTextColor(color); view.setTextSize(size);
+        view.setPadding(0, 0, 0, (int)(18 * getResources().getDisplayMetrics().density));
+        parent.addView(view); return view;
+    }
+    private void addButton(LinearLayout parent, String text, Runnable action) {
+        Button button = new Button(this); button.setText(text); button.setOnClickListener(v -> action.run()); parent.addView(button);
+    }
+    private void setState(String message) { main.post(() -> { if (state != null) state.setText(message); }); }
+}

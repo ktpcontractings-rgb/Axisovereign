@@ -50,6 +50,13 @@
       "when": 1790995894387,
       "tag": "0006_jazzy_deadpool",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "5",
+      "when": 1791042193420,
+      "tag": "0007_cooing_vin_gonzales",
+      "breakpoints": true
     }
   ]
 }

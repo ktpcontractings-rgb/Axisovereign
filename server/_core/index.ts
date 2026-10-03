@@ -11,6 +11,7 @@ import { serveStatic, setupVite } from "./vite";
 import { handleBoardroomStream } from "../boardroomStream";
 import { runHiveWorker } from "../hiveWorker";
 import { registerTtsRoutes } from "../ttsRoutes";
+import { registerPhoneRoutes } from "../phoneRoutes";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -34,6 +35,8 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 async function startServer() {
   const app = express();
   const server = createServer(app);
+  // Phone relay is metadata-only; mount its small parser before general uploads.
+  registerPhoneRoutes(app);
   // Configure body parser with larger size limit for file uploads
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));

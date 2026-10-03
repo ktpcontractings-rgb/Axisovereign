@@ -338,6 +338,39 @@ export const ledgerAccessAudit = mysqlTable("ledger_access_audit", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
+/** Owner-created one-use code; the code itself is never stored. */
+export const phonePairings = mysqlTable("phone_pairings", {
+  id: int("id").autoincrement().primaryKey(),
+  ownerId: int("ownerId").notNull(),
+  codeHash: varchar("codeHash", { length: 64 }).notNull().unique(),
+  expiresAt: timestamp("expiresAt").notNull(),
+  usedAt: timestamp("usedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+/** The site stores only a token digest and a heartbeat, never the phone index. */
+export const phoneDevices = mysqlTable("phone_devices", {
+  id: int("id").autoincrement().primaryKey(),
+  ownerId: int("ownerId").notNull(),
+  name: varchar("name", { length: 80 }).notNull(),
+  tokenHash: varchar("tokenHash", { length: 64 }).notNull().unique(),
+  lastSeenAt: timestamp("lastSeenAt"),
+  revokedAt: timestamp("revokedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+/** Only the bounded in-flight query and transient results cross the relay. */
+export const phoneSearchRequests = mysqlTable("phone_search_requests", {
+  id: varchar("id", { length: 36 }).primaryKey(),
+  ownerId: int("ownerId").notNull(),
+  deviceId: int("deviceId").notNull(),
+  keyword: varchar("keyword", { length: 160 }).notNull(),
+  status: mysqlEnum("status", ["pending", "dispatched", "answered"]).default("pending").notNull(),
+  response: json("response"),
+  expiresAt: timestamp("expiresAt").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
 /** Read-only continuity records from the original production Truth Tax verification ledger. */
 export const historicalTruthTaxLedger = mysqlTable("historical_truth_tax_ledger", {
   id: int("id").autoincrement().primaryKey(),

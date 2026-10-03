@@ -1,12 +1,13 @@
 import { createHash, randomUUID } from "node:crypto";
 import { invokeLLM, type InvokeLLMInput, type LLMMessage, type LLMResponse } from "./_core/llm";
-import { buildReadOnlyLedgerContext, createAgentCollaborationHandoff, getOwnedSession, getRecoveredAgents, recordLicensingInteraction, recomputeLedgerArtifactHashes } from "./db";
+import { buildReadOnlyLedgerContext, completeRockyFileHandoff, createAgentCollaborationHandoff, getOwnedSession, getRecoveredAgents, recordLicensingInteraction, recomputeLedgerArtifactHashes } from "./db";
 import { runTdaSequenceAnalysis } from "./tda/sequenceAnalysis";
 import { DynamicRootMonolith } from "./dynamic-root/dynamicRootMonolith";
 import { CalibrationEngine } from "./dynamic-root/Calibration";
 import { indexManagedVaultArchive, searchOwnedVaultArchive } from "./vaultArchiveSearch";
 import { appendLedgerAccessAudit, consumeLedgerRateLimit } from "./ledgerCapabilities";
 import { evidenceExcerpt, searchRockyDatabaseEvidence } from "./rockyEvidenceSearch";
+import { searchOnlinePhones } from "./phoneRelay";
 
 const AUTHORIZED_LEDGER_AGENTS = new Set(["sigma", "archimedes", "sarah-mitchell", "david-thompson"]);
 const AUTHORIZED_ROOT_AGENTS = new Set(["sigma", "archimedes", "lattice-engineering-agent", "lattice-engineer", "molecular-engineer", "quantum-materials-integrator", "additive-manufacturing-engineer", "fea-simulation-engineer", "computational-am-scientist", "systems-architect-mbse"]);
@@ -115,6 +116,23 @@ export const APPROVED_AGENT_TOOLS = [
   {
     type: "function",
     function: {
+      name: "request_rocky_file_search",
+      description: "Ask Rocky to find a company file by keyword in the owner Vault/archive or a paired online phone. Persist the request and a bounded metadata-only answer as reciprocal handoffs. The asking agent does not gain Rocky's direct database/phone or Ledger permissions.",
+      parameters: {
+        type: "object",
+        properties: {
+          keyword: { type: "string", description: "Specific filename keyword, 2–160 characters." },
+          source: { type: "string", enum: ["vault", "phone"] },
+          reason: { type: "string", description: "Why the file is required, without credentials or protected contents." },
+        },
+        required: ["keyword", "source", "reason"],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
       name: "get_read_only_ledger_context",
       description: "Retrieve a bounded owner-scoped projection of current and historical Ledger records for validation. This tool is read-only and never returns protected payloads, storage keys, or Dynamic Root material.",
       parameters: {
@@ -189,6 +207,19 @@ export const APPROVED_AGENT_TOOLS = [
           keyword: { type: "string", description: "Two or more characters; a specific artifact name, hash fragment, claim, or research term." },
           limitPerSource: { type: "integer", minimum: 1, maximum: 5 },
         },
+        required: ["keyword"],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "search_phone_files",
+      description: "For Rocky only, ask the owner's paired and currently active Android companion to search its LOCAL file-name index. The site holds only the short-lived query and at most 20 matching file metadata records per phone, never the full index or file contents. If offline, state that the phone cannot be searched. Results are location clues, not validation.",
+      parameters: {
+        type: "object",
+        properties: { keyword: { type: "string", description: "Specific file-name keyword, 2–160 characters." }, deviceId: { type: "integer", minimum: 1 } },
         required: ["keyword"],
         additionalProperties: false,
       },
@@ -765,6 +796,61 @@ async function executeApprovedTool(agentSlug: string, userId: number, call: Tool
     });
     return { ok: true, tool: name, authorization: "owner-scoped-persistent-handoff", handoffId, handoffHash, status: "proposed", authority: "none" };
   }
+  if (name === "request_rocky_file_search") {
+    let args: Record<string, unknown>;
+    try { args = JSON.parse(call.function?.arguments || "{}"); } catch { return { ok: false, tool: name, error: "Invalid Rocky request." }; }
+    const keyword = typeof args.keyword === "string" ? args.keyword.trim() : "";
+    const reason = typeof args.reason === "string" ? args.reason.trim() : "";
+    const source = args.source;
+    if (keyword.length < 2 || keyword.length > 160 || !["vault", "phone"].includes(String(source)) || !reason || reason.length > 400 ||
+        /dynamic\s+root|system\s+prompt|api[_ -]?key|private[_ -]?key|secret/i.test(reason)) {
+      return { ok: false, tool: name, error: "Provide a specific filename keyword, source, and non-protected reason." };
+    }
+    const session = Number.isSafeInteger(sessionId) && sessionId! > 0 ? await getOwnedSession(sessionId!, userId) : null;
+    const caller = (await getRecoveredAgents()).find(agent => agent.slug === agentSlug && agent.status === "active");
+    if (!session?.isActive || !caller || agentSlug === "research-retrieval-agent" || !consumeLedgerRateLimit(userId, agentSlug)) {
+      return { ok: false, tool: name, error: "An active owner consultation and another active agent are required." };
+    }
+    const requestPacket = JSON.stringify({ keyword, source, reason, boundary: "filename-location-only-no-file-bytes" });
+    const requestId = await createAgentCollaborationHandoff({ ownerId: userId, sessionId: session.id,
+      fromAgentSlug: agentSlug, toAgentSlug: "research-retrieval-agent", collaborationType: "handoff",
+      objective: `Find ${source} file matching ${keyword}`, packet: requestPacket, status: "proposed",
+      handoffHash: createHash("sha256").update(requestPacket).digest("hex"), sourceRef: `rocky-file-request:boardroom-session:${session.id}` });
+    const startedAt = Date.now();
+    let status: "completed" | "blocked" = "blocked";
+    let findings: Array<Record<string, unknown>> = [];
+    let reasonCode = "unavailable";
+    try {
+      if (source === "phone") {
+        const reply = await searchOnlinePhones(userId, keyword);
+        reasonCode = reply.status;
+        status = reply.status === "answered" ? "completed" : "blocked";
+        findings = reply.matches.slice(0, 10).map(hit => ({ source: "paired_online_phone", device: hit.deviceName,
+          name: evidenceExcerpt(hit.name), path: evidenceExcerpt(hit.relativePath), sizeBytes: hit.sizeBytes,
+          modifiedAt: hit.modifiedAt, evidenceStatus: "location-only-not-validated" }));
+      } else {
+        const reply = await searchRockyDatabaseEvidence(userId, keyword, 5);
+        findings = reply.records.filter(record => record.source === "vault_document" || record.source === "archive_entry")
+          .slice(0, 10).map(record => ({ source: record.source, reference: evidenceExcerpt(record.ref),
+            name: evidenceExcerpt(record.title), hashStatus: record.hashStatus, evidenceStatus: "location-only-not-validated" }));
+        reasonCode = "vault_search_completed";
+        status = "completed";
+      }
+    } catch { reasonCode = "rocky_search_unavailable"; }
+    const response = { requestId, status, source, keyword, findings, reasonCode,
+      evidenceBoundary: "Rocky found only bounded file-location metadata; bytes, hash validity, and engineering claims were not verified." };
+    const responsePacket = JSON.stringify(response);
+    await createAgentCollaborationHandoff({ ownerId: userId, sessionId: session.id,
+      fromAgentSlug: "research-retrieval-agent", toAgentSlug: agentSlug, collaborationType: "handoff",
+      objective: `Rocky file-location reply for ${keyword}`, packet: responsePacket, status,
+      handoffHash: createHash("sha256").update(responsePacket).digest("hex"), sourceRef: `rocky-file-reply:request:${requestId}` });
+    await completeRockyFileHandoff(userId, requestId, status);
+    await appendLedgerAccessAudit({ requestId: randomUUID(), userId, conversationId: session.id,
+      agentSlug: "research-retrieval-agent", operation: "research.file.handoff.search", targetRecordId: null, targetArtifactId: null,
+      decision: status === "completed" ? "allowed" : "error", reasonCode,
+      retrievedCount: findings.length, latencyMs: Date.now() - startedAt });
+    return { ok: status === "completed", tool: name, authorization: "owner-scoped-rocky-reciprocal-handoff", ...response };
+  }
   if (name === "record_licensing_interaction") {
     let args: Record<string, unknown> = {};
     try { args = JSON.parse(call.function?.arguments || "{}"); } catch { return { ok: false, error: "Tool denied: malformed interaction-record arguments." }; }
@@ -851,6 +937,28 @@ async function executeApprovedTool(agentSlug: string, userId: number, call: Tool
     if (from && to && from > to) return { ok: false, error: "Tool denied: from date must not be later than to date." };
     const results = await searchOwnedVaultArchive({ ownerId: userId, vaultDocumentId, keyword, from, to, limit: Math.min(Math.max(Number(args.limit) || 25, 1), 25) });
     return { ok: true, tool: name, authorization: "owner-scoped-read-only", provenance: "indexed-derived-managed-archive", results: results.map(row => ({ ...row, content: evidenceExcerpt(row.content) })) };
+  }
+  if (name === "search_phone_files") {
+    const requestId = randomUUID();
+    const session = Number.isSafeInteger(sessionId) && sessionId! > 0 ? await getOwnedSession(sessionId!, userId) : null;
+    const auditBase = { requestId, userId, conversationId: session?.id ?? 0, agentSlug,
+      operation: "phone.search", targetRecordId: null, targetArtifactId: null };
+    if (agentSlug !== "research-retrieval-agent" || !session?.isActive || !consumeLedgerRateLimit(userId, agentSlug)) {
+      await appendLedgerAccessAudit({ ...auditBase, decision: "denied", reasonCode: "rocky_active_owner_session_required", retrievedCount: 0, latencyMs: 0 });
+      return { ok: false, tool: name, error: "Phone search requires Rocky, an active owner Boardroom session, and available quota." };
+    }
+    const startedAt = Date.now();
+    try {
+      const args = JSON.parse(call.function?.arguments || "{}");
+      const results = await searchOnlinePhones(userId, args.keyword, args.deviceId);
+      await appendLedgerAccessAudit({ ...auditBase, decision: "allowed", reasonCode: results.status,
+        retrievedCount: results.matches.length, latencyMs: Date.now() - startedAt });
+      return { ok: true, tool: name, authorization: "owner-paired-online-phone-local-index", results };
+    } catch {
+      await appendLedgerAccessAudit({ ...auditBase, decision: "error", reasonCode: "phone_search_invalid_or_unavailable",
+        retrievedCount: 0, latencyMs: Date.now() - startedAt });
+      return { ok: false, tool: name, error: "Phone search could not finish; the phone may be offline or the query invalid." };
+    }
   }
   if (name === "search_company_database") {
     const requestId = randomUUID();
