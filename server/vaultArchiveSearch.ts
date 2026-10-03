@@ -1,6 +1,6 @@
 import JSZip from "jszip";
 import { createHash } from "node:crypto";
-import { and, asc, eq, gte, lte, like, or } from "drizzle-orm";
+import { and, asc, eq, gte, lte, like, ne, or } from "drizzle-orm";
 import { vaultArchiveEntries, vaultDocuments } from "../drizzle/schema";
 import { getDb } from "./db";
 import { storageGet } from "./storage";
@@ -120,9 +120,12 @@ export async function searchOwnedVaultArchive(input: VaultArchiveSearchInput) {
   const db = await getDb();
   if (!db) return [];
   const keyword = input.keyword?.trim().slice(0, 160);
-  const predicates = [eq(vaultArchiveEntries.ownerId, input.ownerId)];
+  const predicates = [eq(vaultArchiveEntries.ownerId, input.ownerId), eq(vaultDocuments.uploadedBy, input.ownerId), ne(vaultDocuments.status, "rejected"), eq(vaultDocuments.objectAvailability, "managed")];
   if (input.vaultDocumentId) predicates.push(eq(vaultArchiveEntries.vaultDocumentId, input.vaultDocumentId));
-  if (keyword) predicates.push(or(like(vaultArchiveEntries.content, `%${keyword}%`), like(vaultArchiveEntries.channelName, `%${keyword}%`), like(vaultArchiveEntries.authorName, `%${keyword}%`))!);
+  if (keyword) {
+    const pattern = `%${keyword.replace(/[\\%_]/g, "\\$&")}%`;
+    predicates.push(or(like(vaultArchiveEntries.content, pattern), like(vaultArchiveEntries.channelName, pattern), like(vaultArchiveEntries.authorName, pattern))!);
+  }
   if (input.from) predicates.push(gte(vaultArchiveEntries.messageTimestamp, input.from));
   if (input.to) predicates.push(lte(vaultArchiveEntries.messageTimestamp, input.to));
   return db.select({
@@ -136,5 +139,6 @@ export async function searchOwnedVaultArchive(input: VaultArchiveSearchInput) {
     externalMessageId: vaultArchiveEntries.externalMessageId,
     content: vaultArchiveEntries.content,
     contentHash: vaultArchiveEntries.contentHash,
-  }).from(vaultArchiveEntries).where(and(...predicates)).orderBy(asc(vaultArchiveEntries.messageTimestamp), asc(vaultArchiveEntries.id)).limit(Math.min(Math.max(input.limit ?? 25, 1), 100));
+  }).from(vaultArchiveEntries).innerJoin(vaultDocuments, eq(vaultArchiveEntries.vaultDocumentId, vaultDocuments.id))
+    .where(and(...predicates)).orderBy(asc(vaultArchiveEntries.messageTimestamp), asc(vaultArchiveEntries.id)).limit(Math.min(Math.max(input.limit ?? 25, 1), 100));
 }

@@ -17,12 +17,12 @@ function hashRun(jobId: number, objective: string, responses: Array<{ slug: stri
   return createHash("sha256").update(JSON.stringify({ jobId, objective, responses })).digest("hex");
 }
 
-async function runWorkerAgent(input: { agent: ActiveAgent; userId: number; preferredModel: string; maxTokens: number; messages: LLMMessage[] }) {
+async function runWorkerAgent(input: { agent: ActiveAgent; userId: number; sessionId: number; preferredModel: string; maxTokens: number; messages: LLMMessage[] }) {
   const models = Array.from(new Set([input.preferredModel, input.preferredModel === LEADER_MODEL ? SPECIALIST_MODEL : LEADER_MODEL]));
   let lastError: unknown;
   for (const model of models) {
     try {
-      const result = await runAgentWithApprovedTools({ agentSlug: input.agent.slug, userId: input.userId, model, maxTokens: input.maxTokens, messages: input.messages });
+      const result = await runAgentWithApprovedTools({ agentSlug: input.agent.slug, userId: input.userId, sessionId: input.sessionId, model, maxTokens: input.maxTokens, messages: input.messages });
       const generated = result.choices[0]?.message?.content;
       if (typeof generated === "string" && generated.trim()) return { content: generated.trim(), model };
       lastError = new Error(`Managed model ${model} returned no usable content`);
@@ -116,6 +116,7 @@ export async function runHiveWorker(req: Request, res: Response) {
         const result = await runWorkerAgent({
           agent,
           userId: job.ownerId,
+          sessionId: session.id,
           preferredModel: SPECIALIST_MODEL,
           maxTokens: Math.min(Math.max(job.maxTokensPerAgent, 256), 650),
           messages: [
@@ -145,6 +146,7 @@ export async function runHiveWorker(req: Request, res: Response) {
         const result = await runWorkerAgent({
           agent: leader,
           userId: job.ownerId,
+          sessionId: session.id,
           preferredModel: LEADER_MODEL,
           maxTokens: Math.min(Math.max(job.maxTokensPerAgent, 256), 700),
           messages: [
@@ -171,6 +173,7 @@ export async function runHiveWorker(req: Request, res: Response) {
         const result = await runWorkerAgent({
           agent: sigma,
           userId: job.ownerId,
+          sessionId: session.id,
           preferredModel: LEADER_MODEL,
           maxTokens: Math.min(Math.max(job.maxTokensPerAgent, 256), 800),
           messages: [

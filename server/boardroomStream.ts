@@ -27,6 +27,7 @@ function continuityResponse(agentName: string, title: string, objective: string)
 async function runWithFallback(input: {
   agent: ActiveAgent;
   userId: number;
+  sessionId: number;
   preferredModel: string;
   maxTokens: number;
   messages: LLMMessage[];
@@ -35,7 +36,7 @@ async function runWithFallback(input: {
   let lastError: unknown;
   for (const model of models) {
     try {
-      const result = await runAgentWithApprovedTools({ agentSlug: input.agent.slug, userId: input.userId, model, maxTokens: input.maxTokens, messages: input.messages });
+      const result = await runAgentWithApprovedTools({ agentSlug: input.agent.slug, userId: input.userId, sessionId: input.sessionId, model, maxTokens: input.maxTokens, messages: input.messages });
       const generated = result.choices[0]?.message?.content;
       if (typeof generated === "string" && generated.trim()) return { content: generated.trim(), model };
       lastError = new Error(`Managed model ${model} returned no usable content`);
@@ -219,6 +220,7 @@ export async function handleBoardroomStream(req: Request, res: Response) {
         const result = await runWithFallback({
           agent,
           userId: user.id,
+          sessionId,
           preferredModel: SPECIALIST_MODEL,
           maxTokens: 420,
           messages: [
@@ -255,6 +257,7 @@ export async function handleBoardroomStream(req: Request, res: Response) {
         const result = await runWithFallback({
           agent,
           userId: user.id,
+          sessionId,
           preferredModel: LEADER_MODEL,
           maxTokens: 650,
           messages: [
@@ -300,6 +303,7 @@ export async function handleBoardroomStream(req: Request, res: Response) {
         const result = await runWithFallback({
           agent: sigma,
           userId: user.id,
+          sessionId,
           preferredModel: LEADER_MODEL,
           maxTokens: 750,
           messages: [

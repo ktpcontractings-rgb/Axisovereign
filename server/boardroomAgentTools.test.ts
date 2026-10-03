@@ -8,26 +8,15 @@ const toolSource = readFileSync(new URL("./agentTools.ts", import.meta.url), "ut
 const rosterSource = readFileSync(new URL("../shared/axi.ts", import.meta.url), "utf8");
 
 describe("approved Boardroom agent tools", () => {
-  it("exposes only the bounded read-only ledger tool", () => {
-    expect(APPROVED_AGENT_TOOLS).toHaveLength(18);
-    expect(APPROVED_AGENT_TOOLS[0].function.name).toBe("apply_dynamic_root");
-    expect(APPROVED_AGENT_TOOLS[1].function.name).toBe("analyze_engineering_text");
-    expect(APPROVED_AGENT_TOOLS[2].function.name).toBe("run_tda_sequence_analysis");
-    expect(APPROVED_AGENT_TOOLS[3].function.name).toBe("prepare_fea_input");
-    expect(APPROVED_AGENT_TOOLS[4].function.name).toBe("request_agent_collaboration_handoff");
-    expect(APPROVED_AGENT_TOOLS[5].function.name).toBe("get_read_only_ledger_context");
-    expect(APPROVED_AGENT_TOOLS[6].function.name).toBe("recompute_ledger_artifact_hashes");
-    expect(APPROVED_AGENT_TOOLS[7].function.name).toBe("index_vault_archive");
-    expect(APPROVED_AGENT_TOOLS[8].function.name).toBe("search_vault_archive");
-    expect(APPROVED_AGENT_TOOLS[9].function.name).toBe("review_gcode_program");
-    expect(APPROVED_AGENT_TOOLS[10].function.name).toBe("generate_reviewable_gcode_draft");
-    expect(APPROVED_AGENT_TOOLS[11].function.name).toBe("build_licensing_diligence_brief");
-    expect(APPROVED_AGENT_TOOLS[12].function.name).toBe("plan_licensing_next_steps");
-    expect(APPROVED_AGENT_TOOLS[13].function.name).toBe("route_licensing_workstream");
-    expect(APPROVED_AGENT_TOOLS[14].function.name).toBe("build_nonconfidential_data_room_index");
-    expect(APPROVED_AGENT_TOOLS[15].function.name).toBe("record_licensing_interaction");
-    expect(APPROVED_AGENT_TOOLS[16].function.name).toBe("classify_licensing_response");
-    expect(APPROVED_AGENT_TOOLS[17].function.name).toBe("draft_licensing_outreach");
+  it("exposes only enumerated approved tools, including Rocky's bounded database search", () => {
+    expect(APPROVED_AGENT_TOOLS.map(tool => tool.function.name)).toEqual([
+      "apply_dynamic_root", "analyze_engineering_text", "run_tda_sequence_analysis", "prepare_fea_input",
+      "request_agent_collaboration_handoff", "get_read_only_ledger_context", "recompute_ledger_artifact_hashes",
+      "index_vault_archive", "search_vault_archive", "search_company_database", "review_gcode_program",
+      "generate_reviewable_gcode_draft", "build_licensing_diligence_brief", "plan_licensing_next_steps",
+      "route_licensing_workstream", "build_nonconfidential_data_room_index", "record_licensing_interaction",
+      "classify_licensing_response", "draft_licensing_outreach",
+    ]);
     expect(APPROVED_AGENT_TOOLS[0].function.parameters.additionalProperties).toBe(false);
     expect(toolSource).toContain("owner-scoped-read-only");
     expect(toolSource).toContain("artifact-digest-not-recomputed");

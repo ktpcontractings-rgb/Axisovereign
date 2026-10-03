@@ -1,10 +1,12 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { invokeLLM, type InvokeLLMInput, type LLMMessage, type LLMResponse } from "./_core/llm";
 import { buildReadOnlyLedgerContext, createAgentCollaborationHandoff, getOwnedSession, getRecoveredAgents, recordLicensingInteraction, recomputeLedgerArtifactHashes } from "./db";
 import { runTdaSequenceAnalysis } from "./tda/sequenceAnalysis";
 import { DynamicRootMonolith } from "./dynamic-root/dynamicRootMonolith";
 import { CalibrationEngine } from "./dynamic-root/Calibration";
 import { indexManagedVaultArchive, searchOwnedVaultArchive } from "./vaultArchiveSearch";
+import { appendLedgerAccessAudit, consumeLedgerRateLimit } from "./ledgerCapabilities";
+import { evidenceExcerpt, searchRockyDatabaseEvidence } from "./rockyEvidenceSearch";
 
 const AUTHORIZED_LEDGER_AGENTS = new Set(["sigma", "archimedes", "sarah-mitchell", "david-thompson"]);
 const AUTHORIZED_ROOT_AGENTS = new Set(["sigma", "archimedes", "lattice-engineering-agent", "lattice-engineer", "molecular-engineer", "quantum-materials-integrator", "additive-manufacturing-engineer", "fea-simulation-engineer", "computational-am-scientist", "systems-architect-mbse"]);
@@ -170,6 +172,22 @@ export const APPROVED_AGENT_TOOLS = [
           from: { type: "string", description: "Optional inclusive UTC ISO date/time." },
           to: { type: "string", description: "Optional inclusive UTC ISO date/time." },
           limit: { type: "integer", minimum: 1, maximum: 25 },
+        },
+        required: ["keyword"],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "search_company_database",
+      description: "For Rocky only, search bounded owner-owned Boardroom messages, historical agent memory, Vault file metadata, indexed archive entries, and Ledger evidence by keyword. Returns source references, short redacted excerpts, and carefully labeled hashes; never raw file bytes, credentials, SQL, or Dynamic Root source. Phone storage is NOT included.",
+      parameters: {
+        type: "object",
+        properties: {
+          keyword: { type: "string", description: "Two or more characters; a specific artifact name, hash fragment, claim, or research term." },
+          limitPerSource: { type: "integer", minimum: 1, maximum: 5 },
         },
         required: ["keyword"],
         additionalProperties: false,
@@ -631,7 +649,7 @@ export function reviewGcodeProgram(gcode: string, machineProfile = "unspecified"
   };
 }
 
-async function executeApprovedTool(agentSlug: string, userId: number, call: ToolCall) {
+async function executeApprovedTool(agentSlug: string, userId: number, call: ToolCall, sessionId?: number) {
   const name = call.function?.name;
   if (name === "apply_dynamic_root") {
     if (!AUTHORIZED_ROOT_AGENTS.has(agentSlug.toLowerCase())) return { ok: false, error: "Tool denied: this agent is not authorized for the restricted Root-backed operation." };
@@ -832,7 +850,30 @@ async function executeApprovedTool(agentSlug: string, userId: number, call: Tool
     if (to && Number.isNaN(to.valueOf())) return { ok: false, error: "Tool denied: invalid to date; use an ISO UTC date/time." };
     if (from && to && from > to) return { ok: false, error: "Tool denied: from date must not be later than to date." };
     const results = await searchOwnedVaultArchive({ ownerId: userId, vaultDocumentId, keyword, from, to, limit: Math.min(Math.max(Number(args.limit) || 25, 1), 25) });
-    return { ok: true, tool: name, authorization: "owner-scoped-read-only", provenance: "indexed-derived-Slack-export", results };
+    return { ok: true, tool: name, authorization: "owner-scoped-read-only", provenance: "indexed-derived-managed-archive", results: results.map(row => ({ ...row, content: evidenceExcerpt(row.content) })) };
+  }
+  if (name === "search_company_database") {
+    const requestId = randomUUID();
+    const session = Number.isSafeInteger(sessionId) && sessionId! > 0 ? await getOwnedSession(sessionId!, userId) : null;
+    const allowed = agentSlug === "research-retrieval-agent" && Boolean(session?.isActive) && consumeLedgerRateLimit(userId, agentSlug);
+    const auditBase = { requestId, userId, conversationId: session?.id ?? 0, agentSlug,
+      operation: "research.database.search", targetRecordId: null, targetArtifactId: null };
+    if (!allowed) {
+      await appendLedgerAccessAudit({ ...auditBase, decision: "denied", reasonCode: "rocky_active_owner_session_required", retrievedCount: 0, latencyMs: 0 });
+      return { ok: false, tool: name, error: "Tool denied: Rocky requires an active owner Boardroom session and available search quota." };
+    }
+    const startedAt = Date.now();
+    try {
+      const args = JSON.parse(call.function?.arguments || "{}");
+      const result = await searchRockyDatabaseEvidence(userId, args.keyword, args.limitPerSource);
+      await appendLedgerAccessAudit({ ...auditBase, decision: "allowed", reasonCode: "owner_scoped_database_projection",
+        retrievedCount: result.records.length, latencyMs: Date.now() - startedAt });
+      return { ok: true, tool: name, result };
+    } catch {
+      await appendLedgerAccessAudit({ ...auditBase, decision: "error", reasonCode: "search_invalid_or_unavailable",
+        retrievedCount: 0, latencyMs: Date.now() - startedAt });
+      return { ok: false, tool: name, error: "Database search failed or the search phrase is invalid; no private database details were exposed." };
+    }
   }
   if (name !== "get_read_only_ledger_context") {
     return { ok: false, error: "Tool denied: the requested tool is not approved for this Boardroom." };
@@ -861,6 +902,7 @@ async function executeApprovedTool(agentSlug: string, userId: number, call: Tool
 export async function runAgentWithApprovedTools(input: {
   agentSlug: string;
   userId: number;
+  sessionId?: number;
   model?: string;
   maxTokens?: number;
   messages: LLMMessage[];
@@ -881,7 +923,7 @@ export async function runAgentWithApprovedTools(input: {
     if (!toolCalls.length || round === MAX_TOOL_ROUNDS) return lastResponse;
     messages.push({ role: "assistant", content: message.content ?? "", tool_calls: toolCalls });
     for (const call of toolCalls.slice(0, 3)) {
-      const result = await executeApprovedTool(input.agentSlug, input.userId, call);
+      const result = await executeApprovedTool(input.agentSlug, input.userId, call, input.sessionId);
       messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(result) });
     }
   }
