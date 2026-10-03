@@ -3,7 +3,7 @@ import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
 import { RECOVERED_AGENT_PROFILES, SOURCE_BACKED_AGENT_PROFILES } from "../shared/axi";
 import { BOARDROOM_LEADER_SLUGS } from "./agentHierarchy";
-import { chiefPlanSchema, chiefReviewSchema, requestsExternalAction, validateChiefPlan } from "./autonomyChief";
+import { chiefPlanSchema, chiefReviewSchema, requestsExternalAction, selectChiefMission, validateChiefPlan, type Mission } from "./autonomyChief";
 import { readFileSync } from "node:fs";
 
 const makeContext = (id: number, role: "user" | "admin"): TrpcContext => ({
@@ -48,6 +48,17 @@ describe("Chief of Autonomy: real agent, safe internal work orders", () => {
     expect(requestsExternalAction("Email report to a customer")).toBe(true);
     expect(requestsExternalAction("Grant access to outside recipients")).toBe(true);
     expect(requestsExternalAction("Execute G-code on a machine")).toBe(true);
+  });
+
+  it("prioritizes Chairman work without resuming blocked or review-gated missions", () => {
+    const missions = [
+      { id: 1, dedupeKey: "hive:1:cycle:0", state: "queued" },
+      { id: 2, dedupeKey: "chairman:1:direct", state: "queued" },
+      { id: 3, dedupeKey: "conversation:1:direct", state: "review" },
+      { id: 4, dedupeKey: "chairman:1:blocked", state: "blocked" },
+    ] as Mission[];
+    expect(selectChiefMission(missions)?.id).toBe(2);
+    expect(selectChiefMission(missions.filter(m => m.state === "blocked" || m.state === "review"))).toBeNull();
   });
 
   it("denies mission creation and listing to non-owners, including unrelated administrators", async () => {

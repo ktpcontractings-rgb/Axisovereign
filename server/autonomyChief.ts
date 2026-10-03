@@ -34,6 +34,12 @@ type Plan = z.infer<typeof chiefPlanSchema>;
 type Review = z.infer<typeof chiefReviewSchema>;
 export type Mission = typeof autonomyMissions.$inferSelect;
 
+export function selectChiefMission(missions: Mission[], now = new Date()) {
+  const claimable = [...missions].sort((a, b) => a.id - b.id)
+    .filter(m => m.state === "queued" || (m.state === "active" && !!m.leaseExpiresAt && m.leaseExpiresAt < now));
+  return claimable.find(m => m.dedupeKey.startsWith("chairman:") || m.dedupeKey.startsWith("conversation:")) ?? claimable[0] ?? null;
+}
+
 const taskSchema = {
   type: "object", properties: {
     tasks: { type: "array", minItems: 1, maxItems: 4, items: { type: "object", properties: {
@@ -102,7 +108,7 @@ export async function claimChiefMission(input: { ownerId: number; workerId: numb
     missions = await db.select().from(autonomyMissions).where(and(eq(autonomyMissions.ownerId, input.ownerId), eq(autonomyMissions.workerId, input.workerId))).orderBy(desc(autonomyMissions.id)).limit(200);
   }
   const now = new Date();
-  const candidate = [...missions].reverse().find(m => m.state === "queued" || (m.state === "active" && m.leaseExpiresAt && m.leaseExpiresAt < now));
+  const candidate = selectChiefMission(missions, now);
   if (!candidate) return null;
   const claimed = await db.update(autonomyMissions).set({ state: "active", leaseExpiresAt: new Date(now.getTime() + LEASE_MS), sessionId: input.sessionId })
     .where(and(eq(autonomyMissions.ownerId, input.ownerId), eq(autonomyMissions.id, candidate.id), or(
