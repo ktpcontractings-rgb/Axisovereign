@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { APPROVED_AGENT_TOOLS, analyzeEngineeringText, buildDynamicRootOperationEnvelope, buildLicensingDiligenceBrief, buildNonconfidentialDataRoomIndex, classifyLicensingResponse, draftLicensingOutreach, generateReviewableGcodeDraft, isLedgerToolAuthorized, isRootToolAuthorized, isTdaToolAuthorized, planLicensingNextSteps, prepareFeaInput, reviewGcodeProgram, routeLicensingWorkstream } from "./agentTools";
+import { APPROVED_AGENT_TOOLS, analyzeEngineeringText, buildDynamicRootOperationEnvelope, buildLicensingDiligenceBrief, buildNonconfidentialDataRoomIndex, classifyLicensingResponse, draftLicensingOutreach, generateReviewableGcodeDraft, isArchiveToolAuthorized, isLedgerToolAuthorized, isRootToolAuthorized, isTdaToolAuthorized, planLicensingNextSteps, prepareFeaInput, reviewGcodeProgram, routeLicensingWorkstream } from "./agentTools";
 import { runTdaSequenceAnalysis } from "./tda/sequenceAnalysis";
 import { readFileSync } from "node:fs";
 
@@ -9,7 +9,7 @@ const rosterSource = readFileSync(new URL("../shared/axi.ts", import.meta.url), 
 
 describe("approved Boardroom agent tools", () => {
   it("exposes only the bounded read-only ledger tool", () => {
-    expect(APPROVED_AGENT_TOOLS).toHaveLength(16);
+    expect(APPROVED_AGENT_TOOLS).toHaveLength(18);
     expect(APPROVED_AGENT_TOOLS[0].function.name).toBe("apply_dynamic_root");
     expect(APPROVED_AGENT_TOOLS[1].function.name).toBe("analyze_engineering_text");
     expect(APPROVED_AGENT_TOOLS[2].function.name).toBe("run_tda_sequence_analysis");
@@ -17,15 +17,17 @@ describe("approved Boardroom agent tools", () => {
     expect(APPROVED_AGENT_TOOLS[4].function.name).toBe("request_agent_collaboration_handoff");
     expect(APPROVED_AGENT_TOOLS[5].function.name).toBe("get_read_only_ledger_context");
     expect(APPROVED_AGENT_TOOLS[6].function.name).toBe("recompute_ledger_artifact_hashes");
-    expect(APPROVED_AGENT_TOOLS[7].function.name).toBe("review_gcode_program");
-    expect(APPROVED_AGENT_TOOLS[8].function.name).toBe("generate_reviewable_gcode_draft");
-    expect(APPROVED_AGENT_TOOLS[9].function.name).toBe("build_licensing_diligence_brief");
-    expect(APPROVED_AGENT_TOOLS[10].function.name).toBe("plan_licensing_next_steps");
-    expect(APPROVED_AGENT_TOOLS[11].function.name).toBe("route_licensing_workstream");
-    expect(APPROVED_AGENT_TOOLS[12].function.name).toBe("build_nonconfidential_data_room_index");
-    expect(APPROVED_AGENT_TOOLS[13].function.name).toBe("record_licensing_interaction");
-    expect(APPROVED_AGENT_TOOLS[14].function.name).toBe("classify_licensing_response");
-    expect(APPROVED_AGENT_TOOLS[15].function.name).toBe("draft_licensing_outreach");
+    expect(APPROVED_AGENT_TOOLS[7].function.name).toBe("index_vault_archive");
+    expect(APPROVED_AGENT_TOOLS[8].function.name).toBe("search_vault_archive");
+    expect(APPROVED_AGENT_TOOLS[9].function.name).toBe("review_gcode_program");
+    expect(APPROVED_AGENT_TOOLS[10].function.name).toBe("generate_reviewable_gcode_draft");
+    expect(APPROVED_AGENT_TOOLS[11].function.name).toBe("build_licensing_diligence_brief");
+    expect(APPROVED_AGENT_TOOLS[12].function.name).toBe("plan_licensing_next_steps");
+    expect(APPROVED_AGENT_TOOLS[13].function.name).toBe("route_licensing_workstream");
+    expect(APPROVED_AGENT_TOOLS[14].function.name).toBe("build_nonconfidential_data_room_index");
+    expect(APPROVED_AGENT_TOOLS[15].function.name).toBe("record_licensing_interaction");
+    expect(APPROVED_AGENT_TOOLS[16].function.name).toBe("classify_licensing_response");
+    expect(APPROVED_AGENT_TOOLS[17].function.name).toBe("draft_licensing_outreach");
     expect(APPROVED_AGENT_TOOLS[0].function.parameters.additionalProperties).toBe(false);
     expect(toolSource).toContain("owner-scoped-read-only");
     expect(toolSource).toContain("artifact-digest-not-recomputed");
@@ -81,6 +83,9 @@ describe("approved Boardroom agent tools", () => {
     expect(isLedgerToolAuthorized("david-thompson")).toBe(true);
     expect(isLedgerToolAuthorized("cyrus")).toBe(false);
     expect(isLedgerToolAuthorized("marcus-chen")).toBe(false);
+    expect(isArchiveToolAuthorized("research-retrieval-agent")).toBe(true);
+    expect(isArchiveToolAuthorized("sigma")).toBe(true);
+    expect(isArchiveToolAuthorized("cyrus")).toBe(false);
     expect(isRootToolAuthorized("sigma")).toBe(true);
     expect(isRootToolAuthorized("archimedes")).toBe(true);
     expect(isRootToolAuthorized("lattice-engineering-agent")).toBe(true);
@@ -94,6 +99,7 @@ describe("approved Boardroom agent tools", () => {
     expect(isTdaToolAuthorized("sigma")).toBe(true);
     expect(isTdaToolAuthorized("cyrus")).toBe(false);
     expect(rosterSource).toContain("DOT weld-inspection workflow");
+    expect(rosterSource).toContain('slug: "research-retrieval-agent"');
     expect(toolSource).toContain("AUTHORIZED_TDA_AGENTS");
   });
 

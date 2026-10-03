@@ -131,6 +131,7 @@ import { transcribeAudio } from "./_core/voiceTranscription";
 import { buildLiveHiveRunHash, inferHiveOpportunitySector, mayCreateHiveOpportunity, prioritizeSourceBackedHiveSpecialists, type ObservedHiveResponse } from "./hiveCycle";
 import { BUILD_TO_TEST_PLAN, BUILD_TO_TEST_PLAN_VERSION } from "../shared/buildToTestPlan";
 import { buildToTestReleaseBlocker, nextReadyWorkCodes, normalizedStringArray, workItemCompletionError, workItemPredecessorError, workItemTransitionError } from "./buildToTestGuards";
+import { indexManagedVaultArchive, searchOwnedVaultArchive } from "./vaultArchiveSearch";
 
 const sha256 = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
 const canonicalJson = (value: unknown): string => {
@@ -584,6 +585,22 @@ const vaultRouter = router({
     await appendLedgerEntry({ eventType: "verification", description: `Vault document ${document.fileName} was marked ${input.status} by an administrator. The record concerns document intake status only; it does not establish technical validity, legal sufficiency, safety, performance, or release authorization.`, proofHash: reviewHash, relatedDocumentId: document.id, createdBy: ctx.user.id });
     return { success: true, reviewHash, status: input.status };
   }),
+  indexArchive: protectedProcedure.input(z.object({
+    vaultDocumentId: z.number().int().positive(),
+  })).mutation(async ({ ctx, input }) => {
+    try {
+      return await indexManagedVaultArchive({ ownerId: ctx.user.id, vaultDocumentId: input.vaultDocumentId });
+    } catch (error) {
+      throw new TRPCError({ code: "PRECONDITION_FAILED", message: error instanceof Error ? error.message : "Vault archive indexing failed." });
+    }
+  }),
+  searchArchive: protectedProcedure.input(z.object({
+    vaultDocumentId: z.number().int().positive().optional(),
+    keyword: z.string().trim().max(160).default(""),
+    from: z.coerce.date().optional(),
+    to: z.coerce.date().optional(),
+    limit: z.number().int().min(1).max(100).default(25),
+  })).query(async ({ ctx, input }) => searchOwnedVaultArchive({ ownerId: ctx.user.id, ...input })),
 });
 
 const filesRouter = router({

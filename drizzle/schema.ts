@@ -261,6 +261,25 @@ export const vaultDocuments = mysqlTable("vault_documents", {
   originalUpdatedAt: timestamp("originalUpdatedAt"),
 });
 
+/** Searchable, derived entries from a managed archive. Raw archive bytes remain in Vault storage. */
+export const vaultArchiveEntries = mysqlTable("vault_archive_entries", {
+  id: int("id").autoincrement().primaryKey(),
+  ownerId: int("ownerId").notNull(),
+  vaultDocumentId: int("vaultDocumentId").notNull(),
+  archivePath: varchar("archivePath", { length: 1024 }).notNull(),
+  sourceType: varchar("sourceType", { length: 64 }).notNull(),
+  channelName: varchar("channelName", { length: 256 }),
+  authorName: varchar("authorName", { length: 256 }),
+  messageTimestamp: timestamp("messageTimestamp"),
+  externalMessageId: varchar("externalMessageId", { length: 128 }),
+  content: longtext("content").notNull(),
+  contentHash: varchar("contentHash", { length: 64 }).notNull(),
+  metadata: json("metadata"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, table => ({
+  vaultArchiveEntryOwnerDocHash: uniqueIndex("vault_archive_entry_owner_doc_hash").on(table.ownerId, table.vaultDocumentId, table.contentHash),
+}));
+
 export const forensicEvents = mysqlTable("forensic_events", {
   id: int("id").autoincrement().primaryKey(),
   action: varchar("action", { length: 128 }).notNull(),

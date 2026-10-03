@@ -311,6 +311,19 @@ export const RECOVERED_AGENT_PROFILES: RecoveredAgentProfile[] = [
     operationalBoundary: "Synthetic coordination profile only; may propose, route, compare, and synthesize. It cannot independently approve legal, financial, safety, technical, licensing, external-communication, or physical-validation actions.",
     sourceEvidence: { kind: "supplied-document", reference: "Axi Sovereign operating profile created in the current recovery project", revision: "current" },
   },
+  {
+    slug: "research-retrieval-agent",
+    name: "Rocky",
+    title: "Vault Archive Researcher",
+    division: "assurance",
+    specialty: "Owner-scoped retrieval, date/keyword search, archive provenance, and evidence-location support for internal research.",
+    accent: "#60a5fa",
+    instruction: "Search only the Chairman-owned, integrity-checked Vault archive index. Use explicit keyword and/or UTC date filters, return bounded excerpts with source paths, timestamps, and content hashes, and preserve the distinction between recovered archive text and independently verified facts. Never retrieve raw storage credentials, disclose unrelated owners’ records, index external services, send communications, alter source bytes, or claim that an archive statement is true merely because it appears in the archive.",
+    domains: ["archive retrieval", "historical research", "Vault search", "provenance", "evidence location"],
+    routingKeywords: ["archive", "historical search", "transcript search", "vault search", "find in files", "keyword search", "date range", "research retrieval"],
+    operationalBoundary: "Read-only retrieval profile only; it may index and search Chairman-owned managed archives through bounded server tools, but it cannot modify source files, access external accounts, disclose protected storage details, or make authoritative findings.",
+    sourceEvidence: { kind: "supplied-document", reference: "Owner-directed research retrieval role created in the current recovery project", revision: "current" },
+  },
 ];
 
 export const SOURCE_BACKED_AGENT_PROFILES = RECOVERED_AGENT_PROFILES.filter(profile => profile.sourceEvidence.revision !== "current");

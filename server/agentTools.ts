@@ -4,10 +4,12 @@ import { buildReadOnlyLedgerContext, createAgentCollaborationHandoff, getOwnedSe
 import { runTdaSequenceAnalysis } from "./tda/sequenceAnalysis";
 import { DynamicRootMonolith } from "./dynamic-root/dynamicRootMonolith";
 import { CalibrationEngine } from "./dynamic-root/Calibration";
+import { indexManagedVaultArchive, searchOwnedVaultArchive } from "./vaultArchiveSearch";
 
 const AUTHORIZED_LEDGER_AGENTS = new Set(["sigma", "archimedes", "sarah-mitchell", "david-thompson"]);
 const AUTHORIZED_ROOT_AGENTS = new Set(["sigma", "archimedes", "lattice-engineering-agent", "lattice-engineer", "molecular-engineer", "quantum-materials-integrator", "additive-manufacturing-engineer", "fea-simulation-engineer", "computational-am-scientist", "systems-architect-mbse"]);
 const AUTHORIZED_TDA_AGENTS = new Set(["molecular-engineer", "lattice-engineer", "lattice-engineering-agent", "sigma", "archimedes"]);
+const AUTHORIZED_ARCHIVE_AGENTS = new Set(["research-retrieval-agent", "sigma", "archimedes", "sarah-mitchell", "david-thompson"]);
 const MAX_TOOL_ROUNDS = 2;
 const MAX_LICENSE_TEXT = 4_000;
 const MAX_QUERY_LENGTH = 240;
@@ -136,6 +138,40 @@ export const APPROVED_AGENT_TOOLS = [
           limit: { type: "integer", minimum: 1, maximum: 12 },
         },
         required: ["query"],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "index_vault_archive",
+      description: "Index a Chairman-owned managed Slack export already stored in the Axi-Sovereign Vault. The operation is read-only, bounded, SHA-256 checked, and stores only searchable derived message entries; it never exposes storage keys or sends data externally.",
+      parameters: {
+        type: "object",
+        properties: {
+          vaultDocumentId: { type: "integer", minimum: 1 },
+        },
+        required: ["vaultDocumentId"],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "search_vault_archive",
+      description: "Search the Chairman-owned indexed Slack archive by keyword and/or UTC date range. Returns bounded message excerpts with channel, author, timestamp, source path, and content hash; never returns storage URLs, keys, raw archive bytes, or unrelated owners’ records.",
+      parameters: {
+        type: "object",
+        properties: {
+          vaultDocumentId: { type: "integer", minimum: 1 },
+          keyword: { type: "string", description: "Keyword, channel, or author search term; maximum 160 characters." },
+          from: { type: "string", description: "Optional inclusive UTC ISO date/time." },
+          to: { type: "string", description: "Optional inclusive UTC ISO date/time." },
+          limit: { type: "integer", minimum: 1, maximum: 25 },
+        },
+        required: ["keyword"],
         additionalProperties: false,
       },
     },
@@ -769,6 +805,35 @@ async function executeApprovedTool(agentSlug: string, userId: number, call: Tool
     const report = await recomputeLedgerArtifactHashes(userId, agentSlug, query, safeLimit(args.limit));
     return { ok: true, tool: name, authorization: "owner-scoped-read-only", evidence_status: "artifact-digest-recomputed-only-when-bytes-available", report };
   }
+  if (name === "index_vault_archive") {
+    if (!AUTHORIZED_ARCHIVE_AGENTS.has(agentSlug.toLowerCase())) return { ok: false, error: "Tool denied: this agent is not authorized to index Vault archives." };
+    let args: Record<string, unknown> = {};
+    try { args = JSON.parse(call.function?.arguments || "{}"); } catch { return { ok: false, error: "Tool denied: malformed Vault archive indexing arguments." }; }
+    const vaultDocumentId = Number(args.vaultDocumentId);
+    if (!Number.isInteger(vaultDocumentId) || vaultDocumentId < 1) return { ok: false, error: "Tool denied: a valid Vault document ID is required." };
+    try {
+      const result = await indexManagedVaultArchive({ ownerId: userId, vaultDocumentId });
+      return { ok: true, tool: name, authorization: "owner-scoped-read-only", provenance: "derived-index-from-integrity-checked-managed-Vault-object", result };
+    } catch (error) {
+      return { ok: false, tool: name, authorization: "owner-scoped-read-only", error: error instanceof Error ? error.message.slice(0, 240) : "Vault archive indexing failed." };
+    }
+  }
+  if (name === "search_vault_archive") {
+    if (!AUTHORIZED_ARCHIVE_AGENTS.has(agentSlug.toLowerCase())) return { ok: false, error: "Tool denied: this agent is not authorized to search Vault archives." };
+    let args: Record<string, unknown> = {};
+    try { args = JSON.parse(call.function?.arguments || "{}"); } catch { return { ok: false, error: "Tool denied: malformed Vault archive search arguments." }; }
+    const keyword = typeof args.keyword === "string" ? args.keyword.trim().slice(0, 160) : "";
+    const vaultDocumentId = args.vaultDocumentId === undefined ? undefined : Number(args.vaultDocumentId);
+    if (!keyword && !args.from && !args.to) return { ok: false, error: "Tool denied: provide a keyword or date range; unbounded archive dumps are not permitted." };
+    if (vaultDocumentId !== undefined && (!Number.isInteger(vaultDocumentId) || vaultDocumentId < 1)) return { ok: false, error: "Tool denied: invalid Vault document ID." };
+    const from = typeof args.from === "string" ? new Date(args.from) : undefined;
+    const to = typeof args.to === "string" ? new Date(args.to) : undefined;
+    if (from && Number.isNaN(from.valueOf())) return { ok: false, error: "Tool denied: invalid from date; use an ISO UTC date/time." };
+    if (to && Number.isNaN(to.valueOf())) return { ok: false, error: "Tool denied: invalid to date; use an ISO UTC date/time." };
+    if (from && to && from > to) return { ok: false, error: "Tool denied: from date must not be later than to date." };
+    const results = await searchOwnedVaultArchive({ ownerId: userId, vaultDocumentId, keyword, from, to, limit: Math.min(Math.max(Number(args.limit) || 25, 1), 25) });
+    return { ok: true, tool: name, authorization: "owner-scoped-read-only", provenance: "indexed-derived-Slack-export", results };
+  }
   if (name !== "get_read_only_ledger_context") {
     return { ok: false, error: "Tool denied: the requested tool is not approved for this Boardroom." };
   }
@@ -826,6 +891,10 @@ export async function runAgentWithApprovedTools(input: {
 
 export function isLedgerToolAuthorized(agentSlug: string) {
   return AUTHORIZED_LEDGER_AGENTS.has(agentSlug.toLowerCase());
+}
+
+export function isArchiveToolAuthorized(agentSlug: string) {
+  return AUTHORIZED_ARCHIVE_AGENTS.has(agentSlug.toLowerCase());
 }
 
 export function isRootToolAuthorized(agentSlug: string) {
