@@ -86,4 +86,22 @@ public final class LocalIndex extends SQLiteOpenHelper {
         }
         return hits;
     }
+
+    /** No arbitrary server-selected path: only an indexed, accessible shared-storage regular file. */
+    public File indexedFile(String relativePath) throws IOException {
+        if (!Environment.isExternalStorageManager() || relativePath == null || relativePath.length() > 512 ||
+            relativePath.isEmpty() || relativePath.startsWith("/") || relativePath.contains("\\") || relativePath.indexOf('\0') >= 0)
+            throw new SecurityException("Invalid indexed file path.");
+        for (String part : relativePath.split("/", -1))
+            if (part.isEmpty() || part.equals(".") || part.equals("..")) throw new SecurityException("Invalid indexed file path.");
+        try (Cursor cursor = getReadableDatabase().rawQuery("SELECT path FROM files WHERE path=? LIMIT 1", new String[]{relativePath})) {
+            if (!cursor.moveToFirst()) throw new SecurityException("File was not in the local index.");
+        }
+        File root = Environment.getExternalStorageDirectory().getCanonicalFile();
+        File file = new File(root, relativePath).getCanonicalFile();
+        if (!file.getPath().startsWith(root.getPath() + File.separator) || !file.isFile() || !file.canRead() ||
+            file.length() < 1 || file.length() > 5L * 1024L * 1024L)
+            throw new SecurityException("Indexed file is no longer readable or exceeds 5 MB.");
+        return file;
+    }
 }

@@ -13,6 +13,7 @@ export default function PhoneFilesPage() {
   const pairing = trpc.phone.createPairing.useMutation();
   const revoke = trpc.phone.revoke.useMutation({ onSuccess: () => utils.phone.devices.invalidate() });
   const search = trpc.phone.search.useMutation();
+  const importArtifact = trpc.phone.importArtifact.useMutation();
   const [keyword, setKeyword] = useState("");
   const [deviceId, setDeviceId] = useState<number | undefined>();
   const [reveal, setReveal] = useState(false);
@@ -21,7 +22,7 @@ export default function PhoneFilesPage() {
       <header className="flex items-start gap-3"><Smartphone className="mt-1 h-7 w-7 text-emerald-400" aria-hidden="true"/><div>
         <p className="text-xs uppercase tracking-[0.2em] text-emerald-400">Owner-only · Rocky companion</p>
         <h1 className="mt-1 text-3xl font-semibold">Find files on your Android phone</h1>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">The index remains on each phone. Only a temporary search term and up to 20 matching file names/metadata per phone pass through this site while the companion is open and online. No complete index or file contents are uploaded.</p>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-400">The index remains on each phone. Search passes at most 20 matching filenames per phone. You or Rocky can import <strong>one requested indexed file at a time</strong> (up to 5 MB) into your private Vault while the updated companion is open and online. No complete index is uploaded.</p>
       </div></header>
       {devices.error ? <Card className="border-red-600/40 bg-red-950/20"><CardContent className="py-5 text-red-200">Owner access is required. {devices.error.message}</CardContent></Card> : null}
       <div className="grid gap-4 md:grid-cols-2">
@@ -48,9 +49,11 @@ export default function PhoneFilesPage() {
         {search.data?.status === "offline" ? <p className="mt-4 flex items-center gap-2 text-amber-300"><Unplug className="h-4 w-4"/>No paired phone is active. Open the companion and leave it on the search screen.</p> : null}
         {search.data?.status === "timeout" ? <p className="mt-4 text-amber-300">Phone did not answer in time. Reopen the companion and try again.</p> : null}
         {search.data?.status === "answered" && !search.data.matches.length ? <p className="mt-4 text-slate-400">No accessible phone filenames matched. Try a shorter keyword; private app folders are outside Android's access.</p> : null}
-        <div className="mt-4 space-y-2">{search.data?.matches.map((hit, i) => <div key={`${hit.deviceId}-${hit.relativePath}-${i}`} className="rounded-lg border border-slate-800 p-3 text-sm"><div className="flex gap-2"><HardDrive className="h-4 w-4 shrink-0 text-emerald-400"/><span className="break-all font-medium text-white">{hit.name}</span></div><p className="mt-1 break-all text-slate-400">{hit.deviceName}: {hit.relativePath}</p><p className="mt-1 text-xs text-slate-500">{hit.sizeBytes.toLocaleString()} bytes · Modified {new Date(hit.modifiedAt).toLocaleString()} · Location only, contents not validated</p></div>)}</div>
+        <div className="mt-4 space-y-2">{search.data?.matches.map((hit, i) => <div key={`${hit.deviceId}-${hit.relativePath}-${i}`} className="rounded-lg border border-slate-800 p-3 text-sm"><div className="flex gap-2"><HardDrive className="h-4 w-4 shrink-0 text-emerald-400"/><span className="break-all font-medium text-white">{hit.name}</span></div><p className="mt-1 break-all text-slate-400">{hit.deviceName}: {hit.relativePath}</p><p className="mt-1 text-xs text-slate-500">{hit.sizeBytes.toLocaleString()} bytes · Modified {new Date(hit.modifiedAt).toLocaleString()} · Search result only</p><Button className="mt-2" size="sm" variant="outline" disabled={importArtifact.isPending || hit.sizeBytes < 1 || hit.sizeBytes > 5 * 1024 * 1024} onClick={() => importArtifact.mutate({ deviceId: hit.deviceId, relativePath: hit.relativePath })}>{importArtifact.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}Import this file into private Vault</Button></div>)}</div>
+        {importArtifact.data ? <p role="status" className="mt-4 text-sm text-emerald-300">{importArtifact.data.status === "imported" ? `One file imported into your Vault as document #${importArtifact.data.vaultDocumentId}. Rocky can now check its actual bytes.` : `Not imported (${importArtifact.data.status}). Keep the updated phone companion open and retry.`}</p> : null}
+        {importArtifact.error ? <p role="alert" className="mt-4 text-sm text-red-300">Import failed: {importArtifact.error.message}</p> : null}
       </CardContent></Card>
-      <p className="border-t border-slate-800 pt-4 text-xs leading-6 text-slate-500">Ask <Link href="/boardroom" className="text-emerald-400 underline">Rocky in the Boardroom</Link> to find a file on a paired phone. Android cannot expose another app's private storage, passwords, or cloud accounts to this companion. A matching filename is evidence of location, not cryptographic proof or physical validation.</p>
+      <p className="border-t border-slate-800 pt-4 text-xs leading-6 text-slate-500">Ask <Link href="/boardroom" className="text-emerald-400 underline">Rocky in the Boardroom</Link> to find and import one file on a paired phone. Android cannot expose another app's private storage, passwords, or cloud accounts to this companion. A matching filename is only a location lead; a byte hash match is not proof of technical or physical validity.</p>
     </div>
   </main></DashboardLayout>;
 }

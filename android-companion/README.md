@@ -1,6 +1,6 @@
 # Rocky Phone Companion (Android test build)
 
-**Purpose:** Find accessible files on an Android phone by name without selecting them one by one. The app is a separate, owner-paired companion for the Axi-Sovereign website. It does **not** import the phone's index into the company database.
+**Purpose:** Find accessible files on an Android phone by name, then retrieve one specifically requested indexed file for internal byte-integrity review. The app is a separate, owner-paired companion for the Axi-Sovereign website. It does **not** import the phone's index into the company database.
 
 ## Before installation
 
@@ -14,14 +14,14 @@
 2. Tap **Grant all-files access in Android Settings**, enable **Allow access to manage all files**, then return to the app.
 3. Tap **Build or refresh LOCAL file index**. The index resides in the app's private SQLite database on that phone. File **names, paths, sizes, and modification dates** are indexed; full file contents and hashes are **not** indexed or uploaded. Indexing stops at 100,000 files for bounded execution.
 4. Open the **current Axi-Sovereign project preview**, sign in as the owner, and visit **Phone Files** in the sidebar. Tap **Create one-time pairing code**. In the Android app, use the **exact server address shown on that page** and enter the one-time code; the code expires after five minutes. The token is stored with Android Keystore encryption; it can be revoked on the website.
-5. Keep the app open. Search from **Phone Files**, or ask Rocky in the Boardroom to use the `search_phone_files` tool with a specific filename keyword. Online-only results include at most 20 matching metadata rows per phone. No file bytes are sent. A filename hit is **not evidence of content validity or engineering validation**.
-   Other active agents can call `request_rocky_file_search` with a keyword, source, and reason. The system records their request to Rocky and Rocky's bounded response back to that agent as two owner-scoped handoffs. They receive **locations only**, not elevated database/phone permissions or verified file contents.
+5. Keep the app open. Search from **Phone Files**, or ask Rocky in the Boardroom to use the `search_phone_files` tool. Search itself returns only at most 20 filenames per phone. To retrieve the bytes, use **Import this file into private Vault** beside a search hit or ask Rocky to use `request_rocky_phone_artifact` with the device ID and exact path from the hit. The updated companion reads **one indexed file at a time, up to 5 MB**, and sends it to the owner's private Vault; it never uploads the full phone index. The older metadata-only APK cannot answer this request and must be replaced with the updated APK.
+   Other active agents can call `request_rocky_file_search` and then `request_rocky_phone_artifact` (or for an existing managed Vault file, `request_rocky_artifact_review`). Both request and bounded response are recorded as owner-scoped internal handoffs. The asking agent receives a byte hash, a bounded text excerpt where allowed, and provenance—not storage credentials, raw bytes or extra database permissions.
 6. To stop access, tap **Unpair** beside the phone on the website. For local cleanup, tap **Forget pairing on this phone** in the app. Uninstalling removes the on-device index; unpair the server token separately.
 
 ## Security and data path
 
 - Pairing is created by an authenticated owner-only website route. The site stores a digest of the 128-bit single-use code for five minutes and a digest of a 256-bit device token. The raw code and token are never persisted by the site.
-- Each active app polls the corresponding Axi-Sovereign HTTPS preview or stable host. The site holds one 35-second filename query and at most 20 matching metadata rows per device, and deletes them after answering the owner/agent. No full index, file content, cloud credentials, or Dynamic Root substance is transferred.
+- Each active app polls the corresponding Axi-Sovereign HTTPS preview or stable host. Filename queries and their bounded results expire; one-file import requests also expire and can be answered only once by the correct paired device. Only an explicitly requested indexed file up to 5 MB is sent to the private managed Vault for SHA-256 and source review. A phone-supplied file's origin remains a device claim, not an independent authenticity proof. No full index, cloud credentials, or Dynamic Root substance is deliberately transferred. Restricted file names/source types yield hash-only review.
 - Data is fetched only while Android grants the storage permission and the app is foregrounded. Android may further restrict access based on device policy. The actual owner's phone permission grant and live pairing **have not been tested from the sandbox**.
 - The stable `manus.space` site may still run an older deployment. Use the **exact live preview server address displayed beside the pairing code**. Pairing to a site without `/api/phone/poll` will not work. No phone should be considered searchable until an on-device query completes.
 

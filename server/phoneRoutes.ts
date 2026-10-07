@@ -1,5 +1,6 @@
 import express, { type Express, type Request, type Response } from "express";
 import { authenticatedPhone, claimPhonePairing, pollPhone, postPhoneResults } from "./phoneRelay";
+import { receivePhoneArtifact } from "./phoneArtifactRelay";
 
 const MAX_BODY = 20_000;
 function fail(res: Response, status = 400, message = "Request rejected.") {
@@ -36,5 +37,12 @@ export function registerPhoneRoutes(app: Express) {
     if (typeof requestId !== "string" || !/^[a-f0-9-]{36}$/i.test(requestId)) return fail(res);
     try { await withPhone(req, res, deviceId => postPhoneResults(deviceId, requestId, req.body?.matches)); }
     catch { fail(res, 400, "Invalid or expired bounded result."); }
+  });
+  app.post("/api/phone/artifact/:requestId", express.raw({ type: "application/octet-stream", limit: "5mb" }), async (req, res) => {
+    if (req.header("content-type") !== "application/octet-stream" || !Buffer.isBuffer(req.body)) return fail(res, 415, "A bounded binary file is required.");
+    const requestId = req.params.requestId;
+    if (!/^[a-f0-9-]{36}$/i.test(requestId)) return fail(res);
+    try { await withPhone(req, res, deviceId => receivePhoneArtifact(deviceId, requestId, req.body as Buffer)); }
+    catch { fail(res, 400, "Phone artifact request expired, failed, or exceeded the bounded import limit."); }
   });
 }

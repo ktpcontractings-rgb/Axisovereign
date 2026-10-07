@@ -31,7 +31,9 @@ describe("reciprocal agent to Rocky file-search handoff", () => {
     expect(tools).toContain('"historical-or-archive-leads-only-no-managed-file"');
     expect(tools).toContain('reply.status === "answered" ? "completed" : "blocked"');
     expect(boardroom).toContain("request_rocky_file_search");
-    expect(boardroom).toContain("Do not demand an exact filename from the Chairman if a historical title is already known");
+    expect(boardroom).toContain("Do not ask the Chairman for a filename already known to memory");
+    expect(boardroom).toContain("request_rocky_artifact_review");
     expect(hive).toContain("request_rocky_file_search");
+    expect(hive).toContain("request_rocky_artifact_review");
   });
 });

@@ -1,0 +1,1 @@
+ALTER TABLE `phone_artifact_requests` MODIFY COLUMN `status` enum('pending','dispatched','receiving','answered','failed') NOT NULL DEFAULT 'pending';

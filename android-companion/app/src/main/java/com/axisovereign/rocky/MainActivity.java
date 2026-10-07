@@ -17,6 +17,8 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import org.json.JSONObject;
 import org.json.JSONArray;
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -49,7 +51,7 @@ public final class MainActivity extends Activity {
         int pad = (int)(24 * getResources().getDisplayMetrics().density); column.setPadding(pad, pad, pad, pad);
         scroll.addView(column); setContentView(scroll);
         addText(column, "ROCKY  /  PHONE FILE FINDER", 23, 0xff46dda3);
-        addText(column, "Local index • Read-only search • No bulk upload", 15, 0xffbecbd3);
+        addText(column, "Local index • On-demand one-file retrieval • No bulk upload", 15, 0xffbecbd3);
         addText(column, "1. Grant Android's broad 'Allow access to manage all files' permission. This app only indexes accessible shared file names, paths, sizes and dates; it cannot inspect other apps' private data.", 15, 0xffd3dbe0);
         addButton(column, "Grant all-files access in Android Settings", () -> {
             try { startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
@@ -90,7 +92,7 @@ public final class MainActivity extends Activity {
             });
         });
         state = addText(column, "Not connected", 16, 0xfff2cc74);
-        addText(column, "3. Leave this screen open and connected. Rocky checks only when the companion is active; Android can pause network tasks when an app closes. Search results send at most 20 matching file metadata records per query, never file bytes.", 15, 0xffb6c4cc);
+        addText(column, "3. Leave this screen open and connected. Search sends at most 20 matching filenames. When you or an internal agent request one matching file, this app may read and send that one file (up to 5 MB) to your private Axi-Sovereign Vault for hash checking and bounded review. The full index stays on this phone. Unpair to stop access.", 15, 0xffb6c4cc);
         addButton(column, "Forget pairing on this phone", () -> {
             tokens.clear(); setState("Pairing removed locally. Also select Unpair on the website to revoke the server token.");
         });
@@ -115,9 +117,15 @@ public final class MainActivity extends Activity {
                     JSONObject response = request(server, "GET", "/api/phone/poll", null, token);
                     if (!response.isNull("job")) {
                         JSONObject job = response.getJSONObject("job");
-                        JSONArray hits = index.search(job.getString("keyword"));
-                        request(server, "POST", "/api/phone/result", new JSONObject().put("requestId", job.getString("id")).put("matches", hits), token);
-                        setState("Answered an owner request with " + hits.length() + " file locations; no file contents sent.");
+                        if ("artifact".equals(job.optString("kind"))) {
+                            File file = index.indexedFile(job.getString("relativePath"));
+                            uploadIndexedFile(server, token, job.getString("id"), file);
+                            setState("Sent one requested indexed file to the private Vault for byte verification. Full index stayed local.");
+                        } else {
+                            JSONArray hits = index.search(job.getString("keyword"));
+                            request(server, "POST", "/api/phone/result", new JSONObject().put("requestId", job.getString("id")).put("matches", hits), token);
+                            setState("Answered an owner request with " + hits.length() + " file locations; no contents sent by search.");
+                        }
                     }
                 } catch (Exception e) { setState("Connection unavailable. Reopen the website and verify pairing/network."); }
                 if (active) schedulePoll(3_000);
@@ -125,6 +133,23 @@ public final class MainActivity extends Activity {
         }, delayMs);
     }
     private boolean validServer(String server) { return PREVIEW.equals(server) || STABLE.equals(server); }
+    private void uploadIndexedFile(String server, String token, String requestId, File file) throws Exception {
+        if (!validServer(server) || !requestId.matches("[a-fA-F0-9-]{36}") || file.length() < 1 || file.length() > 5L * 1024L * 1024L)
+            throw new SecurityException("Invalid one-file request.");
+        HttpURLConnection conn = (HttpURLConnection) new URL(server + "/api/phone/artifact/" + requestId).openConnection();
+        conn.setInstanceFollowRedirects(false); conn.setConnectTimeout(8_000); conn.setReadTimeout(30_000);
+        conn.setRequestMethod("POST"); conn.setRequestProperty("Authorization", "Bearer " + token);
+        conn.setRequestProperty("Content-Type", "application/octet-stream");
+        conn.setDoOutput(true); conn.setFixedLengthStreamingMode(file.length());
+        try (InputStream input = new FileInputStream(file); OutputStream output = conn.getOutputStream()) {
+            byte[] buffer = new byte[32_768]; int size;
+            while ((size = input.read(buffer)) != -1) output.write(buffer, 0, size);
+        }
+        try {
+            if (conn.getResponseCode() != 200) throw new IllegalStateException("Phone import rejected");
+            try (InputStream response = conn.getInputStream()) { while (response.read() != -1) { /* drain */ } }
+        } finally { conn.disconnect(); }
+    }
     private JSONObject request(String server, String method, String path, JSONObject body, String token) throws Exception {
         if (!validServer(server)) throw new SecurityException("Unrecognized Axi-Sovereign server");
         URL url = new URL(server + path);

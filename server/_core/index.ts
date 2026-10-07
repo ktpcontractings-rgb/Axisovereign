@@ -35,7 +35,7 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 async function startServer() {
   const app = express();
   const server = createServer(app);
-  // Phone relay is metadata-only; mount its small parser before general uploads.
+  // Phone search uses a small JSON parser; one-file imports use a separate 5-MB binary parser. Mount both before general uploads.
   registerPhoneRoutes(app);
   // Configure body parser with larger size limit for file uploads
   app.use(express.json({ limit: "50mb" }));

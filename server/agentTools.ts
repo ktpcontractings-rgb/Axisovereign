@@ -9,6 +9,8 @@ import { indexManagedVaultArchive, searchOwnedVaultArchive } from "./vaultArchiv
 import { appendLedgerAccessAudit, consumeLedgerRateLimit } from "./ledgerCapabilities";
 import { evidenceExcerpt, searchRockyDatabaseEvidence } from "./rockyEvidenceSearch";
 import { searchOnlinePhones } from "./phoneRelay";
+import { RockyArtifactError, reviewOwnedVaultArtifact } from "./rockyArtifactReview";
+import { importPhoneArtifact, validPhoneRelativePath } from "./phoneArtifactRelay";
 
 const AUTHORIZED_LEDGER_AGENTS = new Set(["sigma", "archimedes", "sarah-mitchell", "david-thompson"]);
 const AUTHORIZED_ROOT_AGENTS = new Set(["sigma", "archimedes", "lattice-engineering-agent", "lattice-engineer", "molecular-engineer", "quantum-materials-integrator", "additive-manufacturing-engineer", "fea-simulation-engineer", "computational-am-scientist", "systems-architect-mbse"]);
@@ -118,7 +120,7 @@ export const APPROVED_AGENT_TOOLS = [
     type: "function",
     function: {
       name: "request_rocky_file_search",
-      description: "Ask Rocky to find a company file by keyword in the owner Vault/archive or a paired online phone. Persist the request and a bounded metadata-only answer as reciprocal handoffs. The asking agent does not gain Rocky's direct database/phone or Ledger permissions.",
+      description: "Ask Rocky to find a company file by keyword in the owner Vault/archive or a paired online phone. Persist the request and a bounded metadata-only answer as reciprocal handoffs. For managed Vault bytes, follow up with request_rocky_artifact_review using its numeric Vault ID. The asking agent does not gain Rocky's direct database/phone or Ledger permissions.",
       parameters: {
         type: "object",
         properties: {
@@ -140,6 +142,39 @@ export const APPROVED_AGENT_TOOLS = [
         objective: { type: "string", description: "Specific owner-requested internal R&D objective, 20–2500 characters." },
         constraints: { type: "string", description: "Evidence and approval constraints, at most 1500 characters." },
       }, required: ["objective", "constraints"], additionalProperties: false },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "request_rocky_artifact_review",
+      description: "Ask Rocky to retrieve an owner-managed Vault document by numeric ID, recompute SHA-256 from actual bytes and return a bounded, source-labeled PDF page/DOCX/text excerpt. Restricted source content stays withheld. Neither hash nor excerpt proves technical claims. First use file search if the ID is unknown.",
+      parameters: { type: "object", properties: {
+        documentId: { type: "integer", minimum: 1 },
+        page: { type: "integer", minimum: 1, maximum: 1000 },
+        reason: { type: "string", description: "The internal team's specific evidence need, without secrets." },
+      }, required: ["documentId", "reason"], additionalProperties: false },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "retrieve_vault_artifact",
+      description: "Rocky only: retrieve actual owner-managed Vault bytes server-side, recompute SHA-256, and read a bounded local PDF page/DOCX/text excerpt. No storage keys, URLs or raw bytes are returned. Historical metadata-only records cannot be retrieved.",
+      parameters: { type: "object", properties: {
+        documentId: { type: "integer", minimum: 1 }, page: { type: "integer", minimum: 1, maximum: 1000 },
+      }, required: ["documentId"], additionalProperties: false },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "request_rocky_phone_artifact",
+      description: "Request one accessible indexed file on an online owner-paired Android phone by device ID and exact relative path returned by phone search. Rocky imports that one file (maximum 5 MB) into the private owner Vault, recomputes SHA-256 and returns a bounded content review. This does not upload the phone index or claim physical validation; older companions cannot answer.",
+      parameters: { type: "object", properties: {
+        deviceId: { type: "integer", minimum: 1 }, relativePath: { type: "string", maxLength: 512 },
+        page: { type: "integer", minimum: 1, maximum: 1000 }, reason: { type: "string" },
+      }, required: ["deviceId", "relativePath", "reason"], additionalProperties: false },
     },
   },
   {
@@ -826,6 +861,95 @@ async function executeApprovedTool(agentSlug: string, userId: number, call: Tool
     return { ok: true, tool: name, missionId, status: "queued", executed: false, externalActionPerformed: false,
       nextExecution: "existing-four-hour-hive-schedule" };
   }
+  if (name === "request_rocky_phone_artifact") {
+    let args: Record<string, unknown>;
+    try { args = JSON.parse(call.function?.arguments || "{}"); } catch { return { ok: false, tool: name, error: "Invalid phone artifact request." }; }
+    const deviceId = args.deviceId;
+    const reason = typeof args.reason === "string" ? args.reason.trim() : "";
+    const page = args.page;
+    let relativePath: string;
+    try { relativePath = validPhoneRelativePath(args.relativePath); } catch { return { ok: false, tool: name, error: "Invalid indexed relative path." }; }
+    if (!Number.isSafeInteger(deviceId) || (deviceId as number) <= 0 || reason.length < 5 || reason.length > 400 ||
+        /dynamic\s+root|api[_ -]?key|private[_ -]?key|secret/i.test(reason) ||
+        (page !== undefined && (!Number.isSafeInteger(page) || (page as number) < 1 || (page as number) > 1000)))
+      return { ok: false, tool: name, error: "Provide a device, exact indexed path, valid page, and non-protected reason." };
+    const session = Number.isSafeInteger(sessionId) && sessionId! > 0 ? await getOwnedSession(sessionId!, userId) : null;
+    const caller = (await getRecoveredAgents()).find(agent => agent.slug === agentSlug && agent.status === "active");
+    if (!session?.isActive || !caller) return { ok: false, tool: name, error: "Active owner consultation required." };
+    const delegated = agentSlug !== "research-retrieval-agent";
+    let requestHandoffId: number | null = null;
+    if (delegated) {
+      const packet = JSON.stringify({ deviceId, relativePath, reason, boundary: "one-online-phone-file-max-5MB" });
+      requestHandoffId = await createAgentCollaborationHandoff({ ownerId: userId, sessionId: session.id,
+        fromAgentSlug: agentSlug, toAgentSlug: "research-retrieval-agent", collaborationType: "handoff",
+        objective: `Retrieve one indexed phone file from device ${deviceId}`, packet, status: "proposed",
+        handoffHash: createHash("sha256").update(packet).digest("hex"), sourceRef: `rocky-phone-artifact-request:boardroom-session:${session.id}` });
+    }
+    let result: Record<string, unknown>;
+    let status: "completed" | "blocked" = "blocked";
+    try {
+      const imported = await importPhoneArtifact(userId, deviceId as number, relativePath);
+      if (imported.status === "imported" && imported.vaultDocumentId) {
+        const review = await reviewOwnedVaultArtifact({ ownerId: userId, sessionId: session.id,
+          agentSlug: "research-retrieval-agent", documentId: imported.vaultDocumentId, page: page as number | undefined });
+        result = { ok: true, tool: name, status: "imported", vaultDocumentId: imported.vaultDocumentId, review };
+        status = "completed";
+      } else result = { ok: false, tool: name, status: imported.status, error: "Phone is offline, old companion cannot answer, or one-file import failed. No bytes were reviewed." };
+    } catch { result = { ok: false, tool: name, status: "unavailable", error: "Phone retrieval or audit failed; no file content was released." }; }
+    if (requestHandoffId !== null) {
+      const responsePacket = JSON.stringify(result);
+      await createAgentCollaborationHandoff({ ownerId: userId, sessionId: session.id,
+        fromAgentSlug: "research-retrieval-agent", toAgentSlug: agentSlug, collaborationType: "handoff",
+        objective: `Rocky one-file phone review from device ${deviceId}`, packet: responsePacket, status,
+        handoffHash: createHash("sha256").update(responsePacket).digest("hex"), sourceRef: `rocky-phone-artifact-reply:request:${requestHandoffId}` });
+      await completeRockyFileHandoff(userId, requestHandoffId, status);
+    }
+    return result;
+  }
+  if (name === "retrieve_vault_artifact" || name === "request_rocky_artifact_review") {
+    let args: Record<string, unknown>;
+    try { args = JSON.parse(call.function?.arguments || "{}"); } catch { return { ok: false, tool: name, error: "Malformed artifact review request." }; }
+    const documentId = args.documentId;
+    const page = args.page;
+    const reason = typeof args.reason === "string" ? args.reason.trim() : "";
+    const delegated = name === "request_rocky_artifact_review";
+    if (!Number.isSafeInteger(documentId) || (documentId as number) < 1 ||
+        (page !== undefined && (!Number.isSafeInteger(page) || (page as number) < 1 || (page as number) > 1000)) ||
+        (delegated && (reason.length < 5 || reason.length > 400 || /dynamic\s+root|api[_ -]?key|private[_ -]?key|secret/i.test(reason))))
+      return { ok: false, tool: name, error: "Provide a valid Vault document ID, PDF page, and bounded non-protected reason." };
+    const session = Number.isSafeInteger(sessionId) && sessionId! > 0 ? await getOwnedSession(sessionId!, userId) : null;
+    const caller = delegated ? (await getRecoveredAgents()).find(agent => agent.slug === agentSlug && agent.status === "active") : null;
+    if (!session?.isActive || (delegated ? !caller || agentSlug === "research-retrieval-agent" : agentSlug !== "research-retrieval-agent"))
+      return { ok: false, tool: name, error: "Only Rocky or an active agent asking Rocky within an owner consultation can inspect a Vault object." };
+    let requestHandoffId: number | null = null;
+    if (delegated) {
+      const packet = JSON.stringify({ documentId, page: page ?? 1, reason, boundary: "managed-owner-vault-bytes-only" });
+      requestHandoffId = await createAgentCollaborationHandoff({ ownerId: userId, sessionId: session.id,
+        fromAgentSlug: agentSlug, toAgentSlug: "research-retrieval-agent", collaborationType: "handoff",
+        objective: `Inspect managed Vault artifact ${documentId}`, packet, status: "proposed",
+        handoffHash: createHash("sha256").update(packet).digest("hex"), sourceRef: `rocky-artifact-request:boardroom-session:${session.id}` });
+    }
+    let result: Record<string, unknown>;
+    let handoffStatus: "completed" | "blocked" = "blocked";
+    try {
+      result = { ok: true, tool: name, authorization: "owner-scoped-audited-rocky-byte-review",
+        review: await reviewOwnedVaultArtifact({ ownerId: userId, sessionId: session.id, agentSlug: "research-retrieval-agent",
+          documentId: documentId as number, page: page as number | undefined }) };
+      handoffStatus = "completed";
+    } catch (error) {
+      result = { ok: false, tool: name, documentId, page: page ?? 1,
+        error: error instanceof RockyArtifactError ? error.message : "Managed artifact retrieval or audit failed; no contents were released." };
+    }
+    if (requestHandoffId !== null) {
+      const responsePacket = JSON.stringify(result);
+      await createAgentCollaborationHandoff({ ownerId: userId, sessionId: session.id,
+        fromAgentSlug: "research-retrieval-agent", toAgentSlug: agentSlug, collaborationType: "handoff",
+        objective: `Rocky artifact review for Vault ${documentId}`, packet: responsePacket, status: handoffStatus,
+        handoffHash: createHash("sha256").update(responsePacket).digest("hex"), sourceRef: `rocky-artifact-reply:request:${requestHandoffId}` });
+      await completeRockyFileHandoff(userId, requestHandoffId, handoffStatus);
+    }
+    return result;
+  }
   if (name === "request_rocky_file_search") {
     let args: Record<string, unknown>;
     try { args = JSON.parse(call.function?.arguments || "{}"); } catch { return { ok: false, tool: name, error: "Invalid Rocky request." }; }
@@ -855,7 +979,7 @@ async function executeApprovedTool(agentSlug: string, userId: number, call: Tool
         const reply = await searchOnlinePhones(userId, keyword);
         reasonCode = reply.status;
         status = reply.status === "answered" ? "completed" : "blocked";
-        findings = reply.matches.slice(0, 10).map(hit => ({ source: "paired_online_phone", device: hit.deviceName,
+        findings = reply.matches.slice(0, 10).map(hit => ({ source: "paired_online_phone", device: hit.deviceName, deviceId: hit.deviceId,
           name: evidenceExcerpt(hit.name), path: evidenceExcerpt(hit.relativePath), sizeBytes: hit.sizeBytes,
           modifiedAt: hit.modifiedAt, evidenceStatus: "location-only-not-validated" }));
       } else {

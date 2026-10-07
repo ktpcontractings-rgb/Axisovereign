@@ -396,6 +396,18 @@ export const phoneSearchRequests = mysqlTable("phone_search_requests", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
+/** One explicitly selected phone file is imported only on demand; no phone-wide index is stored here. */
+export const phoneArtifactRequests = mysqlTable("phone_artifact_requests", {
+  id: varchar("id", { length: 36 }).primaryKey(),
+  ownerId: int("ownerId").notNull(),
+  deviceId: int("deviceId").notNull(),
+  relativePath: varchar("relativePath", { length: 512 }).notNull(),
+  status: mysqlEnum("status", ["pending", "dispatched", "receiving", "answered", "failed"]).default("pending").notNull(),
+  vaultDocumentId: int("vaultDocumentId"),
+  expiresAt: timestamp("expiresAt").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
 /** Read-only continuity records from the original production Truth Tax verification ledger. */
 export const historicalTruthTaxLedger = mysqlTable("historical_truth_tax_ledger", {
   id: int("id").autoincrement().primaryKey(),

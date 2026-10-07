@@ -54,7 +54,7 @@ describe("Rocky owner-scoped database evidence search", () => {
     expect(tools).toContain("appendLedgerAccessAudit({ ...auditBase, decision: \"denied\"");
     expect(stream).toContain("sessionId: input.sessionId");
     expect(hive).toContain("sessionId: input.sessionId");
-    expect(profile).toContain("If no paired device is online, explicitly say so");
-    expect(profile).toContain("Phone storage is unavailable until the native permission-gated companion is installed");
+    expect(profile).toContain("Do not claim phone-byte access unless that specific import and subsequent review succeed");
+    expect(profile).toContain("the full index remains on the phone");
   });
 });

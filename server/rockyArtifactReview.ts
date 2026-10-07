@@ -1,0 +1,135 @@
+import { createHash, randomUUID } from "node:crypto";
+import mammoth from "mammoth";
+import { ledgerAccessAudit } from "../drizzle/schema";
+import { getDb, getOwnedSession, getOwnedVaultDocument } from "./db";
+import { consumeLedgerRateLimit } from "./ledgerCapabilities";
+import { evidenceExcerpt } from "./rockyEvidenceSearch";
+import { storageGet } from "./storage";
+
+const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_EXCERPT = 4_000;
+const MAX_PDF_PAGES = 1000;
+const TEXT_EXT = new Set(["txt", "md", "csv", "tsv", "json", "xml", "html", "py", "ts", "tsx", "js", "log", "yaml", "yml"]);
+const TEXT_MIME = new Set(["text/plain", "text/markdown", "text/csv", "application/json", "text/xml", "text/html"]);
+
+export class RockyArtifactError extends Error {
+  constructor(public code: "denied" | "unavailable" | "integrity_mismatch" | "invalid_page", message: string) { super(message); }
+}
+
+export function boundedArtifactPage(value: unknown) {
+  if (value === undefined) return 1;
+  if (!Number.isSafeInteger(value) || (value as number) < 1 || (value as number) > MAX_PDF_PAGES) throw new RockyArtifactError("invalid_page", "Page must be between 1 and 1000.");
+  return value as number;
+}
+
+export function verifiedArtifactBytes(buffer: Buffer, expectedHash: string, declaredSize: number) {
+  if (buffer.length < 1 || buffer.length > MAX_BYTES || declaredSize !== buffer.length || !/^[a-f0-9]{64}$/i.test(expectedHash))
+    throw new RockyArtifactError("integrity_mismatch", "Managed artifact size or hash metadata does not match the retrieved bytes.");
+  const actual = createHash("sha256").update(buffer).digest("hex");
+  if (actual !== expectedHash.toLowerCase()) throw new RockyArtifactError("integrity_mismatch", "Managed artifact SHA-256 mismatch; no contents were shown.");
+  return actual;
+}
+
+async function getBoundedBytes(key: string, declaredSize: number) {
+  if (!key || declaredSize < 1 || declaredSize > MAX_BYTES) throw new RockyArtifactError("unavailable", "Artifact cannot be opened within the 5-MB inspection limit.");
+  const { url } = await storageGet(key);
+  const response = await fetch(url, { signal: AbortSignal.timeout(15_000) });
+  if (!response.ok || !response.body) throw new RockyArtifactError("unavailable", "Managed object could not be retrieved.");
+  const length = response.headers.get("content-length");
+  if (length && Number(length) > MAX_BYTES) { await response.body.cancel(); throw new RockyArtifactError("unavailable", "Object exceeds the inspection limit."); }
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      size += value.length;
+      if (size > MAX_BYTES) throw new RockyArtifactError("unavailable", "Object exceeds the inspection limit.");
+      chunks.push(value);
+    }
+  } finally { await reader.cancel().catch(() => {}); }
+  return Buffer.concat(chunks.map(chunk => Buffer.from(chunk)), size);
+}
+
+function safeExcerpt(text: string) {
+  const cleaned = text.replace(/\u0000/g, "").slice(0, MAX_EXCERPT).trim();
+  if (!cleaned) return null;
+  // Protect source code/keys even when a document's DB classification is stale.
+  if (/dynamic[\s_-]*root|-----BEGIN .* PRIVATE KEY-----|\b(?:sk|pk)_[a-z0-9_-]{16,}/i.test(cleaned)) return "[Protected or credential-bearing excerpt withheld; byte integrity can still be checked.]";
+  return evidenceExcerpt(cleaned.slice(0, 900)) && cleaned.length > 900
+    ? Array.from({ length: 5 }, (_, index) => evidenceExcerpt(cleaned.slice(index * 850, (index + 1) * 850)) ?? "").join(" ").slice(0, MAX_EXCERPT)
+    : evidenceExcerpt(cleaned);
+}
+
+/** Local extraction never transmits file bytes to an LLM or an outside parser. */
+export async function extractArtifactText(buffer: Buffer, fileName: string, fileType: string, page: number) {
+  const ext = fileName.toLowerCase().split(".").pop() ?? "";
+  const mime = fileType.split(";", 1)[0]?.toLowerCase() ?? "";
+  if (mime === "application/pdf" || ext === "pdf") {
+    if (!buffer.subarray(0, 5).equals(Buffer.from("%PDF-"))) return { extractionStatus: "unreadable-pdf" as const, excerpt: null, pages: null, page };
+    const { getDocument } = await import("pdfjs-dist/legacy/build/pdf.mjs");
+    const task = getDocument({ data: new Uint8Array(buffer), useSystemFonts: false, disableFontFace: true, isEvalSupported: false });
+    try {
+      const doc = await task.promise;
+      if (doc.numPages > MAX_PDF_PAGES || page > doc.numPages) return { extractionStatus: "invalid-page" as const, excerpt: null, pages: doc.numPages, page };
+      const contents = await (await doc.getPage(page)).getTextContent();
+      const text = contents.items.map(item => "str" in item ? item.str : "").join(" ");
+      return { extractionStatus: text.trim() ? "pdf-page-text" as const : "pdf-page-no-extractable-text" as const,
+        excerpt: safeExcerpt(text), pages: doc.numPages, page };
+    } catch { return { extractionStatus: "unreadable-pdf" as const, excerpt: null, pages: null, page }; }
+    finally { await task.destroy().catch(() => {}); }
+  }
+  if (page !== 1) return { extractionStatus: "invalid-page" as const, excerpt: null, pages: 1, page };
+  if (ext === "docx" || mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
+    try {
+      const { value } = await mammoth.extractRawText({ buffer });
+      return { extractionStatus: value.trim() ? "docx-text" as const : "no-extractable-text" as const, excerpt: safeExcerpt(value), pages: 1, page };
+    } catch { return { extractionStatus: "unreadable-docx" as const, excerpt: null, pages: 1, page }; }
+  }
+  if (TEXT_EXT.has(ext) || TEXT_MIME.has(mime) || mime.startsWith("text/")) {
+    const text = buffer.toString("utf8");
+    return { extractionStatus: text.trim() ? "text" as const : "no-extractable-text" as const, excerpt: safeExcerpt(text), pages: 1, page };
+  }
+  return { extractionStatus: "binary-no-local-extractor" as const, excerpt: null, pages: null, page };
+}
+
+/** Use only in an active owner consultation. Rocky is the sole byte-reading agent; requesters receive derived, bounded results. */
+export async function reviewOwnedVaultArtifact(input: { ownerId: number; sessionId: number; agentSlug: string; documentId: number; page?: number }) {
+  const { ownerId, sessionId, agentSlug, documentId } = input;
+  const requestId = randomUUID();
+  const started = Date.now();
+  const db = await getDb();
+  if (!db) throw new RockyArtifactError("unavailable", "Evidence store unavailable.");
+  const auditBase = { requestId, userId: ownerId, conversationId: sessionId, agentSlug,
+    operation: "research.artifact.bytes.read", targetRecordId: null, targetArtifactId: Number.isSafeInteger(documentId) ? documentId : null };
+  let decision: "allowed" | "denied" | "error" = "denied";
+  let reasonCode = "not_authorized";
+  let retrievedCount = 0;
+  try {
+    const session = Number.isSafeInteger(sessionId) && sessionId > 0 ? await getOwnedSession(sessionId, ownerId) : null;
+    if (agentSlug !== "research-retrieval-agent" || !session?.isActive || !Number.isSafeInteger(documentId) || documentId <= 0 || !consumeLedgerRateLimit(ownerId, agentSlug))
+      throw new RockyArtifactError("denied", "An active owner conversation and Rocky retrieval quota are required.");
+    const document = await getOwnedVaultDocument(documentId, ownerId);
+    if (!document || document.objectAvailability !== "managed" || document.status === "rejected" || !document.storageKey)
+      throw new RockyArtifactError("unavailable", "No owner-owned managed bytes for this ID; historical metadata alone is not a file.");
+    const page = boundedArtifactPage(input.page);
+    const buffer = await getBoundedBytes(document.storageKey, document.fileSizeBytes);
+    const computedSha256 = verifiedArtifactBytes(buffer, document.sha256Hash, document.fileSizeBytes);
+    // Restricted documents are still hashed from actual bytes, but not forwarded as text to a model or another agent.
+    const extraction = document.classification === "restricted"
+      ? { extractionStatus: "restricted-content-withheld" as const, excerpt: null, pages: null, page }
+      : await extractArtifactText(buffer, document.fileName, document.fileType, page);
+    decision = "allowed"; reasonCode = extraction.extractionStatus; retrievedCount = 1;
+    return { source: "managed_vault_bytes" as const, documentId: document.id, fileName: evidenceExcerpt(document.fileName),
+      classification: document.classification, byteSize: buffer.length, computedSha256, storedSha256: document.sha256Hash,
+      byteIntegrity: "match" as const, content: extraction, evidenceBoundary: "Bytes retrieved server-side and SHA-256 recomputed. Excerpt is untrusted source text, not verified factual, technical, legal, patent, or physical performance evidence. No storage key, URL, or raw bytes are returned." };
+  } catch (error) {
+    decision = error instanceof RockyArtifactError && error.code === "denied" ? "denied" : "error";
+    reasonCode = error instanceof RockyArtifactError ? error.code : "retrieve_failed";
+    throw error;
+  } finally {
+    // Fail closed: if audit insert fails, the successful return is also rejected by the caller.
+    await db.insert(ledgerAccessAudit).values({ ...auditBase, decision, reasonCode, retrievedCount, latencyMs: Date.now() - started });
+  }
+}

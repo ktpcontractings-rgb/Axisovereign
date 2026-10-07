@@ -2,6 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { adminProcedure, router } from "./_core/trpc";
 import { createPhonePairing, listOwnerPhones, revokePhone, searchOnlinePhones } from "./phoneRelay";
+import { importPhoneArtifact } from "./phoneArtifactRelay";
 
 // The restored project's owner is database user #1 (verified against the
 // configured owner identity and the authenticated stable-domain session).
@@ -27,4 +28,6 @@ export const phoneRouter = router({
     .mutation(({ ctx, input }) => revokePhone(ctx.user.id, input.deviceId)),
   search: owner.input(z.object({ keyword: z.string().trim().min(2).max(160), deviceId: z.number().int().positive().optional() }))
     .mutation(({ ctx, input }) => searchOnlinePhones(ctx.user.id, input.keyword, input.deviceId)),
+  importArtifact: owner.input(z.object({ deviceId: z.number().int().positive(), relativePath: z.string().min(1).max(512) }))
+    .mutation(({ ctx, input }) => importPhoneArtifact(ctx.user.id, input.deviceId, input.relativePath)),
 });

@@ -11,7 +11,7 @@ describe("approved Boardroom agent tools", () => {
   it("exposes only enumerated approved tools, including Rocky's bounded database and phone searches", () => {
     expect(APPROVED_AGENT_TOOLS.map(tool => tool.function.name)).toEqual([
       "apply_dynamic_root", "analyze_engineering_text", "run_tda_sequence_analysis", "prepare_fea_input",
-      "request_agent_collaboration_handoff", "request_rocky_file_search", "queue_internal_chief_mission", "get_read_only_ledger_context", "recompute_ledger_artifact_hashes",
+      "request_agent_collaboration_handoff", "request_rocky_file_search", "queue_internal_chief_mission", "request_rocky_artifact_review", "retrieve_vault_artifact", "request_rocky_phone_artifact", "get_read_only_ledger_context", "recompute_ledger_artifact_hashes",
       "index_vault_archive", "search_vault_archive", "search_company_database", "search_phone_files", "review_gcode_program",
       "generate_reviewable_gcode_draft", "build_licensing_diligence_brief", "plan_licensing_next_steps",
       "route_licensing_workstream", "build_nonconfidential_data_room_index", "record_licensing_interaction",

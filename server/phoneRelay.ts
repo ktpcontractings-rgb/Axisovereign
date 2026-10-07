@@ -2,6 +2,7 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { and, desc, eq, gt, isNull, lt } from "drizzle-orm";
 import { phoneDevices, phonePairings, phoneSearchRequests } from "../drizzle/schema";
 import { getDb } from "./db";
+import { pollPhoneArtifact } from "./phoneArtifactRelay";
 
 const MAX_MATCHES = 20;
 const ONLINE_WINDOW_MS = 20_000;
@@ -65,13 +66,15 @@ export async function pollPhone(deviceId: number) {
   const db = await dbOrThrow();
   const now = new Date();
   await db.update(phoneDevices).set({ lastSeenAt: now }).where(and(eq(phoneDevices.id, deviceId), isNull(phoneDevices.revokedAt)));
+  const artifact = await pollPhoneArtifact(deviceId);
+  if (artifact) return { job: { kind: "artifact" as const, ...artifact } };
   const pending = (await db.select().from(phoneSearchRequests)
     .where(and(eq(phoneSearchRequests.deviceId, deviceId), eq(phoneSearchRequests.status, "pending"), gt(phoneSearchRequests.expiresAt, now)))
     .orderBy(phoneSearchRequests.createdAt).limit(1))[0];
   if (!pending) return { job: null };
   const update = await db.update(phoneSearchRequests).set({ status: "dispatched" })
     .where(and(eq(phoneSearchRequests.id, pending.id), eq(phoneSearchRequests.status, "pending"), gt(phoneSearchRequests.expiresAt, now)));
-  return { job: update[0]?.affectedRows ? { id: pending.id, keyword: pending.keyword, maxResults: MAX_MATCHES } : null };
+  return { job: update[0]?.affectedRows ? { kind: "search" as const, id: pending.id, keyword: pending.keyword, maxResults: MAX_MATCHES } : null };
 }
 
 export async function postPhoneResults(deviceId: number, requestId: string, hits: unknown) {

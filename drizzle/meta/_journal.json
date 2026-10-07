@@ -64,6 +64,20 @@
       "when": 1791070236872,
       "tag": "0008_modern_spirit",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "5",
+      "when": 1791404831359,
+      "tag": "0009_smiling_giant_man",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "5",
+      "when": 1791404869201,
+      "tag": "0010_large_cerebro",
+      "breakpoints": true
     }
   ]
 }
