@@ -122,7 +122,7 @@ export const APPROVED_AGENT_TOOLS = [
       parameters: {
         type: "object",
         properties: {
-          keyword: { type: "string", description: "Specific filename keyword, 2–160 characters." },
+          keyword: { type: "string", description: "Known document title, distinctive phrase, or filename keyword; exact filename is not required. 2–160 characters." },
           source: { type: "string", enum: ["vault", "phone"] },
           reason: { type: "string", description: "Why the file is required, without credentials or protected contents." },
         },
@@ -860,15 +860,18 @@ async function executeApprovedTool(agentSlug: string, userId: number, call: Tool
           modifiedAt: hit.modifiedAt, evidenceStatus: "location-only-not-validated" }));
       } else {
         const reply = await searchRockyDatabaseEvidence(userId, keyword, 5);
-        findings = reply.records.filter(record => record.source === "vault_document" || record.source === "archive_entry")
+        findings = reply.records.filter(record => record.source === "vault_document" || record.source === "archive_entry" || record.source === "historical_agent_memory")
           .slice(0, 10).map(record => ({ source: record.source, reference: evidenceExcerpt(record.ref),
-            name: evidenceExcerpt(record.title), hashStatus: record.hashStatus, evidenceStatus: "location-only-not-validated" }));
-        reasonCode = "vault_search_completed";
-        status = "completed";
+            name: evidenceExcerpt(record.title), hashStatus: record.hashStatus,
+            evidenceStatus: record.source === "vault_document" ? "managed-file-metadata-not-validated"
+              : record.source === "historical_agent_memory" ? "historical-title-lead-no-file-retrieved" : "archive-entry-not-an-underlying-file" }));
+        status = findings.some(hit => hit.source === "vault_document") ? "completed" : "blocked";
+        reasonCode = status === "completed" ? "vault_metadata_found"
+          : findings.length ? "historical-or-archive-leads-only-no-managed-file" : "no_matching_managed_file_or_historical_lead";
       }
     } catch { reasonCode = "rocky_search_unavailable"; }
     const response = { requestId, status, source, keyword, findings, reasonCode,
-      evidenceBoundary: "Rocky found only bounded file-location metadata; bytes, hash validity, and engineering claims were not verified." };
+      evidenceBoundary: "Rocky returned only bounded managed-file metadata or historical title leads. A memory/archive title is not proof of an underlying file; no file bytes, hash validity, or engineering claim was verified." };
     const responsePacket = JSON.stringify(response);
     await createAgentCollaborationHandoff({ ownerId: userId, sessionId: session.id,
       fromAgentSlug: "research-retrieval-agent", toAgentSlug: agentSlug, collaborationType: "handoff",

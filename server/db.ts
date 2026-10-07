@@ -722,7 +722,7 @@ export async function recomputeLedgerArtifactHashes(userId: number, agentSlug: s
   const selectedCurrent = currentEntries.filter(entry => dateOrQueryMatch(entry.createdAt, [entry.id, entry.eventType, entry.description, entry.proofHash, entry.relatedDocumentId ?? ""].join(" "))).slice(0, boundedLimit);
   const selectedHistorical = historicalEntries.filter(entry => dateOrQueryMatch(entry.createdAt, [entry.id, entry.originalLedgerId, entry.eventType, entry.sha256Proof, entry.agentId ?? ""].join(" "))).slice(0, boundedLimit);
   const documentIds = selectedCurrent.map(entry => entry.relatedDocumentId).filter((id): id is number => typeof id === "number");
-  const documents = documentIds.length ? await db.select({ id: vaultDocuments.id, sha256Hash: vaultDocuments.sha256Hash, storageKey: vaultDocuments.storageKey, objectAvailability: vaultDocuments.objectAvailability, status: vaultDocuments.status, fileSizeBytes: vaultDocuments.fileSizeBytes }).from(vaultDocuments).where(inArray(vaultDocuments.id, documentIds)) : [];
+  const documents = documentIds.length ? await db.select({ id: vaultDocuments.id, sha256Hash: vaultDocuments.sha256Hash, storageKey: vaultDocuments.storageKey, objectAvailability: vaultDocuments.objectAvailability, status: vaultDocuments.status, fileSizeBytes: vaultDocuments.fileSizeBytes }).from(vaultDocuments).where(and(inArray(vaultDocuments.id, documentIds), eq(vaultDocuments.uploadedBy, userId))) : [];
   const documentById = new Map(documents.map(document => [document.id, document]));
   const current = [] as Array<Record<string, unknown>>;
   for (const entry of selectedCurrent) {

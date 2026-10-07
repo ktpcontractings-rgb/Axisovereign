@@ -25,10 +25,13 @@ describe("reciprocal agent to Rocky file-search handoff", () => {
     expect(tools).toContain('operation: "research.file.handoff.search"');
   });
   it("shares only file locations and does not mistake offline phones or stored hashes for file validation", () => {
-    expect(tools).toContain('record.source === "vault_document" || record.source === "archive_entry"');
-    expect(tools).toContain('evidenceStatus: "location-only-not-validated"');
+    expect(tools).toContain('record.source === "vault_document" || record.source === "archive_entry" || record.source === "historical_agent_memory"');
+    expect(tools).toContain('"historical-title-lead-no-file-retrieved"');
+    expect(tools).toContain('status = findings.some(hit => hit.source === "vault_document") ? "completed" : "blocked"');
+    expect(tools).toContain('"historical-or-archive-leads-only-no-managed-file"');
     expect(tools).toContain('reply.status === "answered" ? "completed" : "blocked"');
     expect(boardroom).toContain("request_rocky_file_search");
+    expect(boardroom).toContain("Do not demand an exact filename from the Chairman if a historical title is already known");
     expect(hive).toContain("request_rocky_file_search");
   });
 });
