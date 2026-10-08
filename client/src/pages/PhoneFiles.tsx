@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { HardDrive, KeyRound, Loader2, Search, Shield, Smartphone, Unplug } from "lucide-react";
 import { trpc } from "@/lib/trpc";
@@ -17,6 +17,18 @@ export default function PhoneFilesPage() {
   const [keyword, setKeyword] = useState("");
   const [deviceId, setDeviceId] = useState<number | undefined>();
   const [reveal, setReveal] = useState(false);
+  const devicesBeforePairing = useRef(new Set<number>());
+  useEffect(() => {
+    if (!reveal || !pairing.data) return;
+    if (devices.data?.some(phone => !devicesBeforePairing.current.has(phone.id))) {
+      setReveal(false);
+      return;
+    }
+    const remaining = new Date(pairing.data.expiresAt).getTime() - Date.now();
+    if (remaining <= 0) { setReveal(false); return; }
+    const timeout = window.setTimeout(() => setReveal(false), remaining);
+    return () => window.clearTimeout(timeout);
+  }, [reveal, pairing.data, devices.data]);
   return <DashboardLayout><main className="min-h-screen bg-[#05070a] px-4 py-7 text-slate-100 md:px-8">
     <div className="mx-auto max-w-5xl space-y-5">
       <header className="flex items-start gap-3"><Smartphone className="mt-1 h-7 w-7 text-emerald-400" aria-hidden="true"/><div>
@@ -28,7 +40,7 @@ export default function PhoneFilesPage() {
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="border-slate-800 bg-slate-950/80"><CardHeader><CardTitle className="flex items-center gap-2 text-base"><KeyRound className="h-4 w-4 text-emerald-400"/>Pair a phone</CardTitle></CardHeader><CardContent className="space-y-3 text-sm text-slate-300">
           <p>Install the Rocky Android companion on your phone. In Android Settings, grant <strong>Allow access to manage all files</strong>, then index accessible shared files. This is an OS-level broad permission; Rocky's app uses it for read-only search.</p>
-          <Button disabled={pairing.isPending || !!devices.error} onClick={async () => { await pairing.mutateAsync({ serverUrl: window.location.origin as "https://hiveccrecov-kx7skx3g.manus.space" | "https://3000-ii0q4g0zox95bgakbor55-e9810cb5.us1.manus.computer" }); setReveal(true); }} className="bg-emerald-500 text-slate-950 hover:bg-emerald-400">Create one-time pairing code</Button>
+          <Button disabled={pairing.isPending || devices.isLoading || !!devices.error} onClick={async () => { devicesBeforePairing.current = new Set(devices.data?.map(phone => phone.id) ?? []); await pairing.mutateAsync({ serverUrl: window.location.origin as "https://hiveccrecov-kx7skx3g.manus.space" | "https://3000-ii0q4g0zox95bgakbor55-e9810cb5.us1.manus.computer" }); setReveal(true); }} className="bg-emerald-500 text-slate-950 hover:bg-emerald-400">Create one-time pairing code</Button>
           {pairing.error ? <p className="text-red-300">Could not create code: {pairing.error.message}</p> : null}
           {pairing.data && reveal ? <div className="rounded-lg border border-emerald-500/30 bg-emerald-950/20 p-3" role="status"><p className="text-xs text-emerald-300">Type this code into the phone companion within five minutes. It works only once.</p><div className="mt-2 flex flex-wrap items-center gap-3"><code className="break-all text-base font-bold tracking-wider text-white">{pairing.data.code}</code><Button size="sm" variant="outline" onClick={() => setReveal(false)}>Hide</Button></div><p className="mt-2 text-xs text-slate-500">Server: {pairing.data.serverUrl}</p></div> : null}
         </CardContent></Card>
@@ -50,7 +62,7 @@ export default function PhoneFilesPage() {
         {search.data?.status === "offline" && devices.data?.some(phone => phone.online && (!deviceId || phone.id === deviceId)) ? <p role="status" className="mt-4 text-emerald-300">Phone connected since that search. Tap Search again for a fresh result.</p> : null}
         {search.data?.status === "timeout" ? <p className="mt-4 text-amber-300">Phone did not answer in time. Reopen the companion and try again.</p> : null}
         {search.data?.status === "answered" && !search.data.matches.length ? <p className="mt-4 text-slate-400">No accessible phone filenames matched. Try a shorter keyword; private app folders are outside Android's access.</p> : null}
-        <div className="mt-4 space-y-2">{search.data?.matches.map((hit, i) => <div key={`${hit.deviceId}-${hit.relativePath}-${i}`} className="rounded-lg border border-slate-800 p-3 text-sm"><div className="flex gap-2"><HardDrive className="h-4 w-4 shrink-0 text-emerald-400"/><span className="break-all font-medium text-white">{hit.name}</span></div><p className="mt-1 break-all text-slate-400">{hit.deviceName}: {hit.relativePath}</p><p className="mt-1 text-xs text-slate-500">{hit.sizeBytes.toLocaleString()} bytes · Modified {new Date(hit.modifiedAt).toLocaleString()} · Search result only</p><Button className="mt-2" size="sm" variant="outline" disabled={importArtifact.isPending || hit.sizeBytes < 1 || hit.sizeBytes > 5 * 1024 * 1024} onClick={() => importArtifact.mutate({ deviceId: hit.deviceId, relativePath: hit.relativePath })}>{importArtifact.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}Import this file into private Vault</Button></div>)}</div>
+        <div className="mt-4 space-y-2">{search.data?.matches.map((hit, i) => <div key={`${hit.deviceId}-${hit.relativePath}-${i}`} className="rounded-lg border border-slate-800 p-3 text-sm"><div className="flex gap-2"><HardDrive className="h-4 w-4 shrink-0 text-emerald-400"/><span className="break-all font-medium text-white">{hit.name}</span></div><p className="mt-1 break-all text-slate-400">{hit.deviceName}: {hit.relativePath}</p><p className="mt-1 text-xs text-slate-500">{hit.sizeBytes.toLocaleString()} bytes · Modified {new Date(hit.modifiedAt).toLocaleString()} · Search result only</p>{hit.sizeBytes > 5 * 1024 * 1024 ? <p className="mt-2 text-xs text-amber-300">Too large for one-file import (5 MB maximum). Choose a smaller test file.</p> : <Button className="mt-2" size="sm" variant="outline" disabled={importArtifact.isPending || hit.sizeBytes < 1} onClick={() => importArtifact.mutate({ deviceId: hit.deviceId, relativePath: hit.relativePath })}>{importArtifact.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin"/> : null}Import this file into private Vault</Button>}</div>)}</div>
         {importArtifact.data ? <p role="status" className="mt-4 text-sm text-emerald-300">{importArtifact.data.status === "imported" ? `One file imported into your Vault as document #${importArtifact.data.vaultDocumentId}. Rocky can now check its actual bytes.` : `Not imported (${importArtifact.data.status}). Keep the updated phone companion open and retry.`}</p> : null}
         {importArtifact.error ? <p role="alert" className="mt-4 text-sm text-red-300">Import failed: {importArtifact.error.message}</p> : null}
       </CardContent></Card>

@@ -59,5 +59,8 @@ describe("Rocky local-only Android phone relay", () => {
     expect(android).toContain("Website heartbeat failed");
     expect(android).toContain("Local pairing token: ");
     expect(phoneFiles).toContain("Phone connected since that search. Tap Search again for a fresh result.");
+    expect(phoneFiles).toContain("devicesBeforePairing.current.has(phone.id)");
+    expect(phoneFiles).toContain("new Date(pairing.data.expiresAt)");
+    expect(phoneFiles).toContain("Too large for one-file import (5 MB maximum)");
   });
 });
