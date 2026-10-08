@@ -136,6 +136,22 @@ export const APPROVED_AGENT_TOOLS = [
   {
     type: "function",
     function: {
+      name: "request_rocky_database_research",
+      description: "Ask Rocky to search owner-owned Boardroom discussion, restored agent memory, managed Vault metadata, and indexed archive entries for a specific research need. Rocky returns up to 12 short provenance-labeled leads via reciprocal internal handoffs; this does not grant the requesting agent direct database or Ledger access. For actual managed file bytes, separately request_rocky_artifact_review with a Vault ID.",
+      parameters: {
+        type: "object",
+        properties: {
+          keyword: { type: "string", description: "Specific topic, artifact title, or distinctive research term; 2–160 characters." },
+          reason: { type: "string", description: "The requesting agent's internal evidence need, 5–400 characters, without secrets." },
+        },
+        required: ["keyword", "reason"],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
       name: "queue_internal_chief_mission",
       description: "Chief of Autonomy only. Record a bounded internal research work order for the existing scheduled Hive. Returns a queued ID, never an executed result; cannot authorize external actions.",
       parameters: { type: "object", properties: {
@@ -1006,6 +1022,57 @@ async function executeApprovedTool(agentSlug: string, userId: number, call: Tool
       agentSlug: "research-retrieval-agent", operation: "research.file.handoff.search", targetRecordId: null, targetArtifactId: null,
       decision: status === "completed" ? "allowed" : "error", reasonCode,
       retrievedCount: findings.length, latencyMs: Date.now() - startedAt });
+    return { ok: status === "completed", tool: name, authorization: "owner-scoped-rocky-reciprocal-handoff", ...response };
+  }
+  if (name === "request_rocky_database_research") {
+    let args: Record<string, unknown>;
+    try { args = JSON.parse(call.function?.arguments || "{}"); } catch { return { ok: false, tool: name, error: "Malformed Rocky research request." }; }
+    const keyword = typeof args.keyword === "string" ? args.keyword.trim() : "";
+    const reason = typeof args.reason === "string" ? args.reason.trim() : "";
+    if (keyword.length < 2 || keyword.length > 160 || reason.length < 5 || reason.length > 400 ||
+        /dynamic[\s_-]*root|system\s+prompt|api[_ -]?key|private[_ -]?key|secret|-----BEGIN/i.test(`${keyword} ${reason}`))
+      return { ok: false, tool: name, error: "Provide a specific research keyword and bounded non-protected reason." };
+    const session = Number.isSafeInteger(sessionId) && sessionId! > 0 ? await getOwnedSession(sessionId!, userId) : null;
+    const caller = (await getRecoveredAgents()).find(agent => agent.slug === agentSlug && agent.status === "active");
+    if (!session?.isActive || !caller || agentSlug === "research-retrieval-agent" ||
+        !consumeLedgerRateLimit(userId, agentSlug) || !consumeLedgerRateLimit(userId, "research-retrieval-agent"))
+      return { ok: false, tool: name, error: "Only another active agent in an owner consultation may ask Rocky for bounded research." };
+    const requestPacket = JSON.stringify({ keyword, reason, boundary: "bounded-owner-database-leads-no-ledger-or-direct-permission" });
+    const requestId = await createAgentCollaborationHandoff({ ownerId: userId, sessionId: session.id,
+      fromAgentSlug: agentSlug, toAgentSlug: "research-retrieval-agent", collaborationType: "handoff",
+      objective: `Find internal research evidence for ${keyword}`, packet: requestPacket, status: "proposed",
+      handoffHash: createHash("sha256").update(requestPacket).digest("hex"), sourceRef: `rocky-database-request:boardroom-session:${session.id}` });
+    const startedAt = Date.now();
+    let findings: Array<Record<string, unknown>> = [];
+    let reasonCode = "no_matching_research_record";
+    try {
+      const reply = await searchRockyDatabaseEvidence(userId, keyword, 3);
+      findings = reply.records.filter(record =>
+        ["boardroom_message", "historical_agent_memory", "vault_document", "archive_entry"].includes(record.source))
+        .slice(0, 12).map(record => ({ source: record.source, reference: record.ref,
+          title: record.source === "vault_document" && record.classification === "restricted"
+            ? "[Restricted Vault document]" : evidenceExcerpt(record.title)?.slice(0, 160),
+          excerpt: record.source === "vault_document" ? null : evidenceExcerpt(record.excerpt)?.slice(0, 350),
+          hashStatus: record.hashStatus, timestamp: record.timestamp,
+          evidenceStatus: record.source === "vault_document" ? "managed-metadata-byte-review-separate"
+            : record.source === "historical_agent_memory" ? "historical-memory-not-artifact-proof"
+              : record.source === "archive_entry" ? "derived-archive-entry-not-underlying-file" : "current-boardroom-text" }));
+      reasonCode = findings.length ? "research_leads_found" : "no_matching_research_record";
+    } catch { reasonCode = "rocky_database_unavailable"; }
+    const status: "completed" | "blocked" = findings.length ? "completed" : "blocked";
+    const response = { requestId, status, keyword, findings, reasonCode,
+      evidenceBoundary: "Owner-scoped internal research leads only. Stored hashes and excerpts do not validate claims or grant Ledger permission; actual managed bytes require a separate Rocky artifact review." };
+    // Fail closed: do not hand the findings to another agent if the audit receipt cannot be recorded.
+    await appendLedgerAccessAudit({ requestId: randomUUID(), userId, conversationId: session.id,
+      agentSlug: "research-retrieval-agent", operation: "research.database.handoff.search", targetRecordId: null, targetArtifactId: null,
+      decision: reasonCode === "rocky_database_unavailable" ? "error" : "allowed", reasonCode,
+      retrievedCount: findings.length, latencyMs: Date.now() - startedAt });
+    const responsePacket = JSON.stringify(response);
+    await createAgentCollaborationHandoff({ ownerId: userId, sessionId: session.id,
+      fromAgentSlug: "research-retrieval-agent", toAgentSlug: agentSlug, collaborationType: "handoff",
+      objective: `Rocky internal research reply for ${keyword}`, packet: responsePacket, status,
+      handoffHash: createHash("sha256").update(responsePacket).digest("hex"), sourceRef: `rocky-database-reply:request:${requestId}` });
+    await completeRockyFileHandoff(userId, requestId, status);
     return { ok: status === "completed", tool: name, authorization: "owner-scoped-rocky-reciprocal-handoff", ...response };
   }
   if (name === "record_licensing_interaction") {
