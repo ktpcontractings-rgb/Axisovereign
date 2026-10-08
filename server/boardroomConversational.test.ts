@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
-import { isConversationalCheckIn, isContinuationRequest } from "./boardroomStream";
+import { classifyBoardroomIntent, isConversationalCheckIn, isContinuationRequest } from "./boardroomStream";
 
 const stream = readFileSync(new URL("./boardroomStream.ts", import.meta.url), "utf8");
 const page = readFileSync(new URL("../client/src/pages/Boardroom.tsx", import.meta.url), "utf8");
@@ -15,6 +15,15 @@ describe("natural Boardroom conversation and truthful failures", () => {
     expect(stream).toContain('agent.slug === "sigma"');
     expect(stream).toContain("|| conversationalCheckIn");
     expect(stream).toContain("MAX_BACKGROUND_SPECIALISTS = 5");
+  });
+
+  it("uses an explainable edge router before retrieval and overrides fast mode for operational work", () => {
+    expect(classifyBoardroomIntent({ content: "Hey, how are you?" })).toBe("fast_conversation");
+    expect(classifyBoardroomIntent({ content: "Great, got it." })).toBe("fast_conversation");
+    expect(classifyBoardroomIntent({ content: "Please validate this weld file" })).toBe("research");
+    expect(classifyBoardroomIntent({ content: "Hi", hasAttachment: true })).toBe("research");
+    expect(classifyBoardroomIntent({ content: "Hey Rocky", hasDirectAgent: true })).toBe("research");
+    expect(stream).toContain("classifyBoardroomIntent");
   });
 
   it("honors an explicitly selected single leader without fanning out to the room", () => {

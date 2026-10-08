@@ -33,6 +33,27 @@ export function isContinuationRequest(content: string) {
   return /^(?:(?:please|just)\s+)?(?:continue|go on|carry on|keep going|proceed)[\s.!?]*$/i.test(content.trim());
 }
 
+export type BoardroomIntent = "fast_conversation" | "research";
+
+/**
+ * Cheap, explainable routing at the edge of the Boardroom. This deliberately
+ * runs before database retrieval, specialist fan-out, and model inference.
+ * Directly summoned agents, attachments, and continuation requests always use
+ * the research lane because they carry an explicit operational intent.
+ */
+export function classifyBoardroomIntent(input: {
+  content: string;
+  hasAttachment?: boolean;
+  hasDirectAgent?: boolean;
+}): BoardroomIntent {
+  const content = input.content.trim();
+  if (input.hasAttachment || input.hasDirectAgent || isContinuationRequest(content)) return "research";
+  if (isConversationalCheckIn(content)) return "fast_conversation";
+  if (content.length <= 96 && /^(?:okay|ok|great|cool|nice|sounds good|got it|understood|thank you|thanks|yes|no|yep|nope)[\s.!?]*$/i.test(content)) return "fast_conversation";
+  if (/(?:validate|verify|review|research|find|search|retrieve|recover|recompute|hash|ledger|vault|file|artifact|evidence|history|historical|compare|analy[sz]e|calculate|generate|export|inspect|workflow|mission|work order|dynamic root|g-?code|weld|bridge|lattice|patent|legal|compliance|security)/i.test(content)) return "research";
+  return content.length <= 180 && content.split(/\s+/).length <= 28 ? "fast_conversation" : "research";
+}
+
 async function runWithFallback(input: {
   agent: ActiveAgent;
   userId: number;
@@ -203,7 +224,12 @@ export async function handleBoardroomStream(req: Request, res: Response) {
     const requestedAgents = requested.length ? activeAgents.filter(agent => requested.includes(agent.slug)) : [];
     const directSpecialistMode = requestedAgents.length > 0 && requestedAgents.length <= MAX_DIRECT_AGENTS && requestedAgents.some(agent => !isBoardroomLeader(agent.slug));
     const directAddressMode = requestedAgents.length > 0 && requestedAgents.length <= MAX_DIRECT_AGENTS && (directSpecialistMode || requestedAgents.length < BOARDROOM_LEADER_SLUGS.length);
-    const conversationalCheckIn = !attachment && !directSpecialistMode && isConversationalCheckIn(effectiveContent);
+    const intent = classifyBoardroomIntent({
+      content: effectiveContent,
+      hasAttachment: Boolean(attachment),
+      hasDirectAgent: directSpecialistMode,
+    });
+    const conversationalCheckIn = intent === "fast_conversation" && !directSpecialistMode;
     const speakingAgents = directAddressMode
       ? requestedAgents.slice(0, MAX_DIRECT_AGENTS)
       : conversationalCheckIn
