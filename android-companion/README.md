@@ -6,7 +6,7 @@
 
 - This is a **debug-signed sideload APK**, not a Play Store release or independently audited security product. Install only if you trust the APK linked in the accompanying Manus message. Keep the SHA-256 digest for comparison.
 - Android 11+ is required. The app requests Android's broad **Allow access to manage all files** permission. Its code only reads accessible shared storage; the OS permission itself grants more than read access. Android still does not expose other apps' private `/Android/data` folders, secure app databases, cloud-only documents, or passwords.
-- The app does not run a background service. **Leave it open and online** for Rocky to search; closing it makes the phone show as offline after about 20 seconds.
+- The app does not run a background service. **Leave it visible and online** for Rocky to search; closing it makes the phone show as offline after about 20 seconds. On one phone, use Android split-screen with Rocky visibly below Chrome so both can stay open. Version 0.2.0 polls while visible even if Chrome has focus; a stored pairing token by itself does not mean the server currently sees the phone online. The status line says **Connected to website · Last successful poll** when the live heartbeat works.
 
 ## Pair and search
 
@@ -16,6 +16,7 @@
 4. Open the **current Axi-Sovereign project preview**, sign in as the owner, and visit **Phone Files** in the sidebar. Tap **Create one-time pairing code**. In the Android app, use the **exact server address shown on that page** and enter the one-time code; the code expires after five minutes. The token is stored with Android Keystore encryption; it can be revoked on the website.
 5. Keep the app open. Search from **Phone Files**, or ask Rocky in the Boardroom to use the `search_phone_files` tool. Search itself returns only at most 20 filenames per phone. To retrieve the bytes, use **Import this file into private Vault** beside a search hit or ask Rocky to use `request_rocky_phone_artifact` with the device ID and exact path from the hit. The updated companion reads **one indexed file at a time, up to 5 MB**, and sends it to the owner's private Vault; it never uploads the full phone index. The older metadata-only APK cannot answer this request and must be replaced with the updated APK.
    Other active agents can call `request_rocky_file_search` and then `request_rocky_phone_artifact` (or for an existing managed Vault file, `request_rocky_artifact_review`). Both request and bounded response are recorded as owner-scoped internal handoffs. The asking agent receives a byte hash, a bounded text excerpt where allowed, and provenance—not storage credentials, raw bytes or extra database permissions.
+   If Phone Files shows **offline** despite a local pairing token, wait for the app's *Last successful poll* timestamp and check its safe error code. Use the exact server address shown on the website. An HTTP 401 means the pairing token is no longer accepted; 404 suggests the website host is missing the companion route. Re-pair only after checking the server address; do not share the pairing code or token in a screenshot.
 6. To stop access, tap **Unpair** beside the phone on the website. For local cleanup, tap **Forget pairing on this phone** in the app. Uninstalling removes the on-device index; unpair the server token separately.
 
 ## Security and data path

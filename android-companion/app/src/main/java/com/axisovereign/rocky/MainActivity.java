@@ -25,6 +25,8 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.text.DateFormat;
+import java.util.Date;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -41,6 +43,7 @@ public final class MainActivity extends Activity {
     private EditText nameField;
     private EditText serverField;
     private volatile boolean active = false;
+    private volatile int pollGeneration = 0;
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -98,23 +101,29 @@ public final class MainActivity extends Activity {
         });
     }
 
-    @Override protected void onResume() {
-        super.onResume(); active = true;
+    @Override protected void onStart() {
+        super.onStart(); active = true;
+        int generation = ++pollGeneration;
         if (state != null) setState("Storage permission: " + (Environment.isExternalStorageManager() ? "granted" : "not granted") +
-            " · Paired: " + (tokens.get() != null ? "yes" : "no") + " · Local index: " + index.count() + " files");
-        schedulePoll(800);
+            " · Local pairing token: " + (tokens.get() != null ? "stored" : "not paired") +
+            " · Local index: " + index.count() + " files · Checking server heartbeat…");
+        schedulePoll(800, generation);
     }
-    @Override protected void onPause() { active = false; super.onPause(); }
-    @Override protected void onDestroy() { active = false; work.shutdownNow(); index.close(); super.onDestroy(); }
-    private void schedulePoll(long delayMs) {
+    // Android can pause the unfocused app in split-screen even while its window is still visible.
+    // onStop, not onPause, is the boundary for our foreground-only polling.
+    @Override protected void onStop() { active = false; ++pollGeneration; super.onStop(); }
+    @Override protected void onDestroy() { active = false; ++pollGeneration; work.shutdownNow(); index.close(); super.onDestroy(); }
+    private void schedulePoll(long delayMs, int generation) {
         main.postDelayed(() -> {
-            if (!active) return;
+            if (!active || generation != pollGeneration) return;
             String token = tokens.get();
             String server = tokens.getServer();
-            if (token == null || server == null || !Environment.isExternalStorageManager() || index.count() == 0) { schedulePoll(3_500); return; }
+            if (token == null || server == null || !Environment.isExternalStorageManager() || index.count() == 0) { schedulePoll(3_500, generation); return; }
             work.execute(() -> {
                 try {
                     JSONObject response = request(server, "GET", "/api/phone/poll", null, token);
+                    if (!active || generation != pollGeneration) return;
+                    setState("Connected to website · Last successful poll: " + DateFormat.getTimeInstance(DateFormat.MEDIUM).format(new Date()));
                     if (!response.isNull("job")) {
                         JSONObject job = response.getJSONObject("job");
                         if ("artifact".equals(job.optString("kind"))) {
@@ -127,8 +136,12 @@ public final class MainActivity extends Activity {
                             setState("Answered an owner request with " + hits.length() + " file locations; no contents sent by search.");
                         }
                     }
-                } catch (Exception e) { setState("Connection unavailable. Reopen the website and verify pairing/network."); }
-                if (active) schedulePoll(3_000);
+                } catch (Exception e) {
+                    String code = e instanceof IllegalStateException && e.getMessage() != null && e.getMessage().matches("HTTP [0-9]{3}")
+                        ? " (" + e.getMessage() + ")" : " (" + e.getClass().getSimpleName() + ")";
+                    if (active && generation == pollGeneration) setState("Website heartbeat failed" + code + ". Check phone network and the pairing server address.");
+                }
+                if (active && generation == pollGeneration) schedulePoll(3_000, generation);
             });
         }, delayMs);
     }

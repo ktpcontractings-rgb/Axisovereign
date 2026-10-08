@@ -8,6 +8,7 @@ const routes = readFileSync(new URL("./phoneRoutes.ts", import.meta.url), "utf8"
 const tools = readFileSync(new URL("./agentTools.ts", import.meta.url), "utf8");
 const android = readFileSync(new URL("../android-companion/app/src/main/java/com/axisovereign/rocky/MainActivity.java", import.meta.url), "utf8");
 const manifest = readFileSync(new URL("../android-companion/app/src/main/AndroidManifest.xml", import.meta.url), "utf8");
+const phoneFiles = readFileSync(new URL("../client/src/pages/PhoneFiles.tsx", import.meta.url), "utf8");
 
 describe("Rocky local-only Android phone relay", () => {
   it("requires a bounded specific keyword and only metadata in results", () => {
@@ -46,5 +47,17 @@ describe("Rocky local-only Android phone relay", () => {
     expect(tools).toContain("getOwnedSession(sessionId!, userId)");
     expect(tools).toContain("appendLedgerAccessAudit({ ...auditBase, decision: \"denied\"");
     expect(phoneRouter._def.record.createPairing).toBeDefined();
+  });
+
+  it("keeps polling while visible but unfocused in split-screen and stops when hidden", () => {
+    expect(android).toContain("@Override protected void onStart()");
+    expect(android).toContain("@Override protected void onStop() { active = false; ++pollGeneration;");
+    expect(android).not.toContain("@Override protected void onPause() { active = false;");
+    expect(android).toContain("if (!active || generation != pollGeneration) return;");
+    expect(android).toContain("schedulePoll(3_000, generation)");
+    expect(android).toContain("Last successful poll:");
+    expect(android).toContain("Website heartbeat failed");
+    expect(android).toContain("Local pairing token: ");
+    expect(phoneFiles).toContain("Phone connected since that search. Tap Search again for a fresh result.");
   });
 });
