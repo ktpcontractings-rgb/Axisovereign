@@ -34,7 +34,7 @@ describe("live internal work register and evidence boundaries", () => {
   it("loads owner-scoped database rows once per Boardroom turn and passes them to specialists and all leaders", () => {
     expect(register).toContain("eq(autonomyMissions.ownerId, ownerId)");
     expect(register).toContain("eq(truthLedgerEntries.createdBy, ownerId)");
-    expect(stream).toContain("const [memoryRows, workRegisterContext] = await Promise.all([");
+    expect(stream).toContain("const [memoryRows, workRegisterContext, recentStatementCount] = await Promise.all([");
     expect(stream).toContain("buildTeamWorkRegisterContext(user.id).catch(");
     expect((stream.match(/baseSystemPrompt\((?:agent|sigma), historicalContext, .*workRegisterContext/g) ?? []).length).toBe(3);
     expect(ledger).not.toMatch(/LEDGER_AGENT_SLUGS = \[[^\]]*elena-vasquez/);

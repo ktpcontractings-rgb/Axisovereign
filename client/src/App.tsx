@@ -22,6 +22,7 @@ import TranscriptSearchPage from "./pages/TranscriptSearch";
 import PhoneFilesPage from "./pages/PhoneFiles";
 import OriginalBoardroom from "./pages/Boardroom";
 import HistoricalLedger from "./pages/HistoricalLedger";
+import SettingsPage from "./pages/Settings";
 import { DashboardLayout as OriginalDashboardLayout } from "./components/OriginalDashboardLayout";
 
 function RestoredOriginalBoardroom() {
@@ -57,6 +58,7 @@ function Router() {
     <Route path="/lattice" component={LatticePage}/>
     <Route path="/vault" component={VaultPage}/>
     <Route path="/ledger" component={RestoredOriginalLedger}/>
+    <Route path="/settings" component={SettingsPage}/>
     <Route path="/recovery" component={RecoveryPage}/>
     <Route path="/admin" component={AdminPage}/>
     <Route component={Home}/>

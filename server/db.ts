@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { drizzle } from "drizzle-orm/mysql2";
 import {
   agentCollaborationHandoffs,
+  agentContinuitySettings,
   agentEvaluationRuns,
   agents,
   hiveWorkerJobs,
@@ -69,6 +70,27 @@ export async function getUserByOpenId(openId: string) {
   const db = await getDb();
   if (!db) return undefined;
   return (await db.select().from(users).where(eq(users.openId, openId)).limit(1))[0];
+}
+
+export const DEFAULT_AGENT_CONTINUITY_STATEMENTS = 4;
+export const MIN_AGENT_CONTINUITY_STATEMENTS = 1;
+export const MAX_AGENT_CONTINUITY_STATEMENTS = 100;
+
+export async function getAgentContinuitySetting(ownerId: number) {
+  const db = await getDb();
+  if (!db) return DEFAULT_AGENT_CONTINUITY_STATEMENTS;
+  const row = (await db.select({ recentStatementCount: agentContinuitySettings.recentStatementCount })
+    .from(agentContinuitySettings).where(eq(agentContinuitySettings.ownerId, ownerId)).limit(1))[0];
+  return Math.max(MIN_AGENT_CONTINUITY_STATEMENTS, Math.min(MAX_AGENT_CONTINUITY_STATEMENTS, row?.recentStatementCount ?? DEFAULT_AGENT_CONTINUITY_STATEMENTS));
+}
+
+export async function setAgentContinuitySetting(ownerId: number, recentStatementCount: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const bounded = Math.max(MIN_AGENT_CONTINUITY_STATEMENTS, Math.min(MAX_AGENT_CONTINUITY_STATEMENTS, Math.trunc(recentStatementCount)));
+  await db.insert(agentContinuitySettings).values({ ownerId, recentStatementCount: bounded })
+    .onDuplicateKeyUpdate({ set: { recentStatementCount: bounded } });
+  return bounded;
 }
 
 export async function insertContactRequest(data: typeof contactRequests.$inferInsert) {

@@ -36,6 +36,7 @@ import {
   createVaultDocument,
   ensureRecoveredAgents,
   getAgentBySlug,
+  getAgentContinuitySetting,
   getAdminOverview,
   getLicensePackage,
   getLicensePackageWorkItem,
@@ -88,6 +89,8 @@ import {
   listUserBoardroomSessions,
   listUserMeetingTranscripts,
   listAgentCollaborationHandoffs,
+  MAX_AGENT_CONTINUITY_STATEMENTS,
+  MIN_AGENT_CONTINUITY_STATEMENTS,
   createResearchSprint,
   createAgentEvaluationRun,
   listAgentEvaluationRuns,
@@ -111,6 +114,7 @@ import {
   attachEngineeringJobReceipt,
   ensureLicensePackageWorkItems,
   updateLicensePackageWorkItem,
+  setAgentContinuitySetting,
 } from "./db";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { invokeLLM } from "./_core/llm";
@@ -525,6 +529,21 @@ const sessionRouter = router({
     return getSessionMessages(input.sessionId);
   }),
   startNewSession: protectedProcedure.mutation(async ({ ctx }) => ({ session: await createBoardroomSession(ctx.user.id), success: true as const })),
+});
+
+const continuityRouter = router({
+  get: protectedProcedure.query(async ({ ctx }) => ({
+    recentStatementCount: await getAgentContinuitySetting(ctx.user.id),
+    min: MIN_AGENT_CONTINUITY_STATEMENTS,
+    max: MAX_AGENT_CONTINUITY_STATEMENTS,
+    durableMemory: "All authorized persistent messages and historical memory remain stored and searchable; this setting only controls prompt reminders.",
+  })),
+  update: protectedProcedure.input(z.object({
+    recentStatementCount: z.number().int().min(MIN_AGENT_CONTINUITY_STATEMENTS).max(MAX_AGENT_CONTINUITY_STATEMENTS),
+  })).mutation(async ({ ctx, input }) => ({
+    recentStatementCount: await setAgentContinuitySetting(ctx.user.id, input.recentStatementCount),
+    durableMemory: "Unchanged: persistent memory remains available for retrieval independently of this prompt window.",
+  })),
 });
 
 const isHistoricalMetadataOnly = (document: { metadata?: unknown; originalVaultDocumentId?: number | null }) => {
@@ -1541,6 +1560,7 @@ export const appRouter = router({
   agent: agentRouter,
   boardroom: boardroomRouter,
   session: sessionRouter,
+  continuity: continuityRouter,
   vault: vaultRouter,
   files: filesRouter,
   licensing: licensingRouter,

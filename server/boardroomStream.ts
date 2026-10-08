@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { invokeLLM, type LLMMessage } from "./_core/llm";
 import { runAgentWithApprovedTools } from "./agentTools";
 import { BOARDROOM_LEADER_SLUGS, buildActiveRosterReferralPrompt, detectActiveReferralTags, isBoardroomLeader, selectIndependentSpecialists, type BoardroomLeaderSlug } from "./agentHierarchy";
-import { appendMessage, buildReadOnlyLedgerContext, buildSharedHistoricalAgentContext, createAgentCollaborationHandoff, getHistoricalAgentMemory, getOwnedSession, getOwnedVaultDocument, getRecoveredAgents, getSessionMessages, getSharedHistoricalAgentMemory } from "./db";
+import { appendMessage, buildReadOnlyLedgerContext, buildSharedHistoricalAgentContext, createAgentCollaborationHandoff, getAgentContinuitySetting, getHistoricalAgentMemory, getOwnedSession, getOwnedVaultDocument, getRecoveredAgents, getSessionMessages, getSharedHistoricalAgentMemory } from "./db";
 import { buildOriginalLatticeKnowledgeContext, isLatticeDomainAgent } from "./originalLatticeKnowledge";
 import { BoardroomAttachmentReviewError, prepareBoardroomAttachmentReview } from "./boardroomAttachmentReview";
 import { AGENT_OPERATING_CHARTER } from "./agentOperatingCharter";
@@ -72,10 +72,10 @@ function buildMemoryMap(rows: Awaited<ReturnType<typeof getHistoricalAgentMemory
   return memoryByAgent;
 }
 
-function buildAgentContinuityContext(messages: Awaited<ReturnType<typeof getSessionMessages>>, agentId: number) {
+function buildAgentContinuityContext(messages: Awaited<ReturnType<typeof getSessionMessages>>, agentId: number, recentStatementCount: number) {
   const prior = messages
     .filter(message => message.role === "assistant" && message.agentId === agentId && !message.content.includes("[Continuity mode — non-generative holding record]"))
-    .slice(-4)
+    .slice(-recentStatementCount)
     .map(message => message.content.replace(/\s+/g, " ").slice(0, 900));
   return prior.length
     ? `Your own recent Boardroom statements (continuity reminders; do not treat them as new evidence):\n${prior.map((item, index) => `${index + 1}. ${item}`).join("\n")}`
@@ -216,7 +216,8 @@ export async function handleBoardroomStream(req: Request, res: Response) {
       return;
     }
 
-    const history = (await getSessionMessages(sessionId)).slice(-MAX_HISTORY).map(message => ({
+    const sessionMessages = await getSessionMessages(sessionId);
+    const history = sessionMessages.slice(-MAX_HISTORY).map(message => ({
       role: message.role === "assistant" ? "assistant" as const : "user" as const,
       content: message.content,
     }));
@@ -226,9 +227,10 @@ export async function handleBoardroomStream(req: Request, res: Response) {
     const specialistAssignments = directSpecialistMode || (directAddressMode && requestedAgents.length === 1) || conversationalCheckIn
       ? [] : selectIndependentSpecialists(activeAgents, routingObjective, MAX_BACKGROUND_SPECIALISTS);
     const contextAgents = Array.from(new Map([...speakingAgents, ...specialistAssignments.map(item => item.agent)].map(agent => [agent.id, agent])).values());
-    const [memoryRows, workRegisterContext] = await Promise.all([
+    const [memoryRows, workRegisterContext, recentStatementCount] = await Promise.all([
       getHistoricalAgentMemory(user.id, contextAgents.map(agent => agent.id), 8),
       buildTeamWorkRegisterContext(user.id).catch(() => "Live work register unavailable; do not infer that no work order exists."),
+      getAgentContinuitySetting(user.id),
     ]);
     const memoryByAgent = buildMemoryMap(memoryRows);
     const sigmaTwoSharedMemory = speakingAgents.some(agent => agent.slug === "sigma-2")
@@ -249,7 +251,7 @@ export async function handleBoardroomStream(req: Request, res: Response) {
 
     const specialistWork: GeneratedWork[] = await Promise.all(specialistAssignments.map(async ({ agent, leaderSlug }) => {
       const historicalContext = memoryByAgent.get(agent.id) ?? "";
-      const continuityContext = buildAgentContinuityContext(await getSessionMessages(sessionId), agent.id);
+      const continuityContext = buildAgentContinuityContext(sessionMessages, agent.id, recentStatementCount);
       const latticeContext = isLatticeDomainAgent(agent) ? buildOriginalLatticeKnowledgeContext(effectiveContent) : "";
       const ledgerContext = await buildReadOnlyLedgerContext(user.id, agent.slug, effectiveContent);
       let response = "No generated specialist result; model unavailable. No finding is claimed.";
@@ -289,7 +291,7 @@ export async function handleBoardroomStream(req: Request, res: Response) {
       const historicalContext = agent.slug === "sigma-2"
         ? [memoryByAgent.get(agent.id) ?? "", sigmaTwoSharedMemory ? `Shared historical team memory for SIGMA-2 (evidence only; not personal memory):\n${sigmaTwoSharedMemory}` : ""].filter(Boolean).join("\n\n")
         : memoryByAgent.get(agent.id) ?? "";
-      const continuityContext = buildAgentContinuityContext(await getSessionMessages(sessionId), agent.id);
+      const continuityContext = buildAgentContinuityContext(sessionMessages, agent.id, recentStatementCount);
       const latticeContext = isLatticeDomainAgent(agent) ? buildOriginalLatticeKnowledgeContext(effectiveContent) : "";
       const ledgerContext = await buildReadOnlyLedgerContext(user.id, agent.slug, effectiveContent);
       let response: string;
@@ -341,7 +343,7 @@ export async function handleBoardroomStream(req: Request, res: Response) {
     if (!finished && sigma) {
       sendEvent(res, "agent_stream_start", { agentSlug: sigma.slug, agentName: sigma.name, agentColor: sigma.accent, role: "synthesis" });
       const historicalContext = memoryByAgent.get(sigma.id) ?? "";
-      const continuityContext = buildAgentContinuityContext(await getSessionMessages(sessionId), sigma.id);
+      const continuityContext = buildAgentContinuityContext(sessionMessages, sigma.id, recentStatementCount);
       const ledgerContext = await buildReadOnlyLedgerContext(user.id, sigma.slug, effectiveContent);
       let response: string | null = null;
       try {

@@ -1,0 +1,53 @@
+flowchart TB
+  U[Chairman / Owner] --> G[Authenticated API Gateway]
+  G --> L{Request Lane}
+  L -->|Greeting / quick chat| F[Fast Conversation Lane]
+  L -->|Research / evidence / multi-domain| R[Research Lane]
+
+  F --> F1[Target SIGMA or Archimedes]
+  F1 --> F2[Small exact continuity slice]
+  F2 --> FM[Fast model + streaming]
+  FM --> P[Persist message + trace]
+
+  R --> Q[Query understanding]
+  Q --> MF[Owner / agent / date / source policy filters]
+  MF --> X1[Lexical exact search]
+  MF --> X2[Dense semantic search adapter]
+  X1 --> FU[Reciprocal-rank fusion]
+  X2 --> FU
+  FU --> RR[Optional reranker for research only]
+  RR --> CB[Provenance-aware context budget]
+  CB --> H[Specialists and five department leaders]
+  H --> S[SIGMA synthesis]
+  S --> P
+
+  P --> DB[(Owner-scoped durable memory store)]
+  DB --> MSG[Boardroom messages]
+  DB --> HM[Historical agent memory]
+  DB --> HO[Handoffs and work orders]
+  DB --> VM[Vault metadata and artifact receipts]
+  DB --> MI[Proposed / accepted memory items]
+
+  IN[Daily cited-source intake] --> IR[Idempotent intake run]
+  IR --> MI
+  MI --> VAL[Duplicate / contradiction / citation review]
+  VAL --> DB
+
+  DB --> ST[Retrieval traces and evaluation]
+  ST --> DASH[Owner status dashboard]
+  DASH --> U
+
+  SEC[Security boundary: owner scope, Dynamic Root withholding, audit hashes, restricted-content policy] -.-> G
+  SEC -.-> MF
+  SEC -.-> DB
+  PORT[Portable adapter boundary: MySQL/TiDB now; owner-controlled vector index later] -.-> X2
+  PORT -.-> DB
+
+  classDef fast fill:#083d35,stroke:#22d3a7,color:#ecfeff;
+  classDef research fill:#172554,stroke:#60a5fa,color:#eff6ff;
+  classDef store fill:#3b1f0b,stroke:#f59e0b,color:#fff7ed;
+  classDef guard fill:#3f1010,stroke:#f87171,color:#fff1f2;
+  class F,F1,F2,FM fast;
+  class R,Q,MF,X1,X2,FU,RR,CB,H,S research;
+  class DB,MSG,HM,HO,VM,MI,IR,VAL,ST,DASH store;
+  class SEC,PORT guard;

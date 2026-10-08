@@ -25,6 +25,15 @@ export const users = mysqlTable("users", {
   lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
 });
 
+/** Owner-controlled prompt continuity window; full agent memory remains persisted separately. */
+export const agentContinuitySettings = mysqlTable("agent_continuity_settings", {
+  id: int("id").autoincrement().primaryKey(),
+  ownerId: int("ownerId").notNull().unique(),
+  recentStatementCount: int("recentStatementCount").default(4).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
 /** Original public technology/demo inquiry form records. */
 export const contactRequests = mysqlTable("contact_requests", {
   id: int("id").autoincrement().primaryKey(),

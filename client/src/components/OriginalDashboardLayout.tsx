@@ -20,7 +20,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { useIsMobile } from "@/hooks/useMobile";
-import { Shield, Users, Database, BookOpen, LogOut, PanelLeft, Crown, Hexagon, Flame, Grid3x3, FileText, DollarSign, Bot, Zap, CheckSquare, Lock, Clock, TrendingUp, Calendar, Search, Smartphone } from "lucide-react";
+import { Shield, Users, Database, BookOpen, LogOut, PanelLeft, Crown, Hexagon, Flame, Grid3x3, FileText, DollarSign, Bot, Zap, CheckSquare, Lock, Clock, TrendingUp, Calendar, Search, Smartphone, Settings } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from './DashboardLayoutSkeleton';
@@ -46,6 +46,7 @@ const menuItems = [
   { icon: Clock, label: "Task Progress", path: "/task-progress" },
   { icon: TrendingUp, label: "Leaderboard", path: "/ledger-filtered" },
   { icon: Calendar, label: "Ledger Filter", path: "/ledger-filtered" },
+  { icon: Settings, label: "Settings", path: "/settings" },
 ];
 
 const SIDEBAR_WIDTH_KEY = "sidebar-width";
