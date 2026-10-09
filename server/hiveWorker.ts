@@ -7,7 +7,7 @@ import { sdk } from "./_core/sdk";
 import { appendForensicEvent, appendLedgerEntry, appendMessage, buildHistoricalAgentContext, buildReadOnlyLedgerContext, createAgentCollaborationHandoff, createLicenseOpportunity, createResearchSprint, getHistoricalAgentMemory, getHiveWorkerJobByTaskUid, getOrCreateBoardroomSession, getRecoveredAgents, latestForensicHash, recordHiveWorkerRun } from "./db";
 import { buildOriginalLatticeKnowledgeContext, isLatticeDomainAgent } from "./originalLatticeKnowledge";
 import { AGENT_OPERATING_CHARTER } from "./agentOperatingCharter";
-import { CHIEF_SLUG, claimChiefMission, planChiefMission, recordChiefPlan, releaseChiefMissionOnError, reviewChiefMission, type Mission } from "./autonomyChief";
+import { CHIEF_SLUG, claimChiefMission, determineEvidenceReferralSlugs, planChiefMission, recordChiefPlan, releaseChiefMissionOnError, reviewChiefMission, type Mission } from "./autonomyChief";
 
 const MAX_OBJECTIVE_LENGTH = 6000;
 const SPECIALIST_MODEL = "gpt-5-mini";
@@ -74,6 +74,18 @@ function agentPrompt(agent: ActiveAgent, historicalContext: string, ledgerContex
   ].filter(Boolean).join("\n\n");
 }
 
+function evidenceRecoveryInstructions(objective: string, task: string, activeAgents: ActiveAgent[]) {
+  const combined = `${objective} ${task}`;
+  const referrals = determineEvidenceReferralSlugs(combined, activeAgents);
+  const instructions = [
+    "This is a bounded evidence-recovery sprint: do not broaden scope or start another work order.",
+    "If a file, artifact, or prior research is needed, ask Rocky first; a filename or hash alone is not retrieval. For a managed Vault hit, follow with Rocky's actual-byte review and report bytes-retrieved, hash status, and bounded excerpt separately.",
+  ];
+  if (/(?:lattice|additive|am|manufactur|fea|finite element|simulation|engineering|weld|bridge)/i.test(combined)) instructions.push(`Engineering referral targets: ${referrals.filter(slug => /lattice|material|engineering|fea|finite/i.test(slug)).join(", ") || "the assigned lattice/materials/FEA specialist"}. Route evidence through a reciprocal handoff and do not certify performance.`);
+  if (/(?:patent|ip\b|intellectual property|license|prior art|trademark)/i.test(combined)) instructions.push(`Patent/IP referral target: ${referrals.find(slug => /sarah-mitchell|legal|patent|ip/i.test(slug)) || "Sarah Mitchell / Legal Operations"}. Provide evidence and issue mapping only; qualified counsel reviews legal conclusions.`);
+  return instructions.join("\n");
+}
+
 export async function runHiveWorker(req: Request, res: Response) {
   const startedAt = new Date();
   let claimedMission: Mission | null = null;
@@ -124,7 +136,8 @@ export async function runHiveWorker(req: Request, res: Response) {
     await Promise.all(contextAgents.map(async agent => ledgerContexts.set(agent.slug, await buildReadOnlyLedgerContext(job.ownerId, agent.slug, objective))));
 
     const specialistResults: WorkerResult[] = await Promise.all(specialistAssignments.map(async ({ agent, leaderSlug, task }) => {
-      const workOrder = JSON.stringify({ missionId: mission.id, task: task.task, evidenceRequired: task.evidenceRequired, dependency: plan.dependency, status: "assigned-not-completed" });
+      const routing = determineEvidenceReferralSlugs(`${objective} ${task.task}`, activeAgents);
+      const workOrder = JSON.stringify({ missionId: mission.id, task: task.task, evidenceRequired: task.evidenceRequired, dependency: plan.dependency, routing, rockyRequiredForArtifacts: true, status: "assigned-not-completed" });
       await createAgentCollaborationHandoff({ ownerId: job.ownerId, sessionId: session.id, fromAgentSlug: CHIEF_SLUG, toAgentSlug: agent.slug, collaborationType: "handoff", objective: task.task, packet: workOrder, status: "accepted", handoffHash: createHash("sha256").update(workOrder).digest("hex"), sourceRef: `autonomy-mission:${mission.id}:sprint:${sprintId}` });
       let content = `Agent ${agent.slug} unavailable; no finding was generated.`;
       let generated = false;
@@ -138,7 +151,7 @@ export async function runHiveWorker(req: Request, res: Response) {
           maxTokens: Math.min(Math.max(job.maxTokensPerAgent, 256), 650),
           messages: [
             { role: "system", content: `${agentPrompt(agent, buildHistoricalAgentContext(memoryRows, agent.id), ledgerContexts.get(agent.slug) ?? "", activeAgents)}\n\nWork silently and independently. Return an internal packet for ${leaderSlug}: analysis performed, evidence used, uncertainties, referrals, and the next bounded R&D action.` },
-            { role: "user", content: `Mission objective: ${objective}\nYour assigned task: ${task.task}\nEvidence needed: ${task.evidenceRequired}\nDependency: ${plan.dependency}` },
+            { role: "user", content: `Mission objective: ${objective}\nYour assigned task: ${task.task}\nEvidence needed: ${task.evidenceRequired}\nDependency: ${plan.dependency}\n\n${evidenceRecoveryInstructions(objective, task.task, activeAgents)}` },
           ],
         });
         content = result.content;
