@@ -266,7 +266,8 @@ export async function handleBoardroomStream(req: Request, res: Response) {
     // and predictable model request size; the full transcript remains in DB.
     const recentHistory = history.filter(message => !message.content.includes("[Continuity mode — non-generative holding record]"))
       .slice(-8).map(message => ({ ...message, content: message.content.slice(0, 1400) }));
-    await appendMessage({ sessionId, userId: user.id, role: "user", content: effectiveContent, attachmentFileId: attachment?.id ?? null, attachmentFileName: attachment?.fileName ?? null });
+    const persistedMessageId = await appendMessage({ sessionId, userId: user.id, role: "user", content: effectiveContent, attachmentFileId: attachment?.id ?? null, attachmentFileName: attachment?.fileName ?? null });
+    sendEvent(res, "boardroom_message_persisted", { messageId: persistedMessageId, sessionId, role: "user" });
 
     if (specialistAssignments.length) {
       sendEvent(res, "smart_routing", {

@@ -131,6 +131,17 @@ describe("Live Meeting voice continuity", () => {
     expect(sse).toContain("return true;");
   });
 
+  it("acknowledges persistence separately from agent generation", () => {
+    const boardroom = read("client/src/pages/Boardroom.tsx");
+    const stream = read("server/boardroomStream.ts");
+    const sse = read("client/src/hooks/useOriginalBoardroomSSE.ts");
+    expect(stream).toContain('sendEvent(res, "boardroom_message_persisted"');
+    expect(sse).toContain('type: "boardroom_message_persisted"');
+    expect(boardroom).toContain('case "boardroom_message_persisted":');
+    expect(boardroom).toContain("liveSendPendingRef.current = false");
+    expect(boardroom).toContain("Live Meeting transcript accepted as Boardroom message");
+  });
+
   it("keeps phone keyboard dictation explicit and composer-controlled", () => {
     const boardroom = read("client/src/pages/Boardroom.tsx");
     expect(boardroom).toContain("keyboardDictationMode");

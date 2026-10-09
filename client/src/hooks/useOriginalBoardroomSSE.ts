@@ -26,6 +26,7 @@ export type SSEMessage =
   | { type: "agent_stream_end"; agentSlug: string; agentName: string; failed?: boolean }
   | { type: "agent_referral"; fromAgentSlug: string; fromAgentName: string; referrals: { slug: string; name: string; division: string }[] }
   | { type: "smart_routing"; suggestedAgents: { slug: string; name: string; domains: string[] }[] }
+  | { type: "boardroom_message_persisted"; messageId: number; sessionId: number; role: "user" }
   | { type: "interrupt_halt"; message: string; timestamp: number }
   | { type: "all_agents_complete" }
   | { type: "error"; message: string };

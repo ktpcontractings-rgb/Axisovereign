@@ -726,6 +726,7 @@ export default function Boardroom() {
   });
   const [message, setMessage] = useState("");
   const [liveSendError, setLiveSendError] = useState<string | null>(null);
+  const [liveAcceptedMessageId, setLiveAcceptedMessageId] = useState<number | null>(null);
   const [streamError, setStreamError] = useState<string | null>(null);
   const [keyboardDictationMode, setKeyboardDictationMode] = useState(false);
   const liveSendPendingRef = useRef(false);
@@ -868,6 +869,7 @@ export default function Boardroom() {
       autoScrollRef.current = true;
       setSmartRouting(null);
       setLiveSendError(null);
+      setLiveAcceptedMessageId(null);
       liveSendPendingRef.current = true;
 
       const mentionedSlugs = extractMentionedSlugs(normalizedText, agentDefinitions);
@@ -1028,6 +1030,14 @@ export default function Boardroom() {
             suggestedAgents: msg.suggestedAgents ?? [],
             timestamp: Date.now(),
           });
+          break;
+
+        case "boardroom_message_persisted":
+          if (liveSendPendingRef.current && msg.role === "user") {
+            liveSendPendingRef.current = false;
+            setLiveAcceptedMessageId(msg.messageId);
+            setLiveSendError(null);
+          }
           break;
 
         case "agent_stream_start":
@@ -1962,6 +1972,11 @@ export default function Boardroom() {
             >
               Dismiss
             </button>
+          </div>
+        )}
+        {liveAcceptedMessageId !== null && !liveSendError && (
+          <div className="mt-2 px-3 py-1.5 rounded-md text-xs font-mono bg-green-500/10 text-green-400 border border-green-500/20">
+            Live Meeting transcript accepted as Boardroom message #{liveAcceptedMessageId}.
           </div>
         )}
         {streamError && !liveSendError && (
