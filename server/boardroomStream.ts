@@ -8,6 +8,12 @@ import { buildOriginalLatticeKnowledgeContext, isLatticeDomainAgent } from "./or
 import { BoardroomAttachmentReviewError, prepareBoardroomAttachmentReview } from "./boardroomAttachmentReview";
 import { AGENT_OPERATING_CHARTER } from "./agentOperatingCharter";
 import { buildTeamWorkRegisterContext } from "./teamWorkRegister";
+import { extractAddressedAgentSlugs } from "../shared/originalMentions";
+
+/** Keep verified attachment parts on the actual speaking-agent model request. */
+export function buildSpeakerUserContent(context: string, attachmentContent: Array<Record<string, unknown>> | null) {
+  return attachmentContent ? [{ type: "text", text: context }, ...attachmentContent] : context;
+}
 
 const MAX_DIRECT_AGENTS = 5;
 const MAX_BACKGROUND_SPECIALISTS = 5;
@@ -221,7 +227,9 @@ export async function handleBoardroomStream(req: Request, res: Response) {
       : content;
 
     const activeAgents = (await getRecoveredAgents()).filter(agent => agent.status === "active");
-    const requestedAgents = requested.length ? activeAgents.filter(agent => requested.includes(agent.slug)) : [];
+    const addressedSlugs = extractAddressedAgentSlugs(content, activeAgents.map(agent => ({ ...agent, avatarColor: agent.accent })));
+    const requestedSlugs = addressedSlugs.length ? addressedSlugs : requested;
+    const requestedAgents = requestedSlugs.length ? activeAgents.filter(agent => requestedSlugs.includes(agent.slug)) : [];
     const directSpecialistMode = requestedAgents.length > 0 && requestedAgents.length <= MAX_DIRECT_AGENTS && requestedAgents.some(agent => !isBoardroomLeader(agent.slug));
     const directAddressMode = requestedAgents.length > 0 && requestedAgents.length <= MAX_DIRECT_AGENTS && (directSpecialistMode || requestedAgents.length < BOARDROOM_LEADER_SLUGS.length);
     const intent = classifyBoardroomIntent({
@@ -332,7 +340,7 @@ export async function handleBoardroomStream(req: Request, res: Response) {
           messages: [
             { role: "system", content: `${baseSystemPrompt(agent, historicalContext, latticeContext, ledgerContext, workRegisterContext, Boolean(attachment), activeAgents)}\n\n${continuityContext}\n\n${isBoardroomLeader(agent.slug) ? "You are one of five department leaders speaking in the Boardroom. Synthesize your specialists' independent work into your own position. Name material disagreements and evidence gaps. Do not pretend a failed specialist produced a finding." : "You were directly summoned as an individual specialist. Answer in your own voice; do not claim to speak as a department leader."}${priorPositions ? " You are participating in a live roundtable: respond directly to the preceding department positions, identify agreement or disagreement, and add only your department's distinct analysis." : ""}` },
             ...recentHistory,
-            { role: "user", content: `Chairman objective:\n${effectiveContent}\n\n${priorPositions ? `Preceding department positions:\n${priorPositions}\n\n` : ""}Internal specialist packets:\n${assigned.length ? assigned.map(work => `[${work.agent.name} · ${work.generated ? "generated" : "unavailable"}] ${work.response}`).join("\n\n") : "No specialist packet was routed to this leader; provide only your own bounded analysis."}` },
+            { role: "user", content: buildSpeakerUserContent(`Chairman objective:\n${effectiveContent}\n\n${priorPositions ? `Preceding department positions:\n${priorPositions}\n\n` : ""}Internal specialist packets:\n${assigned.length ? assigned.map(work => `[${work.agent.name} · ${work.generated ? "generated" : "unavailable"}] ${work.response}`).join("\n\n") : "No specialist packet was routed to this leader; provide only your own bounded analysis."}`, attachmentUserContent) },
           ],
         });
         response = result.content;
@@ -383,7 +391,7 @@ export async function handleBoardroomStream(req: Request, res: Response) {
           messages: [
             { role: "system", content: `${baseSystemPrompt(sigma, historicalContext, buildOriginalLatticeKnowledgeContext(effectiveContent), ledgerContext, workRegisterContext, Boolean(attachment), activeAgents)}\n\n${continuityContext}\n\nYou are the primary synthesis leader and one of exactly five normal Boardroom speakers. Respond naturally to a short check-in; for substantive work, reconcile the other leaders and silent specialist packets into an actionable R&D response. Preserve disagreements and distinguish completed analysis from work requiring evidence.` },
             ...recentHistory,
-            { role: "user", content: `Chairman objective:\n${effectiveContent}\n\nLeader positions:\n${leaderResults.filter(Boolean).map(record => `[${record!.agentName}] ${record!.response}`).join("\n\n")}\n\nSpecialist work packets:\n${specialistWork.map(work => `[${work.agent.name} -> ${work.leaderSlug} · ${work.generated ? "generated" : "unavailable"}] ${work.response}`).join("\n\n")}` },
+            { role: "user", content: buildSpeakerUserContent(`Chairman objective:\n${effectiveContent}\n\nLeader positions:\n${leaderResults.filter(Boolean).map(record => `[${record!.agentName}] ${record!.response}`).join("\n\n")}\n\nSpecialist work packets:\n${specialistWork.map(work => `[${work.agent.name} -> ${work.leaderSlug} · ${work.generated ? "generated" : "unavailable"}] ${work.response}`).join("\n\n")}`, attachmentUserContent) },
           ],
         });
         response = result.content;
