@@ -1,0 +1,690 @@
+{
+  "reviewedAtUtc": "2026-10-13T01:31:02.528Z",
+  "companionIdentifier": {
+    "vaultId": 540002,
+    "fileName": "lattice_gyroid_2mm_1785903150830.zip",
+    "availability": "managed",
+    "classification": "internal",
+    "intakeStatus": "pending"
+  },
+  "zip": {
+    "source": "managed_vault_bytes",
+    "documentId": 540002,
+    "fileName": "lattice_gyroid_2mm_1785903150830.zip",
+    "classification": "internal",
+    "byteSize": 43829,
+    "computedSha256": "de43fd87ab9e8914d66411e148d3285118b462d5494547c67606f7330ac0484e",
+    "storedSha256": "de43fd87ab9e8914d66411e148d3285118b462d5494547c67606f7330ac0484e",
+    "byteIntegrity": "match",
+    "content": {
+      "extractionStatus": "zip-bounded-member-review",
+      "excerpt": null,
+      "pages": 1,
+      "page": 1,
+      "archive": {
+        "parserVersion": "axi-bounded-zip-review/1.0.0",
+        "entryCount": 1,
+        "reviewedMemberCount": 1,
+        "expandedByteSize": 324084,
+        "crc32Verified": true,
+        "members": [
+          {
+            "name": "lattice_gyroid_2mm_1785903150830.stl",
+            "directory": false,
+            "byteSize": 324084,
+            "compressedByteSize": 43643,
+            "compression": "deflate",
+            "crc32": "5dbe2cc4",
+            "computedSha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+            "content": {
+              "extractionStatus": "stl-geometry-identification",
+              "excerpt": null,
+              "pages": 1,
+              "page": 1,
+              "geometry": {
+                "parserVersion": "axi-bounded-stl-review/1.0.0",
+                "encoding": "binary-little-endian",
+                "parseStatus": "success",
+                "inputSha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+                "byteSize": 324084,
+                "triangleCount": 6480,
+                "vertexOccurrenceCount": 19440,
+                "exactUniqueVertexCount": 3636,
+                "rawCoordinateBounds": {
+                  "min": [
+                    -0.21650634706020355,
+                    -0.25,
+                    -0.25
+                  ],
+                  "max": [
+                    10.216506004333496,
+                    10.25,
+                    10.25
+                  ],
+                  "extent": [
+                    10.4330123513937,
+                    10.5,
+                    10.5
+                  ]
+                },
+                "units": "unknown",
+                "unitScalingApplied": false,
+                "designMapping": "unestablished",
+                "topologyFamily": "not-classified",
+                "nonFiniteFacetCount": 0,
+                "nonFiniteNormalCount": 0,
+                "degenerateFacetCount": 0,
+                "duplicateFacetCount": 0,
+                "zeroNormalCount": 0,
+                "normalDirectionMismatchCount": 0,
+                "normalAngularDiscrepancyCount": 0,
+                "binaryAttributeNonzeroCount": 0,
+                "edgeCount": 10458,
+                "boundaryEdgeCount": 1476,
+                "nonManifoldEdgeCount": 0,
+                "nonManifoldVertexCount": 360,
+                "inconsistentWindingEdgeCount": 0,
+                "edgeConnectedComponentCount": 108,
+                "vertexConnectedComponentCount": 42,
+                "componentSummary": [
+                  {
+                    "triangleCount": 60,
+                    "uniqueVertexCount": 42,
+                    "edgeCount": 101,
+                    "eulerCharacteristic": 1
+                  },
+                  {
+                    "triangleCount": 60,
+                    "uniqueVertexCount": 42,
+                    "edgeCount": 101,
+                    "eulerCharacteristic": 1
+                  },
+                  {
+                    "triangleCount": 60,
+                    "uniqueVertexCount": 42,
+                    "edgeCount": 101,
+                    "eulerCharacteristic": 1
+                  },
+                  {
+                    "triangleCount": 60,
+                    "uniqueVertexCount": 42,
+                    "edgeCount": 101,
+                    "eulerCharacteristic": 1
+                  },
+                  {
+                    "triangleCount": 60,
+                    "uniqueVertexCount": 42,
+                    "edgeCount": 101,
+                    "eulerCharacteristic": 1
+                  },
+                  {
+                    "triangleCount": 60,
+                    "uniqueVertexCount": 42,
+                    "edgeCount": 101,
+                    "eulerCharacteristic": 1
+                  },
+                  {
+                    "triangleCount": 60,
+                    "uniqueVertexCount": 42,
+                    "edgeCount": 101,
+                    "eulerCharacteristic": 1
+                  },
+                  {
+                    "triangleCount": 60,
+                    "uniqueVertexCount": 42,
+                    "edgeCount": 101,
+                    "eulerCharacteristic": 1
+                  },
+                  {
+                    "triangleCount": 60,
+                    "uniqueVertexCount": 42,
+                    "edgeCount": 101,
+                    "eulerCharacteristic": 1
+                  },
+                  {
+                    "triangleCount": 60,
+                    "uniqueVertexCount": 42,
+                    "edgeCount": 101,
+                    "eulerCharacteristic": 1
+                  },
+                  {
+                    "triangleCount": 60,
+                    "uniqueVertexCount": 42,
+                    "edgeCount": 101,
+                    "eulerCharacteristic": 1
+                  },
+                  {
+                    "triangleCount": 60,
+                    "uniqueVertexCount": 42,
+                    "edgeCount": 101,
+                    "eulerCharacteristic": 1
+                  },
+                  {
+                    "triangleCount": 60,
+                    "uniqueVertexCount": 42,
+                    "edgeCount": 101,
+                    "eulerCharacteristic": 1
+                  },
+                  {
+                    "triangleCount": 60,
+                    "uniqueVertexCount": 36,
+                    "edgeCount": 96,
+                    "eulerCharacteristic": 0
+                  },
+                  {
+                    "triangleCount": 60,
+                    "uniqueVertexCount": 42,
+                    "edgeCount": 101,
+                    "eulerCharacteristic": 1
+                  },
+                  {
+                    "triangleCount": 60,
+                    "uniqueVertexCount": 36,
+                    "edgeCount": 96,
+                    "eulerCharacteristic": 0
+                  },
+                  {
+                    "triangleCount": 60,
+                    "uniqueVertexCount": 36,
+                    "edgeCount": 96,
+                    "eulerCharacteristic": 0
+                  },
+                  {
+                    "triangleCount": 60,
+                    "uniqueVertexCount": 36,
+                    "edgeCount": 96,
+                    "eulerCharacteristic": 0
+                  },
+                  {
+                    "triangleCount": 60,
+                    "uniqueVertexCount": 36,
+                    "edgeCount": 96,
+                    "eulerCharacteristic": 0
+                  },
+                  {
+                    "triangleCount": 60,
+                    "uniqueVertexCount": 36,
+                    "edgeCount": 96,
+                    "eulerCharacteristic": 0
+                  }
+                ],
+                "componentSummaryTruncated": true,
+                "eulerCharacteristic": -342,
+                "combinatoriallyWatertight": false,
+                "consistentlyWound": true,
+                "surfaceAreaRawSquaredUnits": 1619.999771758773,
+                "minDoubleFacetAreaRawSquaredUnits": 0.49999939964946294,
+                "maxDoubleFacetAreaRawSquaredUnits": 0.5000002255555447,
+                "signedVolumeRawCubedUnits": null,
+                "geometryAssessed": true,
+                "geometryRepairPerformed": false,
+                "limitations": [
+                  "Vertices are joined by exact numeric coordinate equality; no tolerance welding, hole filling or facet removal.",
+                  "Watertight/manifold results are combinatorial mesh checks, not self-intersection or physical-validity certification.",
+                  "No self-intersection, minimum wall/strut thickness, relative density, gyroid implicit-surface fit or printability assessment.",
+                  "STL coordinates have no authoritative units; names and headers are not unit/design specifications.",
+                  "No AMIL/QRLS/IPDL mapping, material qualification, FEA, 15,000 PSI validation or manufacture is inferred."
+                ]
+              },
+              "excerptTruncated": false
+            }
+          }
+        ],
+        "boundary": "At most 100 entries, 5 MB total expanded bytes, 12 reviewed members, first PDF page only, 8000 excerpt characters. No filesystem extraction, member execution, nested archive expansion, repair or engineering qualification."
+      }
+    },
+    "evidenceBoundary": "Bytes retrieved server-side and SHA-256 recomputed. Excerpt is untrusted source text, not verified factual, technical, legal, patent, or physical performance evidence. No storage key, URL, or raw bytes are returned."
+  },
+  "source": {
+    "source": "managed_vault_bytes",
+    "documentId": 2730001,
+    "fileName": "lattice_gyroid_2mm_1785903150830.stl",
+    "classification": "internal",
+    "byteSize": 324084,
+    "computedSha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+    "storedSha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+    "byteIntegrity": "match",
+    "content": {
+      "extractionStatus": "stl-geometry-identification",
+      "excerpt": null,
+      "pages": 1,
+      "page": 1,
+      "geometry": {
+        "parserVersion": "axi-bounded-stl-review/1.0.0",
+        "encoding": "binary-little-endian",
+        "parseStatus": "success",
+        "inputSha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+        "byteSize": 324084,
+        "triangleCount": 6480,
+        "vertexOccurrenceCount": 19440,
+        "exactUniqueVertexCount": 3636,
+        "rawCoordinateBounds": {
+          "min": [
+            -0.21650634706020355,
+            -0.25,
+            -0.25
+          ],
+          "max": [
+            10.216506004333496,
+            10.25,
+            10.25
+          ],
+          "extent": [
+            10.4330123513937,
+            10.5,
+            10.5
+          ]
+        },
+        "units": "unknown",
+        "unitScalingApplied": false,
+        "designMapping": "unestablished",
+        "topologyFamily": "not-classified",
+        "nonFiniteFacetCount": 0,
+        "nonFiniteNormalCount": 0,
+        "degenerateFacetCount": 0,
+        "duplicateFacetCount": 0,
+        "zeroNormalCount": 0,
+        "normalDirectionMismatchCount": 0,
+        "normalAngularDiscrepancyCount": 0,
+        "binaryAttributeNonzeroCount": 0,
+        "edgeCount": 10458,
+        "boundaryEdgeCount": 1476,
+        "nonManifoldEdgeCount": 0,
+        "nonManifoldVertexCount": 360,
+        "inconsistentWindingEdgeCount": 0,
+        "edgeConnectedComponentCount": 108,
+        "vertexConnectedComponentCount": 42,
+        "componentSummary": [
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 42,
+            "edgeCount": 101,
+            "eulerCharacteristic": 1
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 42,
+            "edgeCount": 101,
+            "eulerCharacteristic": 1
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 42,
+            "edgeCount": 101,
+            "eulerCharacteristic": 1
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 42,
+            "edgeCount": 101,
+            "eulerCharacteristic": 1
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 42,
+            "edgeCount": 101,
+            "eulerCharacteristic": 1
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 42,
+            "edgeCount": 101,
+            "eulerCharacteristic": 1
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 42,
+            "edgeCount": 101,
+            "eulerCharacteristic": 1
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 42,
+            "edgeCount": 101,
+            "eulerCharacteristic": 1
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 42,
+            "edgeCount": 101,
+            "eulerCharacteristic": 1
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 42,
+            "edgeCount": 101,
+            "eulerCharacteristic": 1
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 42,
+            "edgeCount": 101,
+            "eulerCharacteristic": 1
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 42,
+            "edgeCount": 101,
+            "eulerCharacteristic": 1
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 42,
+            "edgeCount": 101,
+            "eulerCharacteristic": 1
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 36,
+            "edgeCount": 96,
+            "eulerCharacteristic": 0
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 42,
+            "edgeCount": 101,
+            "eulerCharacteristic": 1
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 36,
+            "edgeCount": 96,
+            "eulerCharacteristic": 0
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 36,
+            "edgeCount": 96,
+            "eulerCharacteristic": 0
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 36,
+            "edgeCount": 96,
+            "eulerCharacteristic": 0
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 36,
+            "edgeCount": 96,
+            "eulerCharacteristic": 0
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 36,
+            "edgeCount": 96,
+            "eulerCharacteristic": 0
+          }
+        ],
+        "componentSummaryTruncated": true,
+        "eulerCharacteristic": -342,
+        "combinatoriallyWatertight": false,
+        "consistentlyWound": true,
+        "surfaceAreaRawSquaredUnits": 1619.999771758773,
+        "minDoubleFacetAreaRawSquaredUnits": 0.49999939964946294,
+        "maxDoubleFacetAreaRawSquaredUnits": 0.5000002255555447,
+        "signedVolumeRawCubedUnits": null,
+        "geometryAssessed": true,
+        "geometryRepairPerformed": false,
+        "limitations": [
+          "Vertices are joined by exact numeric coordinate equality; no tolerance welding, hole filling or facet removal.",
+          "Watertight/manifold results are combinatorial mesh checks, not self-intersection or physical-validity certification.",
+          "No self-intersection, minimum wall/strut thickness, relative density, gyroid implicit-surface fit or printability assessment.",
+          "STL coordinates have no authoritative units; names and headers are not unit/design specifications.",
+          "No AMIL/QRLS/IPDL mapping, material qualification, FEA, 15,000 PSI validation or manufacture is inferred."
+        ]
+      }
+    },
+    "evidenceBoundary": "Bytes retrieved server-side and SHA-256 recomputed. Excerpt is untrusted source text, not verified factual, technical, legal, patent, or physical performance evidence. No storage key, URL, or raw bytes are returned."
+  },
+  "comparison": [
+    {
+      "memberName": "lattice_gyroid_2mm_1785903150830.stl",
+      "memberSha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+      "memberByteSize": 324084,
+      "sourceVaultId": 2730001,
+      "sourceSha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+      "identicalBytesBySha256": true,
+      "identicalDerivedGeometry": true,
+      "geometry": {
+        "parserVersion": "axi-bounded-stl-review/1.0.0",
+        "encoding": "binary-little-endian",
+        "parseStatus": "success",
+        "inputSha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+        "byteSize": 324084,
+        "triangleCount": 6480,
+        "vertexOccurrenceCount": 19440,
+        "exactUniqueVertexCount": 3636,
+        "rawCoordinateBounds": {
+          "min": [
+            -0.21650634706020355,
+            -0.25,
+            -0.25
+          ],
+          "max": [
+            10.216506004333496,
+            10.25,
+            10.25
+          ],
+          "extent": [
+            10.4330123513937,
+            10.5,
+            10.5
+          ]
+        },
+        "units": "unknown",
+        "unitScalingApplied": false,
+        "designMapping": "unestablished",
+        "topologyFamily": "not-classified",
+        "nonFiniteFacetCount": 0,
+        "nonFiniteNormalCount": 0,
+        "degenerateFacetCount": 0,
+        "duplicateFacetCount": 0,
+        "zeroNormalCount": 0,
+        "normalDirectionMismatchCount": 0,
+        "normalAngularDiscrepancyCount": 0,
+        "binaryAttributeNonzeroCount": 0,
+        "edgeCount": 10458,
+        "boundaryEdgeCount": 1476,
+        "nonManifoldEdgeCount": 0,
+        "nonManifoldVertexCount": 360,
+        "inconsistentWindingEdgeCount": 0,
+        "edgeConnectedComponentCount": 108,
+        "vertexConnectedComponentCount": 42,
+        "componentSummary": [
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 42,
+            "edgeCount": 101,
+            "eulerCharacteristic": 1
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 42,
+            "edgeCount": 101,
+            "eulerCharacteristic": 1
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 42,
+            "edgeCount": 101,
+            "eulerCharacteristic": 1
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 42,
+            "edgeCount": 101,
+            "eulerCharacteristic": 1
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 42,
+            "edgeCount": 101,
+            "eulerCharacteristic": 1
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 42,
+            "edgeCount": 101,
+            "eulerCharacteristic": 1
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 42,
+            "edgeCount": 101,
+            "eulerCharacteristic": 1
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 42,
+            "edgeCount": 101,
+            "eulerCharacteristic": 1
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 42,
+            "edgeCount": 101,
+            "eulerCharacteristic": 1
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 42,
+            "edgeCount": 101,
+            "eulerCharacteristic": 1
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 42,
+            "edgeCount": 101,
+            "eulerCharacteristic": 1
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 42,
+            "edgeCount": 101,
+            "eulerCharacteristic": 1
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 42,
+            "edgeCount": 101,
+            "eulerCharacteristic": 1
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 36,
+            "edgeCount": 96,
+            "eulerCharacteristic": 0
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 42,
+            "edgeCount": 101,
+            "eulerCharacteristic": 1
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 36,
+            "edgeCount": 96,
+            "eulerCharacteristic": 0
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 36,
+            "edgeCount": 96,
+            "eulerCharacteristic": 0
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 36,
+            "edgeCount": 96,
+            "eulerCharacteristic": 0
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 36,
+            "edgeCount": 96,
+            "eulerCharacteristic": 0
+          },
+          {
+            "triangleCount": 60,
+            "uniqueVertexCount": 36,
+            "edgeCount": 96,
+            "eulerCharacteristic": 0
+          }
+        ],
+        "componentSummaryTruncated": true,
+        "eulerCharacteristic": -342,
+        "combinatoriallyWatertight": false,
+        "consistentlyWound": true,
+        "surfaceAreaRawSquaredUnits": 1619.999771758773,
+        "minDoubleFacetAreaRawSquaredUnits": 0.49999939964946294,
+        "maxDoubleFacetAreaRawSquaredUnits": 0.5000002255555447,
+        "signedVolumeRawCubedUnits": null,
+        "geometryAssessed": true,
+        "geometryRepairPerformed": false,
+        "limitations": [
+          "Vertices are joined by exact numeric coordinate equality; no tolerance welding, hole filling or facet removal.",
+          "Watertight/manifold results are combinatorial mesh checks, not self-intersection or physical-validity certification.",
+          "No self-intersection, minimum wall/strut thickness, relative density, gyroid implicit-surface fit or printability assessment.",
+          "STL coordinates have no authoritative units; names and headers are not unit/design specifications.",
+          "No AMIL/QRLS/IPDL mapping, material qualification, FEA, 15,000 PSI validation or manufacture is inferred."
+        ]
+      }
+    }
+  ],
+  "retrievalAudits": [
+    {
+      "id": 1050002,
+      "artifactId": 2730001,
+      "requestId": "75c3e101-5e6d-41c0-8eb1-e5e0f88f8359",
+      "decision": "allowed",
+      "reasonCode": "stl-geometry-identification",
+      "createdAt": "2026-10-13T01:31:02.000Z"
+    },
+    {
+      "id": 1050001,
+      "artifactId": 540002,
+      "requestId": "84d09357-74c8-4f9c-9066-3616e2eb58d4",
+      "decision": "allowed",
+      "reasonCode": "zip-bounded-member-review",
+      "createdAt": "2026-10-13T01:31:02.000Z"
+    }
+  ],
+  "priorGeometryReport": {
+    "ownerId": 1,
+    "sessionId": 300001,
+    "sourceVaultId": 2730001,
+    "sourceSha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+    "reportVaultId": 3060001,
+    "reportSha256": "1c54f1ef9c4e7f8d90a6b1d3472c1cdbe0b2c29ba0ba3f2b409274838e3d6e76",
+    "resultSha256": "a40d5932f2079c4ba3c50a966405b8999e781fef918032216309f7c959fd1027",
+    "handoffId": 2340001,
+    "handoffStatus": "proposed",
+    "ledgerId": 3660001,
+    "messageId": 5820001,
+    "retrievalAuditIds": [
+      960001,
+      930001
+    ],
+    "parserVersion": "axi-bounded-stl-review/1.0.0",
+    "sprintBefore": {
+      "id": 240001,
+      "state": "active"
+    },
+    "sprintStatusChanged": false,
+    "geometryRepair": false,
+    "externalAction": false,
+    "auditEventId": 3900001,
+    "registeredAtUtc": "2026-10-13T00:17:51.331Z",
+    "sprintAfter": {
+      "id": 240001,
+      "state": "active"
+    }
+  },
+  "sprintObserved": {
+    "id": 240001,
+    "state": "active"
+  },
+  "boundary": "Executed owner-scoped local byte/ZIP/mesh inspection only. No repairs, machine execution, independent engineering adoption, performance validation, sprint closure or external release."
+}

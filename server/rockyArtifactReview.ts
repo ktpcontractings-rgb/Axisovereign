@@ -6,6 +6,7 @@ import { consumeLedgerRateLimit } from "./ledgerCapabilities";
 import { evidenceExcerpt } from "./rockyEvidenceSearch";
 import { storageGet } from "./storage";
 import { analyzeStlGeometry, StlGeometryError } from "./stlGeometryReview";
+import { readBoundedZip, ZIP_REVIEW_VERSION } from "./boundedZipReview";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const MAX_EXCERPT = 4_000;
@@ -82,6 +83,35 @@ export async function extractArtifactText(buffer: Buffer, fileName: string, file
     finally { await task.destroy().catch(() => {}); }
   }
   if (page !== 1) return { extractionStatus: "invalid-page" as const, excerpt: null, pages: 1, page };
+  if (ext === "zip" || mime === "application/zip") {
+    const entries = readBoundedZip(buffer);
+    let reviewed = 0;
+    let excerptBudget = 8_000;
+    const members = [];
+    for (const entry of entries) {
+      let content: Record<string, unknown> = { extractionStatus: "directory", excerpt: null };
+      if (!entry.directory) {
+        const protectedName = /dynamic[\s_-]*root|private[\s_-]*key|credential|\.env(?:\.|$)/i.test(entry.name);
+        if (protectedName) content = { extractionStatus: "protected-member-withheld", excerpt: null };
+        else if (/\.(zip|7z|tar|gz|rar)$/i.test(entry.name)) content = { extractionStatus: "nested-archive-not-expanded", excerpt: null };
+        else if (reviewed >= 12) content = { extractionStatus: "member-review-limit", excerpt: null };
+        else {
+          reviewed++;
+          const result = await extractArtifactText(entry.bytes, entry.name, "application/octet-stream", 1);
+          const excerpt = result.excerpt?.slice(0, Math.min(1200, excerptBudget)) || null;
+          excerptBudget -= excerpt?.length ?? 0;
+          content = { ...result, excerpt, excerptTruncated: Boolean(result.excerpt && result.excerpt.length > (excerpt?.length ?? 0)) };
+        }
+      }
+      members.push({ name: evidenceExcerpt(entry.name), directory: entry.directory, byteSize: entry.byteSize,
+        compressedByteSize: entry.compressedByteSize, compression: entry.compression, crc32: entry.crc32,
+        computedSha256: createHash("sha256").update(entry.bytes).digest("hex"), content });
+    }
+    return { extractionStatus: "zip-bounded-member-review" as const, excerpt: null, pages: 1, page,
+      archive: { parserVersion: ZIP_REVIEW_VERSION, entryCount: entries.length, reviewedMemberCount: reviewed,
+        expandedByteSize: entries.reduce((sum, entry) => sum + entry.byteSize, 0), crc32Verified: true, members,
+        boundary: "At most 100 entries, 5 MB total expanded bytes, 12 reviewed members, first PDF page only, 8000 excerpt characters. No filesystem extraction, member execution, nested archive expansion, repair or engineering qualification." } };
+  }
   if (ext === "stl" || ["model/stl", "application/sla"].includes(mime)) {
     try {
       const geometry = analyzeStlGeometry(buffer);

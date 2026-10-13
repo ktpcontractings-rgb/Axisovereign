@@ -1,0 +1,46 @@
+{
+  "ownerId": 1,
+  "sessionId": 300001,
+  "reportVaultId": 3090001,
+  "reportHash": "e8d31bf0c2ec3569c3d07c4bc6f197117c077adb6aa9aa39f676bb824d85a6d2",
+  "evidenceVaultId": 3090002,
+  "evidenceHash": "a5fe769c6f07ee7094b5568fcdab9f4da9b3d86c91958750b21c35d004cb74e2",
+  "companionVaultId": 540002,
+  "companionSha256": "de43fd87ab9e8914d66411e148d3285118b462d5494547c67606f7330ac0484e",
+  "sourceVaultId": 2730001,
+  "sourceSha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+  "handoffs": [
+    {
+      "handoffId": 2430001,
+      "toAgentSlug": "lattice-engineer",
+      "status": "proposed",
+      "handoffHash": "042921262257c33c499afea608dc729be435700fc7e6e1c1a2433d6bb5ac9a7c"
+    },
+    {
+      "handoffId": 2430002,
+      "toAgentSlug": "archimedes",
+      "status": "proposed",
+      "handoffHash": "68ea63482c0547f27b5e116a51c2a462cfd7284475b4c859bf1d1f4332623c6d"
+    }
+  ],
+  "ledgerId": 3690001,
+  "messageId": 5910001,
+  "retrievalAuditIds": [
+    1050002,
+    1050001
+  ],
+  "sprintBefore": {
+    "id": 240001,
+    "state": "active"
+  },
+  "sprintStatusChanged": false,
+  "sourceBytesChanged": false,
+  "externalRelease": false,
+  "geometryRepair": false,
+  "auditEventId": 3930001,
+  "registeredAtUtc": "2026-10-13T01:33:55.455Z",
+  "sprintAfter": {
+    "id": 240001,
+    "state": "active"
+  }
+}
