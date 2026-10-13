@@ -27,7 +27,9 @@ describe("reciprocal agent to Rocky file-search handoff", () => {
   it("shares only file locations and does not mistake offline phones or stored hashes for file validation", () => {
     expect(tools).toContain('record.source === "vault_document" || record.source === "archive_entry" || record.source === "historical_agent_memory"');
     expect(tools).toContain('"historical-title-lead-no-file-retrieved"');
-    expect(tools).toContain('status = findings.some(hit => hit.source === "vault_document") ? "completed" : "blocked"');
+    expect(tools).toContain('status = findings.some(hit => hit.source === "vault_document" && hit.availability === "managed") ? "completed" : "blocked"');
+    expect(tools).toContain('"metadata-only-no-managed-bytes"');
+    expect(tools).toContain('documentId: Number(record.ref.slice("vault:".length))');
     expect(tools).toContain('"historical-or-archive-leads-only-no-managed-file"');
     expect(tools).toContain('reply.status === "answered" ? "completed" : "blocked"');
     expect(boardroom).toContain("request_rocky_file_search");

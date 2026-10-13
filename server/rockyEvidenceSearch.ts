@@ -6,6 +6,7 @@ import {
 } from "../drizzle/schema";
 import { getDb } from "./db";
 import { searchOwnedVaultArchive } from "./vaultArchiveSearch";
+import { parseExplicitVaultId } from "./vaultIdentifier";
 
 /** No arbitrary tables/columns or raw object URLs are exposed to agent tools. */
 export const ROCKY_DATABASE_SOURCES = [
@@ -56,6 +57,7 @@ export async function searchRockyDatabaseEvidence(ownerId: number, phrase: strin
   const db = await getDb();
   if (!db) throw new Error("Database search is unavailable.");
   const match = pattern(query);
+  const explicitVaultId = parseExplicitVaultId(query);
   const [messages, memories, documents, archive, currentLedger, historicalLedger] = await Promise.all([
     db.select({ id: boardroomMessages.id, sessionId: boardroomMessages.sessionId, content: boardroomMessages.content, createdAt: boardroomMessages.createdAt })
       .from(boardroomMessages).innerJoin(boardroomSessions, eq(boardroomMessages.sessionId, boardroomSessions.id))
@@ -68,7 +70,9 @@ export async function searchRockyDatabaseEvidence(ownerId: number, phrase: strin
       .orderBy(desc(historicalAgentMemory.originalUpdatedAt)).limit(limit),
     db.select({ id: vaultDocuments.id, fileName: vaultDocuments.fileName, sha256Hash: vaultDocuments.sha256Hash, classification: vaultDocuments.classification,
       status: vaultDocuments.status, objectAvailability: vaultDocuments.objectAvailability, createdAt: vaultDocuments.createdAt })
-      .from(vaultDocuments).where(and(eq(vaultDocuments.uploadedBy, ownerId), ne(vaultDocuments.status, "rejected"), or(like(vaultDocuments.fileName, match), like(vaultDocuments.sha256Hash, match))))
+      .from(vaultDocuments).where(and(eq(vaultDocuments.uploadedBy, ownerId), ne(vaultDocuments.status, "rejected"), explicitVaultId !== null
+        ? eq(vaultDocuments.id, explicitVaultId)
+        : or(like(vaultDocuments.fileName, match), like(vaultDocuments.sha256Hash, match))))
       .orderBy(desc(vaultDocuments.createdAt)).limit(limit),
     searchOwnedVaultArchive({ ownerId, keyword: query, limit }),
     db.select({ id: truthLedgerEntries.id, eventType: truthLedgerEntries.eventType, description: truthLedgerEntries.description, proofHash: truthLedgerEntries.proofHash,

@@ -120,7 +120,7 @@ export const APPROVED_AGENT_TOOLS = [
     type: "function",
     function: {
       name: "request_rocky_file_search",
-      description: "Ask Rocky to find a company file by keyword in the owner Vault/archive or a paired online phone. Persist the request and a bounded metadata-only answer as reciprocal handoffs. For managed Vault bytes, follow up with request_rocky_artifact_review using its numeric Vault ID. The asking agent does not gain Rocky's direct database/phone or Ledger permissions.",
+      description: "Ask Rocky to find a company file by filename keyword or explicit Vault ID (for example 540002 or vault:540002), or search filenames on a paired online phone. Persist reciprocal bounded metadata handoffs. A managed Vault hit includes documentId and nextTool request_rocky_artifact_review for actual byte hashing and bounded content. Metadata-only records do not imply retrievable files. No direct database/phone or Ledger privileges are granted.",
       parameters: {
         type: "object",
         properties: {
@@ -743,7 +743,7 @@ export function reviewGcodeProgram(gcode: string, machineProfile = "unspecified"
   };
 }
 
-async function executeApprovedTool(agentSlug: string, userId: number, call: ToolCall, sessionId?: number) {
+export async function executeApprovedTool(agentSlug: string, userId: number, call: ToolCall, sessionId?: number) {
   const name = call.function?.name;
   if (name === "apply_dynamic_root") {
     if (!AUTHORIZED_ROOT_AGENTS.has(agentSlug.toLowerCase())) return { ok: false, error: "Tool denied: this agent is not authorized for the restricted Root-backed operation." };
@@ -1003,9 +1003,12 @@ async function executeApprovedTool(agentSlug: string, userId: number, call: Tool
         findings = reply.records.filter(record => record.source === "vault_document" || record.source === "archive_entry" || record.source === "historical_agent_memory")
           .slice(0, 10).map(record => ({ source: record.source, reference: evidenceExcerpt(record.ref),
             name: evidenceExcerpt(record.title), hashStatus: record.hashStatus,
-            evidenceStatus: record.source === "vault_document" ? "managed-file-metadata-not-validated"
+            ...(record.source === "vault_document" ? { documentId: Number(record.ref.slice("vault:".length)),
+              availability: record.availability, intakeStatus: record.intakeStatus, classification: record.classification,
+              nextTool: record.availability === "managed" ? "request_rocky_artifact_review" : null } : {}),
+            evidenceStatus: record.source === "vault_document" ? (record.availability === "managed" ? "managed-file-metadata-not-validated" : "metadata-only-no-managed-bytes")
               : record.source === "historical_agent_memory" ? "historical-title-lead-no-file-retrieved" : "archive-entry-not-an-underlying-file" }));
-        status = findings.some(hit => hit.source === "vault_document") ? "completed" : "blocked";
+        status = findings.some(hit => hit.source === "vault_document" && hit.availability === "managed") ? "completed" : "blocked";
         reasonCode = status === "completed" ? "vault_metadata_found"
           : findings.length ? "historical-or-archive-leads-only-no-managed-file" : "no_matching_managed_file_or_historical_lead";
       }

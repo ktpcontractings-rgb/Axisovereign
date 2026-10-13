@@ -1,0 +1,33 @@
+{
+  "ownerId": 1,
+  "sessionId": 300001,
+  "requestHandoffId": 2430001,
+  "requestPacketHash": "042921262257c33c499afea608dc729be435700fc7e6e1c1a2433d6bb5ac9a7c",
+  "previousStatus": "proposed",
+  "reviewActivityStatus": "completed",
+  "reviewerSlug": "lattice-engineer",
+  "reviewerId": 4,
+  "responseHandoffId": 2490007,
+  "messageId": 5970001,
+  "responseSha256": "bc9aee92ea7a431036ca4d330fd5713f133c35870beb5cf363b2595b3ca5063d",
+  "respondedAtUtc": "2026-10-13T02:06:23.077Z",
+  "model": "claude-haiku-4-5",
+  "evidenceRefs": [
+    {
+      "documentId": 540002,
+      "computedSha256": "de43fd87ab9e8914d66411e148d3285118b462d5494547c67606f7330ac0484e",
+      "extractionStatus": "zip-bounded-member-review"
+    },
+    {
+      "documentId": 2730001,
+      "computedSha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+      "extractionStatus": "stl-geometry-identification"
+    }
+  ],
+  "sprintStatusChanged": false,
+  "sourceBytesChanged": false,
+  "externalRelease": false,
+  "auditEventId": 3990001,
+  "ledgerId": 3750001,
+  "elapsedMs": 9295
+}
