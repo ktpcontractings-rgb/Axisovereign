@@ -1,0 +1,2 @@
+ALTER TABLE `client_intake_evaluations` ADD `runningOwnerId` int;--> statement-breakpoint
+ALTER TABLE `client_intake_evaluations` ADD CONSTRAINT `client_intake_one_running_per_owner` UNIQUE(`runningOwnerId`);

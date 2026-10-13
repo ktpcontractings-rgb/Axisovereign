@@ -33,6 +33,7 @@ const menuItems = [
   { icon: Smartphone, label: "Phone Files", path: "/phone-files" },
   { icon: Users, label: "Agents", path: "/agents" },
   { icon: Database, label: "Vault", path: "/vault" },
+  { icon: FileText, label: "Client Intake", path: "/client-intake" },
   { icon: BookOpen, label: "Ledger", path: "/ledger" },
   { icon: Hexagon, label: "Axi-META", path: "/axi-meta" },
   { icon: Flame, label: "Axi-ENERGY", path: "/axi-energy" },

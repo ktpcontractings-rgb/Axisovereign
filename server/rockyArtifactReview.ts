@@ -32,7 +32,7 @@ export function verifiedArtifactBytes(buffer: Buffer, expectedHash: string, decl
   return actual;
 }
 
-async function getBoundedBytes(key: string, declaredSize: number) {
+export async function getBoundedBytes(key: string, declaredSize: number) {
   if (!key || declaredSize < 1 || declaredSize > MAX_BYTES) throw new RockyArtifactError("unavailable", "Artifact cannot be opened within the 5-MB inspection limit.");
   const { url } = await storageGet(key);
   const response = await fetch(url, { signal: AbortSignal.timeout(15_000) });

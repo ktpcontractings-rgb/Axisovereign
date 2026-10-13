@@ -121,6 +121,7 @@ import {
 import { getSessionCookieOptions } from "./_core/cookies";
 import { invokeLLM } from "./_core/llm";
 import { systemRouter } from "./_core/systemRouter";
+import { clientIntakeRouter } from "./clientIntakeRouter";
 import { adminProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { storageGet, storagePut } from "./storage";
 import { BoardroomAttachmentReviewError, prepareBoardroomAttachmentReview } from "./boardroomAttachmentReview";
@@ -1570,6 +1571,7 @@ export const appRouter = router({
   continuity: continuityRouter,
   vault: vaultRouter,
   files: filesRouter,
+  clientIntake: clientIntakeRouter,
   licensing: licensingRouter,
   provenance: provenanceRouter,
   engineering: engineeringRouter,

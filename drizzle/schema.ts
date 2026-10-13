@@ -765,3 +765,39 @@ export const machineSpecificGcodeReviews = mysqlTable("machine_specific_gcode_re
 
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
+
+/** Private intake namespace; isolated from historical/global Vault projections. */
+export const clientIntakeSubmissions = mysqlTable('client_intake_submissions', {
+  id: varchar('id', { length: 36 }).primaryKey(),
+  ownerId: int('ownerId').notNull(),
+  requestKey: varchar('requestKey', { length: 36 }).notNull(),
+  fingerprint: varchar('fingerprint', { length: 64 }).notNull(),
+  clientReference: varchar('clientReference', { length: 120 }).notNull(),
+  tier: mysqlEnum('intakeTier', ['forensic', 'digital_thread', 'qualification']).notNull(),
+  domain: mysqlEnum('intakeDomain', ['manufacturing', 'cryptology', 'general']).notNull(),
+  fileName: varchar('fileName', { length: 180 }).notNull(),
+  fileSizeBytes: int('fileSizeBytes').notNull(),
+  artifactSha256: varchar('artifactSha256', { length: 64 }).notNull(),
+  artifactStorageKey: varchar('artifactStorageKey', { length: 512 }).notNull(),
+  manifestStorageKey: varchar('manifestStorageKey', { length: 512 }).notNull(),
+  manifestSha256: varchar('manifestSha256', { length: 64 }).notNull(),
+  manifest: json('manifest').notNull(), inventory: json('inventory').notNull(),
+  warnings: json('warnings').notNull(), reviewerSlugs: json('reviewerSlugs').notNull(),
+  manifestState: mysqlEnum('intakeManifestState', ['complete', 'incomplete']).notNull(),
+  status: mysqlEnum('intakeStatus', ['pending_review']).default('pending_review').notNull(),
+  receiptHash: varchar('receiptHash', { length: 64 }).notNull(),
+  createdAtMs: bigint('createdAtMs', { mode: 'number' }).notNull(),
+}, table => [uniqueIndex('client_intake_owner_request_unique').on(table.ownerId, table.requestKey)]);
+
+/** Actual agent review activity, not qualification or release approval. */
+export const clientIntakeEvaluations = mysqlTable('client_intake_evaluations', {
+  id: varchar('id', { length: 36 }).primaryKey(), ownerId: int('ownerId').notNull(),
+  submissionId: varchar('submissionId', { length: 36 }).notNull(), reviewerSlug: varchar('reviewerSlug', { length: 64 }).notNull(),
+  sessionId: int('sessionId').notNull(), handoffId: int('handoffId').notNull(),
+  state: mysqlEnum('intakeEvaluationState', ['running', 'completed', 'failed']).notNull(),
+  runningOwnerId: int('runningOwnerId'),
+  leaseToken: varchar('leaseToken', { length: 36 }).notNull(), leaseExpiresAtMs: bigint('leaseExpiresAtMs', { mode: 'number' }).notNull(),
+  result: json('result'), responseSha256: varchar('responseSha256', { length: 64 }),
+  failureCode: varchar('failureCode', { length: 64 }), createdAtMs: bigint('createdAtMs', { mode: 'number' }).notNull(),
+  completedAtMs: bigint('completedAtMs', { mode: 'number' }),
+}, table => [uniqueIndex('client_intake_evaluation_owner_recipient').on(table.ownerId, table.submissionId, table.reviewerSlug), uniqueIndex('client_intake_one_running_per_owner').on(table.runningOwnerId)]);
