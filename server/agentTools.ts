@@ -1247,7 +1247,7 @@ export async function runAgentWithApprovedTools(input: {
   for (let round = 0; round <= MAX_TOOL_ROUNDS; round += 1) {
     const request: InvokeLLMInput = {
       model: input.model,
-      maxTokens: input.maxTokens,
+      maxTokens: round === MAX_TOOL_ROUNDS ? Math.max(input.maxTokens ?? 0, 2400) : input.maxTokens,
       messages,
       tools: APPROVED_AGENT_TOOLS as unknown as unknown[],
       // The last allowed round must produce a reply, not an unexecutable
@@ -1257,10 +1257,32 @@ export async function runAgentWithApprovedTools(input: {
     lastResponse = await invokeLLM(request) as ToolAwareResponse;
     const message = lastResponse.choices[0]?.message;
     const toolCalls = message?.tool_calls ?? [];
-    if (!toolCalls.length || round === MAX_TOOL_ROUNDS) return lastResponse;
+    const finishReason = (lastResponse.choices[0] as unknown as { finish_reason?: string })?.finish_reason;
+    if (!toolCalls.length || round === MAX_TOOL_ROUNDS) {
+      if (!toolCalls.length && message?.content?.trim() && finishReason !== "length") return lastResponse;
+      // Retry finalization once, with the SAME evidence-bearing transcript.
+      // Never replay tool side effects or persist an empty/truncated finding.
+      console.warn("[Agent reply] finalization retry", { agent: input.agentSlug, model: input.model, round, finishReason, characterCount: message?.content?.length ?? 0 });
+      const finalResponse = await invokeLLM({
+        model: input.model,
+        maxTokens: Math.max(input.maxTokens ?? 0, 4000),
+        messages: [...messages, { role: "user", content: "Provide your concise, complete answer now using the evidence already returned above. Attribute retrieval to Rocky; distinguish current results, historical claims and gaps. Do not call more tools, repeat retrieval, or claim unperformed actions. Keep the complete response under 900 words." }],
+        tools: APPROVED_AGENT_TOOLS as unknown as unknown[],
+        toolChoice: "none",
+      }) as ToolAwareResponse;
+      const finalChoice = finalResponse.choices[0];
+      if (!finalChoice?.message?.content?.trim() || finalChoice.message.tool_calls?.length || (finalChoice as unknown as { finish_reason?: string }).finish_reason === "length") {
+        throw new Error("Managed agent finalization failed after one evidence-preserving retry");
+      }
+      return finalResponse;
+    }
     messages.push({ role: "assistant", content: message.content ?? "", tool_calls: toolCalls });
-    for (const call of toolCalls.slice(0, 3)) {
-      const result = await executeApprovedTool(input.agentSlug, input.userId, call, input.sessionId);
+    for (const [index, call] of toolCalls.entries()) {
+      // Every declared tool call needs a matching tool response. Limit actual
+      // operations to three per round; skipped calls are explicit non-actions.
+      const result = index < 3
+        ? await executeApprovedTool(input.agentSlug, input.userId, call, input.sessionId)
+        : { ok: false, error: "Tool not executed: per-round execution limit reached. Request this operation in a later allowed round, or report the evidence gap." };
       messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(result) });
     }
   }

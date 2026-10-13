@@ -1,0 +1,30 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+vi.mock('./_core/env', () => ({ ENV: { forgeApiUrl: 'https://fixture.invalid', forgeApiKey: 'fixture-not-a-secret' } }));
+import { invokeLLM } from './_core/llm';
+const fetchMock = vi.fn();
+describe('managed model request contracts', () => {
+  beforeEach(() => { vi.stubGlobal('fetch', fetchMock); fetchMock.mockReset(); fetchMock.mockResolvedValue({ ok: true, json: async () => ({ choices: [{ message: { content: 'answer' } }] }) }); });
+  afterEach(() => vi.unstubAllGlobals());
+  it.each(['gpt-5-mini', 'gpt-5'])('uses max_completion_tokens for %s', async model => {
+    await invokeLLM({ model, maxTokens: 650, messages: [] });
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(body.max_completion_tokens).toBe(650);
+    expect(body.max_tokens).toBeUndefined();
+  });
+  it.each(['gemini-3-flash-preview', 'claude-haiku-4-5'])('uses max_tokens for %s', async model => {
+    await invokeLLM({ model, maxTokens: 650, messages: [] });
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(body.max_tokens).toBe(650);
+    expect(body.max_completion_tokens).toBeUndefined();
+  });
+  it('preserves an explicitly supplied raw token parameter', async () => {
+    await invokeLLM({ model: 'gpt-5-mini', maxTokens: 650, max_completion_tokens: 4000, messages: [] });
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(body.max_completion_tokens).toBe(4000);
+    expect(body.max_tokens).toBeUndefined();
+  });
+  it('rejects an HTTP-200 error envelope', async () => {
+    fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ error: { message: 'fixture error' } }) });
+    await expect(invokeLLM({ messages: [] })).rejects.toThrow('invalid response envelope');
+  });
+});

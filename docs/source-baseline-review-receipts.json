@@ -1,0 +1,117 @@
+{
+  "savedOwnerMessageId": 6300001,
+  "sprintBefore": {
+    "id": 240001,
+    "state": "active"
+  },
+  "sprintAfter": {
+    "id": 240001,
+    "state": "active"
+  },
+  "receipts": [
+    {
+      "ownerId": 1,
+      "sessionId": 300001,
+      "requestHandoffId": 2520001,
+      "requestPacketHash": "bb6ae2a02be6ec1f3dc103d73c430720e2f292a09f02b820e53741407f398176",
+      "previousStatus": "proposed",
+      "reviewActivityStatus": "completed",
+      "reviewerSlug": "lattice-engineer",
+      "reviewerId": 4,
+      "responseHandoffId": 2760013,
+      "messageId": 6330001,
+      "responseSha256": "cfd756889fe85d5523652f2dd3598181918bc165e93090554ff49889410cf9db",
+      "respondedAtUtc": "2026-10-13T16:04:47.295Z",
+      "model": "claude-haiku-4-5",
+      "evidenceRefs": [
+        {
+          "documentId": 3420001,
+          "computedSha256": "24471cda2560e11ce65cfa2af1371b0cb136e527a9a198d0c74dcf1c57d5b9d6",
+          "extractionStatus": "text"
+        },
+        {
+          "documentId": 3420002,
+          "computedSha256": "ecc58c45d84109475a614eda4518163d5a1c56aec78350363757acc71edce3f0",
+          "extractionStatus": "text"
+        },
+        {
+          "documentId": 3150001,
+          "computedSha256": "0f5c0e25bae289ffd6257fbbd6b2d525fb1202e2de084d63e5f9ca87db9c6fa9",
+          "extractionStatus": "text"
+        },
+        {
+          "documentId": 3150002,
+          "computedSha256": "fc3273780b6beda539a55a3cfbf2a5506e0fb5b3c10c7c9ed9e7e574c6d7663e",
+          "extractionStatus": "text"
+        },
+        {
+          "documentId": 3180001,
+          "computedSha256": "d601f25a7f9efb49119eff2b22f500738ff7aaafff4f823e9bc19ae49573d413",
+          "extractionStatus": "text"
+        },
+        {
+          "documentId": 3060001,
+          "computedSha256": "1c54f1ef9c4e7f8d90a6b1d3472c1cdbe0b2c29ba0ba3f2b409274838e3d6e76",
+          "extractionStatus": "text"
+        }
+      ],
+      "sprintStatusChanged": false,
+      "sourceBytesChanged": false,
+      "externalRelease": false,
+      "auditEventId": 4350001,
+      "ledgerId": 4110001
+    },
+    {
+      "ownerId": 1,
+      "sessionId": 300001,
+      "requestHandoffId": 2520002,
+      "requestPacketHash": "274f48397458c5c25414a210e8e7d99e9091716817a2d3b2a3f83194ee14044d",
+      "previousStatus": "proposed",
+      "reviewActivityStatus": "completed",
+      "reviewerSlug": "archimedes",
+      "reviewerId": 2,
+      "responseHandoffId": 2760026,
+      "messageId": 6330002,
+      "responseSha256": "d0c0ec197dc9cdfa2d9d1f38307d12afa3d802046dbc319be9920743316362bb",
+      "respondedAtUtc": "2026-10-13T16:05:03.675Z",
+      "model": "claude-haiku-4-5",
+      "evidenceRefs": [
+        {
+          "documentId": 3420001,
+          "computedSha256": "24471cda2560e11ce65cfa2af1371b0cb136e527a9a198d0c74dcf1c57d5b9d6",
+          "extractionStatus": "text"
+        },
+        {
+          "documentId": 3420002,
+          "computedSha256": "ecc58c45d84109475a614eda4518163d5a1c56aec78350363757acc71edce3f0",
+          "extractionStatus": "text"
+        },
+        {
+          "documentId": 3150001,
+          "computedSha256": "0f5c0e25bae289ffd6257fbbd6b2d525fb1202e2de084d63e5f9ca87db9c6fa9",
+          "extractionStatus": "text"
+        },
+        {
+          "documentId": 3150002,
+          "computedSha256": "fc3273780b6beda539a55a3cfbf2a5506e0fb5b3c10c7c9ed9e7e574c6d7663e",
+          "extractionStatus": "text"
+        },
+        {
+          "documentId": 3180001,
+          "computedSha256": "d601f25a7f9efb49119eff2b22f500738ff7aaafff4f823e9bc19ae49573d413",
+          "extractionStatus": "text"
+        },
+        {
+          "documentId": 3060001,
+          "computedSha256": "1c54f1ef9c4e7f8d90a6b1d3472c1cdbe0b2c29ba0ba3f2b409274838e3d6e76",
+          "extractionStatus": "text"
+        }
+      ],
+      "sprintStatusChanged": false,
+      "sourceBytesChanged": false,
+      "externalRelease": false,
+      "auditEventId": 4350002,
+      "ledgerId": 4110002
+    }
+  ]
+}
