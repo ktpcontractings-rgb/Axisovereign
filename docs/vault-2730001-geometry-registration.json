@@ -1,0 +1,31 @@
+{
+  "ownerId": 1,
+  "sessionId": 300001,
+  "sourceVaultId": 2730001,
+  "sourceSha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+  "reportVaultId": 3060001,
+  "reportSha256": "1c54f1ef9c4e7f8d90a6b1d3472c1cdbe0b2c29ba0ba3f2b409274838e3d6e76",
+  "resultSha256": "a40d5932f2079c4ba3c50a966405b8999e781fef918032216309f7c959fd1027",
+  "handoffId": 2340001,
+  "handoffStatus": "proposed",
+  "ledgerId": 3660001,
+  "messageId": 5820001,
+  "retrievalAuditIds": [
+    960001,
+    930001
+  ],
+  "parserVersion": "axi-bounded-stl-review/1.0.0",
+  "sprintBefore": {
+    "id": 240001,
+    "state": "active"
+  },
+  "sprintStatusChanged": false,
+  "geometryRepair": false,
+  "externalAction": false,
+  "auditEventId": 3900001,
+  "registeredAtUtc": "2026-10-13T00:17:51.331Z",
+  "sprintAfter": {
+    "id": 240001,
+    "state": "active"
+  }
+}

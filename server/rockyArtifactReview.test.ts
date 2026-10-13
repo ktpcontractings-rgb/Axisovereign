@@ -93,4 +93,29 @@ describe("Rocky owner-scoped managed artifact retrieval", () => {
       expect(JSON.stringify(result)).not.toContain("Sensitive source text");
     } finally { global.fetch = originalFetch; }
   });
+
+  it("returns local STL metrics only after verified bytes and fails closed on mismatch or audit failure", async () => {
+    const bytes = Buffer.alloc(134);
+    bytes.writeUInt32LE(1, 80);
+    bytes.writeFloatLE(1, 108);
+    bytes.writeFloatLE(1, 124);
+    const doc = { id: 34, fileName: "sample.stl", fileType: "model/stl", fileSizeBytes: bytes.length,
+      sha256Hash: digest(bytes), storageKey: "owner/34", objectAvailability: "managed", classification: "internal", status: "pending" };
+    mocks.document.mockResolvedValue(doc);
+    const originalFetch = global.fetch;
+    global.fetch = vi.fn(async () => new Response(bytes, { status: 200 })) as typeof fetch;
+    try {
+      const result = await reviewOwnedVaultArtifact(request);
+      expect(result.content).toMatchObject({ extractionStatus: "stl-geometry-identification", geometry: { triangleCount: 1, units: "unknown" } });
+      expect(JSON.stringify(result)).not.toContain('"vertices"');
+      mocks.document.mockResolvedValueOnce({ ...doc, sha256Hash: "a".repeat(64) });
+      await expect(reviewOwnedVaultArtifact(request)).rejects.toThrow("SHA-256 mismatch");
+      mocks.audit.mockRejectedValueOnce(new Error("Audit unavailable"));
+      await expect(reviewOwnedVaultArtifact(request)).rejects.toThrow("Audit unavailable");
+      mocks.document.mockResolvedValueOnce({ ...doc, classification: "restricted" });
+      const withheld = await reviewOwnedVaultArtifact(request);
+      expect(withheld.content).toMatchObject({ extractionStatus: "restricted-content-withheld", excerpt: null });
+      expect(withheld.content).not.toHaveProperty("geometry");
+    } finally { global.fetch = originalFetch; }
+  });
 });

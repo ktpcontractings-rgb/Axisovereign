@@ -5,6 +5,7 @@ import { getDb, getOwnedSession, getOwnedVaultDocument } from "./db";
 import { consumeLedgerRateLimit } from "./ledgerCapabilities";
 import { evidenceExcerpt } from "./rockyEvidenceSearch";
 import { storageGet } from "./storage";
+import { analyzeStlGeometry, StlGeometryError } from "./stlGeometryReview";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const MAX_EXCERPT = 4_000;
@@ -81,6 +82,15 @@ export async function extractArtifactText(buffer: Buffer, fileName: string, file
     finally { await task.destroy().catch(() => {}); }
   }
   if (page !== 1) return { extractionStatus: "invalid-page" as const, excerpt: null, pages: 1, page };
+  if (ext === "stl" || ["model/stl", "application/sla"].includes(mime)) {
+    try {
+      const geometry = analyzeStlGeometry(buffer);
+      return { extractionStatus: "stl-geometry-identification" as const, excerpt: null, pages: 1, page, geometry };
+    } catch (error) {
+      if (!(error instanceof StlGeometryError)) throw error;
+      return { extractionStatus: "unreadable-stl" as const, excerpt: null, pages: 1, page };
+    }
+  }
   if (ext === "docx" || mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
     try {
       const { value } = await mammoth.extractRawText({ buffer });

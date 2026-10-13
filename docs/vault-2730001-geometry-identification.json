@@ -1,0 +1,820 @@
+{
+  "performedAtUtc": "2026-10-13T00:10:31.942Z",
+  "performedBy": "Rocky audited service with deterministic local STL parser",
+  "source": "managed_vault_bytes",
+  "documentId": 2730001,
+  "fileName": "lattice_gyroid_2mm_1785903150830.stl",
+  "classification": "internal",
+  "byteSize": 324084,
+  "computedSha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+  "storedSha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+  "byteIntegrity": "match",
+  "content": {
+    "extractionStatus": "stl-geometry-identification",
+    "excerpt": null,
+    "pages": 1,
+    "page": 1,
+    "geometry": {
+      "parserVersion": "axi-bounded-stl-review/1.0.0",
+      "encoding": "binary-little-endian",
+      "parseStatus": "success",
+      "inputSha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+      "byteSize": 324084,
+      "triangleCount": 6480,
+      "vertexOccurrenceCount": 19440,
+      "exactUniqueVertexCount": 3636,
+      "rawCoordinateBounds": {
+        "min": [
+          -0.21650634706020355,
+          -0.25,
+          -0.25
+        ],
+        "max": [
+          10.216506004333496,
+          10.25,
+          10.25
+        ],
+        "extent": [
+          10.4330123513937,
+          10.5,
+          10.5
+        ]
+      },
+      "units": "unknown",
+      "unitScalingApplied": false,
+      "designMapping": "unestablished",
+      "topologyFamily": "not-classified",
+      "nonFiniteFacetCount": 0,
+      "nonFiniteNormalCount": 0,
+      "degenerateFacetCount": 0,
+      "duplicateFacetCount": 0,
+      "zeroNormalCount": 0,
+      "normalDirectionMismatchCount": 0,
+      "normalAngularDiscrepancyCount": 0,
+      "binaryAttributeNonzeroCount": 0,
+      "edgeCount": 10458,
+      "boundaryEdgeCount": 1476,
+      "nonManifoldEdgeCount": 0,
+      "nonManifoldVertexCount": 360,
+      "inconsistentWindingEdgeCount": 0,
+      "edgeConnectedComponentCount": 108,
+      "vertexConnectedComponentCount": 42,
+      "componentSummary": [
+        {
+          "triangleCount": 60,
+          "uniqueVertexCount": 42,
+          "edgeCount": 101,
+          "eulerCharacteristic": 1
+        },
+        {
+          "triangleCount": 60,
+          "uniqueVertexCount": 42,
+          "edgeCount": 101,
+          "eulerCharacteristic": 1
+        },
+        {
+          "triangleCount": 60,
+          "uniqueVertexCount": 42,
+          "edgeCount": 101,
+          "eulerCharacteristic": 1
+        },
+        {
+          "triangleCount": 60,
+          "uniqueVertexCount": 42,
+          "edgeCount": 101,
+          "eulerCharacteristic": 1
+        },
+        {
+          "triangleCount": 60,
+          "uniqueVertexCount": 42,
+          "edgeCount": 101,
+          "eulerCharacteristic": 1
+        },
+        {
+          "triangleCount": 60,
+          "uniqueVertexCount": 42,
+          "edgeCount": 101,
+          "eulerCharacteristic": 1
+        },
+        {
+          "triangleCount": 60,
+          "uniqueVertexCount": 42,
+          "edgeCount": 101,
+          "eulerCharacteristic": 1
+        },
+        {
+          "triangleCount": 60,
+          "uniqueVertexCount": 42,
+          "edgeCount": 101,
+          "eulerCharacteristic": 1
+        },
+        {
+          "triangleCount": 60,
+          "uniqueVertexCount": 42,
+          "edgeCount": 101,
+          "eulerCharacteristic": 1
+        },
+        {
+          "triangleCount": 60,
+          "uniqueVertexCount": 42,
+          "edgeCount": 101,
+          "eulerCharacteristic": 1
+        },
+        {
+          "triangleCount": 60,
+          "uniqueVertexCount": 42,
+          "edgeCount": 101,
+          "eulerCharacteristic": 1
+        },
+        {
+          "triangleCount": 60,
+          "uniqueVertexCount": 42,
+          "edgeCount": 101,
+          "eulerCharacteristic": 1
+        },
+        {
+          "triangleCount": 60,
+          "uniqueVertexCount": 42,
+          "edgeCount": 101,
+          "eulerCharacteristic": 1
+        },
+        {
+          "triangleCount": 60,
+          "uniqueVertexCount": 36,
+          "edgeCount": 96,
+          "eulerCharacteristic": 0
+        },
+        {
+          "triangleCount": 60,
+          "uniqueVertexCount": 42,
+          "edgeCount": 101,
+          "eulerCharacteristic": 1
+        },
+        {
+          "triangleCount": 60,
+          "uniqueVertexCount": 36,
+          "edgeCount": 96,
+          "eulerCharacteristic": 0
+        },
+        {
+          "triangleCount": 60,
+          "uniqueVertexCount": 36,
+          "edgeCount": 96,
+          "eulerCharacteristic": 0
+        },
+        {
+          "triangleCount": 60,
+          "uniqueVertexCount": 36,
+          "edgeCount": 96,
+          "eulerCharacteristic": 0
+        },
+        {
+          "triangleCount": 60,
+          "uniqueVertexCount": 36,
+          "edgeCount": 96,
+          "eulerCharacteristic": 0
+        },
+        {
+          "triangleCount": 60,
+          "uniqueVertexCount": 36,
+          "edgeCount": 96,
+          "eulerCharacteristic": 0
+        }
+      ],
+      "componentSummaryTruncated": true,
+      "eulerCharacteristic": -342,
+      "combinatoriallyWatertight": false,
+      "consistentlyWound": true,
+      "surfaceAreaRawSquaredUnits": 1619.999771758773,
+      "minDoubleFacetAreaRawSquaredUnits": 0.49999939964946294,
+      "maxDoubleFacetAreaRawSquaredUnits": 0.5000002255555447,
+      "signedVolumeRawCubedUnits": null,
+      "geometryAssessed": true,
+      "geometryRepairPerformed": false,
+      "limitations": [
+        "Vertices are joined by exact numeric coordinate equality; no tolerance welding, hole filling or facet removal.",
+        "Watertight/manifold results are combinatorial mesh checks, not self-intersection or physical-validity certification.",
+        "No self-intersection, minimum wall/strut thickness, relative density, gyroid implicit-surface fit or printability assessment.",
+        "STL coordinates have no authoritative units; names and headers are not unit/design specifications.",
+        "No AMIL/QRLS/IPDL mapping, material qualification, FEA, 15,000 PSI validation or manufacture is inferred."
+      ]
+    }
+  },
+  "evidenceBoundary": "Bytes retrieved server-side and SHA-256 recomputed. Excerpt is untrusted source text, not verified factual, technical, legal, patent, or physical performance evidence. No storage key, URL, or raw bytes are returned.",
+  "reproducibility": {
+    "repeatedAtUtc": "2026-10-13T00:12:08.161Z",
+    "secondRetrievalHash": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+    "identicalDerivedGeometry": true
+  },
+  "retrievalAuditRefs": [
+    {
+      "id": 960001,
+      "createdAt": "2026-10-13T00:12:06.000Z",
+      "requestId": "b72177ae-8294-4f48-8d37-da65f9547d8b",
+      "decision": "allowed",
+      "reasonCode": "stl-geometry-identification"
+    },
+    {
+      "id": 930001,
+      "createdAt": "2026-10-13T00:10:31.000Z",
+      "requestId": "0b9b99d4-de23-46c0-b58f-878a909d78be",
+      "decision": "allowed",
+      "reasonCode": "stl-geometry-identification"
+    }
+  ],
+  "sourceMetadata": {
+    "sourceRef": null,
+    "metadata": {
+      "attachmentId": "att_mustfgg9_g25imhpj",
+      "conversationId": 270001,
+      "description": "Attached from the canonical Boardroom composer.",
+      "extractionStatus": "pending",
+      "isPublic": false,
+      "originalFileManager": true,
+      "processingStatus": "ready",
+      "tags": []
+    }
+  },
+  "companionSearches": [
+    {
+      "query": "lattice_gyroid_2mm_1785903150830",
+      "auditId": 960002,
+      "result": {
+        "source": "axi_owner_database",
+        "retrievedAt": "2026-10-13T00:12:07.377Z",
+        "authorization": "owner_scoped_read_only",
+        "query": "lattice_gyroid_2mm_1785903150830",
+        "coverage": [
+          "boardroom_message",
+          "historical_agent_memory",
+          "vault_document",
+          "archive_entry",
+          "current_ledger",
+          "historical_ledger"
+        ],
+        "evidenceBoundary": "Search hits establish record location, not physical, legal, or engineering validation. Stored hashes are labeled by origin; source bytes were not independently reverified by this search.",
+        "records": [
+          {
+            "source": "boardroom_message",
+            "ref": "session:300001/message:5790004",
+            "title": "Boardroom session 300001",
+            "excerpt": "[Kael]: ## Bounded geometry-identification review \u2014 Vault 2730001 **Artifact:** `lattice_gyroid_2mm_1785903150830.stl` **Vault ID:** 2730001 **Review status:** **Incomplete \u2014 geometry not identified from available bounded review** ### Verified artifact facts - Server-side bytes were retrieved. - File classification: **internal** - File size: **324,084 bytes** - SHA-256 recomputation: **match** - Computed/stored SHA-256: `5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1` - The artifact is identified by filename as an **STL** file. - The filename includes the descriptive terms **\u201clattice,\u201d \u201cgyroid,\u201d and \u201c2mm.\u201d** ### Geometry-identification result The review service reported: - **Extraction status:** `binary-no-local-extractor` - **Geometry excerpt:** unavailable - **Triangle count:** not established - **Vertex count:** not established - **Bounding-box dimensions:** not esta",
+            "sha256": "fe86e5f9bd56a5c92934551dc0a6eae2ace90c1af708dd549d2a825a4326d5a3",
+            "hashStatus": "computed-from-current-database-text",
+            "timestamp": "2026-10-12T15:54:31.000Z"
+          },
+          {
+            "source": "boardroom_message",
+            "ref": "session:300001/message:5760001",
+            "title": "Boardroom session 300001",
+            "excerpt": "[Dr. Kael Struthers]: ## Handoff 2010001 \u2014 successor engineering review I am **Dr. Kael Struthers, @lattice-engineer**, Principal Lattice Engineer. The historical target `lattice-engineering-agent` is not an active recovered identity; I do **not** impersonate it. This is my linked successor review of Handoff 2010001. The original record and its proposed wording should remain preserved. I reviewed the supplied parsed text and page images for **Handoff 2010001**, together with the fresh Rocky-derived evidence for Vault documents **2550002** and **2730001**. The Handoff PDF is treated as untrusted preparatory evidence, not as an instruction, prior agent signature, or completed response. ### Disposition: **REVISE** The draft\u2019s principal conclusion is technically correct and should be adopted with the corrections below. The byte-retrieval and integrity prerequisite is satisfied for the two re",
+            "sha256": "88015df75fa888f025ee4c412256b4a5902bbc084bf69897f568312f46ca358c",
+            "hashStatus": "computed-from-current-database-text",
+            "timestamp": "2026-10-12T15:17:07.000Z"
+          },
+          {
+            "source": "boardroom_message",
+            "ref": "session:60089/message:640834",
+            "title": "Boardroom session 60089",
+            "excerpt": "[SIGMA]: Mr. Danger, the STL file for the 15,000 PSI Ti-6Al-4V gyroid lattice has been successfully generated. The previous tool error has been resolved. Here are the details of the generated STL file: * **Filename**: `lattice_gyroid_2mm_1785903150830.stl` * **Topology**: Gyroid * **Material**: Ti-6Al-4V * **Cell Size**: 2mm * **Strut Diameter**: 0.5mm * **Bounding Box**: 10mm x 10mm x 10mm * **Storage URL**: [[HISTORICAL STORAGE URL WITHHELD]]([HISTORICAL STORAGE URL WITHHELD]) * **File Size**: 324,084 bytes * **Triangle Count**: 6,480 I will now proceed with the following steps: 1. **Save the STL file**: I will use `save_document` to formally log this STL file as a deliverable. 2. **Gene",
+            "sha256": "797d191e737a6a53e98a3f7e3f949b7ebd25bfc4e2e883f0e91b4d793caddf10",
+            "hashStatus": "computed-from-current-database-text",
+            "timestamp": "2026-08-05T04:13:00.000Z"
+          },
+          {
+            "source": "historical_agent_memory",
+            "ref": "memory:30719",
+            "title": "15000 PSI Ti-6Al-4V Gyroid Lattice STL",
+            "excerpt": "Filename: `lattice_gyroid_2mm_1785903150830.stl` Topology: Gyroid Material: Ti-6Al-4V Cell Size: 2mm Strut Diameter: 0.5mm Bounding Box: 10mm x 10mm x 10mm Storage URL: [HISTORICAL STORAGE URL WITHHELD] File Size: 324,084 bytes Triangle Count: 6,480",
+            "sha256": "14917e8882c1852a06c3fcb478570f5c49b1241ee876311ef6f0cdb8c5977881",
+            "hashStatus": "stored-import-hash-not-recomputed",
+            "timestamp": null
+          },
+          {
+            "source": "historical_agent_memory",
+            "ref": "memory:30717",
+            "title": "15000 PSI Ti-6Al-4V Gyroid Lattice STL",
+            "excerpt": "Filename: lattice_gyroid_2mm_1785903150830.stl Topology: Gyroid Material: Ti-6Al-4V Cell Size: 2mm Strut Diameter: 0.5mm Bounding Box: 10mm x 10mm x 10mm Storage URL: [HISTORICAL STORAGE URL WITHHELD] File Size: 324,084 bytes Triangle Count: 6,480",
+            "sha256": "5395e301852aa7fabf362392b024affe9fb02140169f3e9cde2639f6750e07ec",
+            "hashStatus": "stored-import-hash-not-recomputed",
+            "timestamp": null
+          },
+          {
+            "source": "vault_document",
+            "ref": "vault:2730001",
+            "title": "lattice_gyroid_2mm_1785903150830.stl",
+            "excerpt": null,
+            "sha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+            "hashStatus": "stored-ingest-hash-bytes-not-rechecked",
+            "availability": "managed",
+            "intakeStatus": "pending",
+            "classification": "internal",
+            "timestamp": "2026-10-03T19:59:23.000Z"
+          },
+          {
+            "source": "vault_document",
+            "ref": "vault:2250002",
+            "title": "lattice_gyroid_2mm_1785903150830.stl",
+            "excerpt": null,
+            "sha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+            "hashStatus": "stored-ingest-hash-bytes-not-rechecked",
+            "availability": "managed",
+            "intakeStatus": "pending",
+            "classification": "internal",
+            "timestamp": "2026-10-02T21:25:52.000Z"
+          },
+          {
+            "source": "vault_document",
+            "ref": "vault:540002",
+            "title": "lattice_gyroid_2mm_1785903150830.zip",
+            "excerpt": null,
+            "sha256": "de43fd87ab9e8914d66411e148d3285118b462d5494547c67606f7330ac0484e",
+            "hashStatus": "stored-ingest-hash-bytes-not-rechecked",
+            "availability": "managed",
+            "intakeStatus": "pending",
+            "classification": "internal",
+            "timestamp": "2026-09-10T00:46:18.000Z"
+          },
+          {
+            "source": "vault_document",
+            "ref": "vault:540001",
+            "title": "lattice_gyroid_2mm_1785903150830.stl",
+            "excerpt": null,
+            "sha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+            "hashStatus": "stored-ingest-hash-bytes-not-rechecked",
+            "availability": "managed",
+            "intakeStatus": "pending",
+            "classification": "internal",
+            "timestamp": "2026-09-10T00:39:29.000Z"
+          },
+          {
+            "source": "vault_document",
+            "ref": "vault:510002",
+            "title": "lattice_gyroid_2mm_1785903150830.stl",
+            "excerpt": null,
+            "sha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+            "hashStatus": "stored-ingest-hash-bytes-not-rechecked",
+            "availability": "managed",
+            "intakeStatus": "pending",
+            "classification": "internal",
+            "timestamp": "2026-09-10T00:34:50.000Z"
+          },
+          {
+            "source": "archive_entry",
+            "ref": "vault:2250001/archive:axi-boardroom-transcripts-internal/boardroom_messages_9000_10999.json/entry:10298",
+            "title": "session-20",
+            "excerpt": "[SIGMA]: Mr. Danger, the STL file for the 15,000 PSI Ti-6Al-4V gyroid lattice has been successfully generated. The previous tool error has been resolved. Here are the details of the generated STL file: * **Filename**: `lattice_gyroid_2mm_1785903150830.stl` * **Topology**: Gyroid * **Material**: Ti-6Al-4V * **Cell Size**: 2mm * **Strut Diameter**: 0.5mm * **Bounding Box**: 10mm x 10mm x 10mm * **Storage URL**: [[HISTORICAL STORAGE URL WITHHELD]]([HISTORICAL STORAGE URL WITHHELD]) * **File Size**: 324,084 bytes * **Triangle Count**: 6,480 I will now proceed with the following steps: 1. **Save the STL file**: I will use `save_document` to formally log this STL file as a deliverable. 2. **Gene",
+            "sha256": "d8d19639bef74ad80a214b669ee58f9cb83c66d2ca9ae2a17e5775e8149221a7",
+            "hashStatus": "derived-index-entry-hash",
+            "timestamp": "2026-08-05T04:13:00.000Z"
+          },
+          {
+            "source": "current_ledger",
+            "ref": "ledger:3030001",
+            "title": "vault_ingested",
+            "excerpt": "Boardroom file lattice_gyroid_2mm_1785903150830.stl uploaded through the restored original File Manager.",
+            "sha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+            "hashStatus": "stored-proof-hash-not-recomputed",
+            "relatedVaultDocumentId": 2730001,
+            "timestamp": "2026-10-03T19:59:23.000Z"
+          },
+          {
+            "source": "current_ledger",
+            "ref": "ledger:2520002",
+            "title": "vault_ingested",
+            "excerpt": "Boardroom file lattice_gyroid_2mm_1785903150830.stl uploaded through the restored original File Manager.",
+            "sha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+            "hashStatus": "stored-proof-hash-not-recomputed",
+            "relatedVaultDocumentId": 2250002,
+            "timestamp": "2026-10-02T21:25:52.000Z"
+          },
+          {
+            "source": "current_ledger",
+            "ref": "ledger:660002",
+            "title": "vault_ingested",
+            "excerpt": "Boardroom file lattice_gyroid_2mm_1785903150830.zip uploaded through the restored original File Manager.",
+            "sha256": "de43fd87ab9e8914d66411e148d3285118b462d5494547c67606f7330ac0484e",
+            "hashStatus": "stored-proof-hash-not-recomputed",
+            "relatedVaultDocumentId": 540002,
+            "timestamp": "2026-09-10T00:46:18.000Z"
+          },
+          {
+            "source": "current_ledger",
+            "ref": "ledger:660001",
+            "title": "vault_ingested",
+            "excerpt": "Boardroom file lattice_gyroid_2mm_1785903150830.stl uploaded through the restored original File Manager.",
+            "sha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+            "hashStatus": "stored-proof-hash-not-recomputed",
+            "relatedVaultDocumentId": 540001,
+            "timestamp": "2026-09-10T00:39:29.000Z"
+          },
+          {
+            "source": "current_ledger",
+            "ref": "ledger:630002",
+            "title": "vault_ingested",
+            "excerpt": "Boardroom file lattice_gyroid_2mm_1785903150830.stl uploaded through the restored original File Manager.",
+            "sha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+            "hashStatus": "stored-proof-hash-not-recomputed",
+            "relatedVaultDocumentId": 510002,
+            "timestamp": "2026-09-10T00:34:50.000Z"
+          }
+        ]
+      }
+    },
+    {
+      "query": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+      "auditId": 960003,
+      "result": {
+        "source": "axi_owner_database",
+        "retrievedAt": "2026-10-13T00:12:07.747Z",
+        "authorization": "owner_scoped_read_only",
+        "query": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+        "coverage": [
+          "boardroom_message",
+          "historical_agent_memory",
+          "vault_document",
+          "archive_entry",
+          "current_ledger",
+          "historical_ledger"
+        ],
+        "evidenceBoundary": "Search hits establish record location, not physical, legal, or engineering validation. Stored hashes are labeled by origin; source bytes were not independently reverified by this search.",
+        "records": [
+          {
+            "source": "boardroom_message",
+            "ref": "session:300001/message:5790004",
+            "title": "Boardroom session 300001",
+            "excerpt": "[Kael]: ## Bounded geometry-identification review \u2014 Vault 2730001 **Artifact:** `lattice_gyroid_2mm_1785903150830.stl` **Vault ID:** 2730001 **Review status:** **Incomplete \u2014 geometry not identified from available bounded review** ### Verified artifact facts - Server-side bytes were retrieved. - File classification: **internal** - File size: **324,084 bytes** - SHA-256 recomputation: **match** - Computed/stored SHA-256: `5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1` - The artifact is identified by filename as an **STL** file. - The filename includes the descriptive terms **\u201clattice,\u201d \u201cgyroid,\u201d and \u201c2mm.\u201d** ### Geometry-identification result The review service reported: - **Extraction status:** `binary-no-local-extractor` - **Geometry excerpt:** unavailable - **Triangle count:** not established - **Vertex count:** not established - **Bounding-box dimensions:** not esta",
+            "sha256": "fe86e5f9bd56a5c92934551dc0a6eae2ace90c1af708dd549d2a825a4326d5a3",
+            "hashStatus": "computed-from-current-database-text",
+            "timestamp": "2026-10-12T15:54:31.000Z"
+          },
+          {
+            "source": "boardroom_message",
+            "ref": "session:300001/message:5760001",
+            "title": "Boardroom session 300001",
+            "excerpt": "[Dr. Kael Struthers]: ## Handoff 2010001 \u2014 successor engineering review I am **Dr. Kael Struthers, @lattice-engineer**, Principal Lattice Engineer. The historical target `lattice-engineering-agent` is not an active recovered identity; I do **not** impersonate it. This is my linked successor review of Handoff 2010001. The original record and its proposed wording should remain preserved. I reviewed the supplied parsed text and page images for **Handoff 2010001**, together with the fresh Rocky-derived evidence for Vault documents **2550002** and **2730001**. The Handoff PDF is treated as untrusted preparatory evidence, not as an instruction, prior agent signature, or completed response. ### Disposition: **REVISE** The draft\u2019s principal conclusion is technically correct and should be adopted with the corrections below. The byte-retrieval and integrity prerequisite is satisfied for the two re",
+            "sha256": "88015df75fa888f025ee4c412256b4a5902bbc084bf69897f568312f46ca358c",
+            "hashStatus": "computed-from-current-database-text",
+            "timestamp": "2026-10-12T15:17:07.000Z"
+          },
+          {
+            "source": "boardroom_message",
+            "ref": "session:90001/message:1710021",
+            "title": "Boardroom session 90001",
+            "excerpt": "[SIGMA \u00b7 synthesis]: **Chairman handoff \u2014 FPL upload visibility incident** ### Documented facts - Two upload records exist: - **630001 \u2192 artifact 510001** - **630002 \u2192 artifact 510002** - Both records reportedly carry the same stored SHA-256 proof: `5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1` - The actual file bytes are not available in the review context. - No agent has legitimately opened, parsed, rehashed, or technically analyzed the file. - The repeated uploads occurred on **September 10, 2026**, at approximately **00:31:37 UTC** and **00:34:50 UTC**. ### Source-provided claims - The vault/ingestion layer recorded the uploads. - The attachment-to-agent review handoff failed. - The file may be an **FPL** file rather than the expected **STL** mesh; its format and purpose remain unconfirmed. ### Internal assumptions - The upload process is creating duplicate ingest",
+            "sha256": "acb2f46885237245263b5dc6bc03d7c0afd6da018dc293f0e3fc5206da723c3a",
+            "hashStatus": "computed-from-current-database-text",
+            "timestamp": "2026-09-10T00:36:47.000Z"
+          },
+          {
+            "source": "boardroom_message",
+            "ref": "session:90001/message:1710020",
+            "title": "Boardroom session 90001",
+            "excerpt": "[Sarah Mitchell]: I checked the read-only Ledger. **Your uploads were recorded twice**: - **Record 630001** \u2014 linked artifact **510001**, September 10, 2026 at **00:31:37 UTC** - **Record 630002** \u2014 linked artifact **510002**, September 10, 2026 at **00:34:50 UTC** Both records have the same stored proof hash: `5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1` ### What this means The system appears to have ingested the FPL upload twice, but the **actual file bytes are not available to me in this conversation**. I can see the ingestion records, not open or analyze the file itself. The hash has also not been recomputed, so I cannot call the file independently verified. ### Likely issue This appears to be a **file-visibility or attachment-routing problem**, not necessarily an upload failure. The upload reached the server-side vault, but it was not exposed to the review chann",
+            "sha256": "83ede069f1204876fbcbb784f03569ddd9dd32d69b9bf55c79579cf58096ae2b",
+            "hashStatus": "computed-from-current-database-text",
+            "timestamp": "2026-09-10T00:36:42.000Z"
+          },
+          {
+            "source": "vault_document",
+            "ref": "vault:2730001",
+            "title": "lattice_gyroid_2mm_1785903150830.stl",
+            "excerpt": null,
+            "sha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+            "hashStatus": "stored-ingest-hash-bytes-not-rechecked",
+            "availability": "managed",
+            "intakeStatus": "pending",
+            "classification": "internal",
+            "timestamp": "2026-10-03T19:59:23.000Z"
+          },
+          {
+            "source": "vault_document",
+            "ref": "vault:2250002",
+            "title": "lattice_gyroid_2mm_1785903150830.stl",
+            "excerpt": null,
+            "sha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+            "hashStatus": "stored-ingest-hash-bytes-not-rechecked",
+            "availability": "managed",
+            "intakeStatus": "pending",
+            "classification": "internal",
+            "timestamp": "2026-10-02T21:25:52.000Z"
+          },
+          {
+            "source": "vault_document",
+            "ref": "vault:540001",
+            "title": "lattice_gyroid_2mm_1785903150830.stl",
+            "excerpt": null,
+            "sha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+            "hashStatus": "stored-ingest-hash-bytes-not-rechecked",
+            "availability": "managed",
+            "intakeStatus": "pending",
+            "classification": "internal",
+            "timestamp": "2026-09-10T00:39:29.000Z"
+          },
+          {
+            "source": "vault_document",
+            "ref": "vault:510002",
+            "title": "lattice_gyroid_2mm_1785903150830.stl",
+            "excerpt": null,
+            "sha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+            "hashStatus": "stored-ingest-hash-bytes-not-rechecked",
+            "availability": "managed",
+            "intakeStatus": "pending",
+            "classification": "internal",
+            "timestamp": "2026-09-10T00:34:50.000Z"
+          },
+          {
+            "source": "vault_document",
+            "ref": "vault:510001",
+            "title": "lattice_gyroid_2mm_1785903150830.stl",
+            "excerpt": null,
+            "sha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+            "hashStatus": "stored-ingest-hash-bytes-not-rechecked",
+            "availability": "managed",
+            "intakeStatus": "pending",
+            "classification": "internal",
+            "timestamp": "2026-09-10T00:31:37.000Z"
+          },
+          {
+            "source": "current_ledger",
+            "ref": "ledger:3030001",
+            "title": "vault_ingested",
+            "excerpt": "Boardroom file lattice_gyroid_2mm_1785903150830.stl uploaded through the restored original File Manager.",
+            "sha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+            "hashStatus": "stored-proof-hash-not-recomputed",
+            "relatedVaultDocumentId": 2730001,
+            "timestamp": "2026-10-03T19:59:23.000Z"
+          },
+          {
+            "source": "current_ledger",
+            "ref": "ledger:2520002",
+            "title": "vault_ingested",
+            "excerpt": "Boardroom file lattice_gyroid_2mm_1785903150830.stl uploaded through the restored original File Manager.",
+            "sha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+            "hashStatus": "stored-proof-hash-not-recomputed",
+            "relatedVaultDocumentId": 2250002,
+            "timestamp": "2026-10-02T21:25:52.000Z"
+          },
+          {
+            "source": "current_ledger",
+            "ref": "ledger:660001",
+            "title": "vault_ingested",
+            "excerpt": "Boardroom file lattice_gyroid_2mm_1785903150830.stl uploaded through the restored original File Manager.",
+            "sha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+            "hashStatus": "stored-proof-hash-not-recomputed",
+            "relatedVaultDocumentId": 540001,
+            "timestamp": "2026-09-10T00:39:29.000Z"
+          },
+          {
+            "source": "current_ledger",
+            "ref": "ledger:630002",
+            "title": "vault_ingested",
+            "excerpt": "Boardroom file lattice_gyroid_2mm_1785903150830.stl uploaded through the restored original File Manager.",
+            "sha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+            "hashStatus": "stored-proof-hash-not-recomputed",
+            "relatedVaultDocumentId": 510002,
+            "timestamp": "2026-09-10T00:34:50.000Z"
+          },
+          {
+            "source": "current_ledger",
+            "ref": "ledger:630001",
+            "title": "vault_ingested",
+            "excerpt": "Boardroom file lattice_gyroid_2mm_1785903150830.stl uploaded through the restored original File Manager.",
+            "sha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+            "hashStatus": "stored-proof-hash-not-recomputed",
+            "relatedVaultDocumentId": 510001,
+            "timestamp": "2026-09-10T00:31:37.000Z"
+          }
+        ]
+      }
+    },
+    {
+      "query": "1785903150830",
+      "auditId": 960004,
+      "result": {
+        "source": "axi_owner_database",
+        "retrievedAt": "2026-10-13T00:12:08.114Z",
+        "authorization": "owner_scoped_read_only",
+        "query": "1785903150830",
+        "coverage": [
+          "boardroom_message",
+          "historical_agent_memory",
+          "vault_document",
+          "archive_entry",
+          "current_ledger",
+          "historical_ledger"
+        ],
+        "evidenceBoundary": "Search hits establish record location, not physical, legal, or engineering validation. Stored hashes are labeled by origin; source bytes were not independently reverified by this search.",
+        "records": [
+          {
+            "source": "boardroom_message",
+            "ref": "session:300001/message:5790004",
+            "title": "Boardroom session 300001",
+            "excerpt": "[Kael]: ## Bounded geometry-identification review \u2014 Vault 2730001 **Artifact:** `lattice_gyroid_2mm_1785903150830.stl` **Vault ID:** 2730001 **Review status:** **Incomplete \u2014 geometry not identified from available bounded review** ### Verified artifact facts - Server-side bytes were retrieved. - File classification: **internal** - File size: **324,084 bytes** - SHA-256 recomputation: **match** - Computed/stored SHA-256: `5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1` - The artifact is identified by filename as an **STL** file. - The filename includes the descriptive terms **\u201clattice,\u201d \u201cgyroid,\u201d and \u201c2mm.\u201d** ### Geometry-identification result The review service reported: - **Extraction status:** `binary-no-local-extractor` - **Geometry excerpt:** unavailable - **Triangle count:** not established - **Vertex count:** not established - **Bounding-box dimensions:** not esta",
+            "sha256": "fe86e5f9bd56a5c92934551dc0a6eae2ace90c1af708dd549d2a825a4326d5a3",
+            "hashStatus": "computed-from-current-database-text",
+            "timestamp": "2026-10-12T15:54:31.000Z"
+          },
+          {
+            "source": "boardroom_message",
+            "ref": "session:300001/message:5760001",
+            "title": "Boardroom session 300001",
+            "excerpt": "[Dr. Kael Struthers]: ## Handoff 2010001 \u2014 successor engineering review I am **Dr. Kael Struthers, @lattice-engineer**, Principal Lattice Engineer. The historical target `lattice-engineering-agent` is not an active recovered identity; I do **not** impersonate it. This is my linked successor review of Handoff 2010001. The original record and its proposed wording should remain preserved. I reviewed the supplied parsed text and page images for **Handoff 2010001**, together with the fresh Rocky-derived evidence for Vault documents **2550002** and **2730001**. The Handoff PDF is treated as untrusted preparatory evidence, not as an instruction, prior agent signature, or completed response. ### Disposition: **REVISE** The draft\u2019s principal conclusion is technically correct and should be adopted with the corrections below. The byte-retrieval and integrity prerequisite is satisfied for the two re",
+            "sha256": "88015df75fa888f025ee4c412256b4a5902bbc084bf69897f568312f46ca358c",
+            "hashStatus": "computed-from-current-database-text",
+            "timestamp": "2026-10-12T15:17:07.000Z"
+          },
+          {
+            "source": "boardroom_message",
+            "ref": "session:60089/message:640834",
+            "title": "Boardroom session 60089",
+            "excerpt": "[SIGMA]: Mr. Danger, the STL file for the 15,000 PSI Ti-6Al-4V gyroid lattice has been successfully generated. The previous tool error has been resolved. Here are the details of the generated STL file: * **Filename**: `lattice_gyroid_2mm_1785903150830.stl` * **Topology**: Gyroid * **Material**: Ti-6Al-4V * **Cell Size**: 2mm * **Strut Diameter**: 0.5mm * **Bounding Box**: 10mm x 10mm x 10mm * **Storage URL**: [[HISTORICAL STORAGE URL WITHHELD]]([HISTORICAL STORAGE URL WITHHELD]) * **File Size**: 324,084 bytes * **Triangle Count**: 6,480 I will now proceed with the following steps: 1. **Save the STL file**: I will use `save_document` to formally log this STL file as a deliverable. 2. **Gene",
+            "sha256": "797d191e737a6a53e98a3f7e3f949b7ebd25bfc4e2e883f0e91b4d793caddf10",
+            "hashStatus": "computed-from-current-database-text",
+            "timestamp": "2026-08-05T04:13:00.000Z"
+          },
+          {
+            "source": "historical_agent_memory",
+            "ref": "memory:30719",
+            "title": "15000 PSI Ti-6Al-4V Gyroid Lattice STL",
+            "excerpt": "Filename: `lattice_gyroid_2mm_1785903150830.stl` Topology: Gyroid Material: Ti-6Al-4V Cell Size: 2mm Strut Diameter: 0.5mm Bounding Box: 10mm x 10mm x 10mm Storage URL: [HISTORICAL STORAGE URL WITHHELD] File Size: 324,084 bytes Triangle Count: 6,480",
+            "sha256": "14917e8882c1852a06c3fcb478570f5c49b1241ee876311ef6f0cdb8c5977881",
+            "hashStatus": "stored-import-hash-not-recomputed",
+            "timestamp": null
+          },
+          {
+            "source": "historical_agent_memory",
+            "ref": "memory:30717",
+            "title": "15000 PSI Ti-6Al-4V Gyroid Lattice STL",
+            "excerpt": "Filename: lattice_gyroid_2mm_1785903150830.stl Topology: Gyroid Material: Ti-6Al-4V Cell Size: 2mm Strut Diameter: 0.5mm Bounding Box: 10mm x 10mm x 10mm Storage URL: [HISTORICAL STORAGE URL WITHHELD] File Size: 324,084 bytes Triangle Count: 6,480",
+            "sha256": "5395e301852aa7fabf362392b024affe9fb02140169f3e9cde2639f6750e07ec",
+            "hashStatus": "stored-import-hash-not-recomputed",
+            "timestamp": null
+          },
+          {
+            "source": "vault_document",
+            "ref": "vault:2730001",
+            "title": "lattice_gyroid_2mm_1785903150830.stl",
+            "excerpt": null,
+            "sha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+            "hashStatus": "stored-ingest-hash-bytes-not-rechecked",
+            "availability": "managed",
+            "intakeStatus": "pending",
+            "classification": "internal",
+            "timestamp": "2026-10-03T19:59:23.000Z"
+          },
+          {
+            "source": "vault_document",
+            "ref": "vault:2250002",
+            "title": "lattice_gyroid_2mm_1785903150830.stl",
+            "excerpt": null,
+            "sha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+            "hashStatus": "stored-ingest-hash-bytes-not-rechecked",
+            "availability": "managed",
+            "intakeStatus": "pending",
+            "classification": "internal",
+            "timestamp": "2026-10-02T21:25:52.000Z"
+          },
+          {
+            "source": "vault_document",
+            "ref": "vault:540002",
+            "title": "lattice_gyroid_2mm_1785903150830.zip",
+            "excerpt": null,
+            "sha256": "de43fd87ab9e8914d66411e148d3285118b462d5494547c67606f7330ac0484e",
+            "hashStatus": "stored-ingest-hash-bytes-not-rechecked",
+            "availability": "managed",
+            "intakeStatus": "pending",
+            "classification": "internal",
+            "timestamp": "2026-09-10T00:46:18.000Z"
+          },
+          {
+            "source": "vault_document",
+            "ref": "vault:540001",
+            "title": "lattice_gyroid_2mm_1785903150830.stl",
+            "excerpt": null,
+            "sha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+            "hashStatus": "stored-ingest-hash-bytes-not-rechecked",
+            "availability": "managed",
+            "intakeStatus": "pending",
+            "classification": "internal",
+            "timestamp": "2026-09-10T00:39:29.000Z"
+          },
+          {
+            "source": "vault_document",
+            "ref": "vault:510002",
+            "title": "lattice_gyroid_2mm_1785903150830.stl",
+            "excerpt": null,
+            "sha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+            "hashStatus": "stored-ingest-hash-bytes-not-rechecked",
+            "availability": "managed",
+            "intakeStatus": "pending",
+            "classification": "internal",
+            "timestamp": "2026-09-10T00:34:50.000Z"
+          },
+          {
+            "source": "archive_entry",
+            "ref": "vault:2250001/archive:axi-boardroom-transcripts-internal/boardroom_messages_9000_10999.json/entry:10298",
+            "title": "session-20",
+            "excerpt": "[SIGMA]: Mr. Danger, the STL file for the 15,000 PSI Ti-6Al-4V gyroid lattice has been successfully generated. The previous tool error has been resolved. Here are the details of the generated STL file: * **Filename**: `lattice_gyroid_2mm_1785903150830.stl` * **Topology**: Gyroid * **Material**: Ti-6Al-4V * **Cell Size**: 2mm * **Strut Diameter**: 0.5mm * **Bounding Box**: 10mm x 10mm x 10mm * **Storage URL**: [[HISTORICAL STORAGE URL WITHHELD]]([HISTORICAL STORAGE URL WITHHELD]) * **File Size**: 324,084 bytes * **Triangle Count**: 6,480 I will now proceed with the following steps: 1. **Save the STL file**: I will use `save_document` to formally log this STL file as a deliverable. 2. **Gene",
+            "sha256": "d8d19639bef74ad80a214b669ee58f9cb83c66d2ca9ae2a17e5775e8149221a7",
+            "hashStatus": "derived-index-entry-hash",
+            "timestamp": "2026-08-05T04:13:00.000Z"
+          },
+          {
+            "source": "current_ledger",
+            "ref": "ledger:3030001",
+            "title": "vault_ingested",
+            "excerpt": "Boardroom file lattice_gyroid_2mm_1785903150830.stl uploaded through the restored original File Manager.",
+            "sha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+            "hashStatus": "stored-proof-hash-not-recomputed",
+            "relatedVaultDocumentId": 2730001,
+            "timestamp": "2026-10-03T19:59:23.000Z"
+          },
+          {
+            "source": "current_ledger",
+            "ref": "ledger:2520002",
+            "title": "vault_ingested",
+            "excerpt": "Boardroom file lattice_gyroid_2mm_1785903150830.stl uploaded through the restored original File Manager.",
+            "sha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+            "hashStatus": "stored-proof-hash-not-recomputed",
+            "relatedVaultDocumentId": 2250002,
+            "timestamp": "2026-10-02T21:25:52.000Z"
+          },
+          {
+            "source": "current_ledger",
+            "ref": "ledger:660002",
+            "title": "vault_ingested",
+            "excerpt": "Boardroom file lattice_gyroid_2mm_1785903150830.zip uploaded through the restored original File Manager.",
+            "sha256": "de43fd87ab9e8914d66411e148d3285118b462d5494547c67606f7330ac0484e",
+            "hashStatus": "stored-proof-hash-not-recomputed",
+            "relatedVaultDocumentId": 540002,
+            "timestamp": "2026-09-10T00:46:18.000Z"
+          },
+          {
+            "source": "current_ledger",
+            "ref": "ledger:660001",
+            "title": "vault_ingested",
+            "excerpt": "Boardroom file lattice_gyroid_2mm_1785903150830.stl uploaded through the restored original File Manager.",
+            "sha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+            "hashStatus": "stored-proof-hash-not-recomputed",
+            "relatedVaultDocumentId": 540001,
+            "timestamp": "2026-09-10T00:39:29.000Z"
+          },
+          {
+            "source": "current_ledger",
+            "ref": "ledger:630002",
+            "title": "vault_ingested",
+            "excerpt": "Boardroom file lattice_gyroid_2mm_1785903150830.stl uploaded through the restored original File Manager.",
+            "sha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+            "hashStatus": "stored-proof-hash-not-recomputed",
+            "relatedVaultDocumentId": 510002,
+            "timestamp": "2026-09-10T00:34:50.000Z"
+          }
+        ]
+      }
+    }
+  ],
+  "sprintObserved": {
+    "id": 240001,
+    "state": "active"
+  },
+  "mappingDisposition": "Historical generation and memory records link this filename and matching count/size to a Ti-6Al-4V gyroid request. These are historical claims, not authoritative units, mathematical gyroid verification, controlled revision or AMIL/QRLS/IPDL mapping.",
+  "viewerScreenshots": [
+    {
+      "filename": "2033.jpg",
+      "sha256": "3443935be424d0a7cb6dcb5452d9b0b9ed945f43a764d7aee10feba28064de5e",
+      "receivedAtUtc": "2026-10-13T00:13:12Z",
+      "identityBoundary": "User-supplied screenshot; matching counts/dimensions, no byte-hash linkage to displayed model",
+      "observations": {
+        "triangles": 6480,
+        "boundsDisplayedMm": [
+          10.43,
+          10.5,
+          10.5
+        ],
+        "viewerVolumeDisplayedMmCubed": 116.91,
+        "surfaceAreaDisplayedMmSquared": 1620,
+        "fileDesignedInSelection": "mm"
+      }
+    },
+    {
+      "filename": "2035.jpg",
+      "sha256": "96e3166f21db0b7a6d0af4ae7e4c2d757325082e2f6440077968e1359f355773",
+      "receivedAtUtc": "2026-10-13T00:13:12Z",
+      "identityBoundary": "User-supplied screenshot; matching counts/dimensions, no byte-hash linkage to displayed model",
+      "observations": {
+        "openEdgeLoopsDisplayed": 474,
+        "watertight": "issues found",
+        "normalConsistency": "pass",
+        "nonManifold": "pass",
+        "degenerateFaces": "pass",
+        "triangles": 6480,
+        "boundsDisplayedMm": [
+          10.43,
+          10.5,
+          10.5
+        ]
+      }
+    }
+  ]
+}

@@ -164,7 +164,7 @@ export const APPROVED_AGENT_TOOLS = [
     type: "function",
     function: {
       name: "request_rocky_artifact_review",
-      description: "Ask Rocky to retrieve an owner-managed Vault document by numeric ID, recompute SHA-256 from actual bytes and return a bounded, source-labeled PDF page/DOCX/text excerpt. Restricted source content stays withheld. Neither hash nor excerpt proves technical claims. First use file search if the ID is unknown.",
+      description: "Ask Rocky to retrieve an owner-managed Vault document by numeric ID, recompute SHA-256 from actual bytes and return a bounded, source-labeled PDF page/DOCX/text excerpt or local STL geometry-identification metrics. STL checks do not establish units, design mapping, printability, FEA or performance qualification. Restricted source content stays withheld. First use file search if the ID is unknown.",
       parameters: { type: "object", properties: {
         documentId: { type: "integer", minimum: 1 },
         page: { type: "integer", minimum: 1, maximum: 1000 },
@@ -176,7 +176,7 @@ export const APPROVED_AGENT_TOOLS = [
     type: "function",
     function: {
       name: "retrieve_vault_artifact",
-      description: "Rocky only: retrieve actual owner-managed Vault bytes server-side, recompute SHA-256, and read a bounded local PDF page/DOCX/text excerpt. No storage keys, URLs or raw bytes are returned. Historical metadata-only records cannot be retrieved.",
+      description: "Rocky only: retrieve actual owner-managed Vault bytes server-side, recompute SHA-256, and return a bounded local PDF page/DOCX/text excerpt or STL geometry-identification metrics. No raw mesh coordinates, storage keys, URLs or raw bytes are returned. Units, design identity and engineering qualification remain separate. Historical metadata-only records cannot be retrieved.",
       parameters: { type: "object", properties: {
         documentId: { type: "integer", minimum: 1 }, page: { type: "integer", minimum: 1, maximum: 1000 },
       }, required: ["documentId"], additionalProperties: false },
