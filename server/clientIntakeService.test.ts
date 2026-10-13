@@ -3,6 +3,8 @@ import { MySqlDialect } from "drizzle-orm/mysql-core";
 import {
   agentCollaborationHandoffs,
   clientIntakeSubmissions,
+  clientIntakeAutomation,
+  clientIntakeReviewJobs,
   forensicEvents,
 } from "../drizzle/schema";
 import {
@@ -27,7 +29,7 @@ import {
 import { clientIntakeRouter } from "./clientIntakeRouter";
 import type { TrpcContext } from "./_core/context";
 type Row = typeof clientIntakeSubmissions.$inferSelect;
-let rows: Row[], events: unknown[], handoffs: unknown[], failAudit: boolean;
+let rows: Row[], events: unknown[], handoffs: unknown[], autoJobs: unknown[], failAudit: boolean;
 function fakeDb() {
   const db = {
     select: () => {
@@ -74,24 +76,29 @@ function fakeDb() {
       return chain;
     },
     insert: (t: unknown) => ({
-      values: async (row: Row | unknown) => {
+      values: (row: Row | unknown) => {
+        if(t === clientIntakeAutomation) return { onDuplicateKeyUpdate: async () => undefined };
+        return (async () => {
         if (t === forensicEvents) {
           if (failAudit) throw new Error("audit unavailable");
           events.push(row);
         } else if (t === agentCollaborationHandoffs) handoffs.push(row);
+        else if(t === clientIntakeReviewJobs) autoJobs.push(row);
         else rows.push(row as Row);
+        })();
       },
     }),
     transaction: async (fn: (tx: unknown) => Promise<void>) => {
       const snapshot = [...rows],
         audits = [...events],
-        priorHandoffs = [...handoffs];
+        priorHandoffs = [...handoffs], priorJobs = [...autoJobs];
       try {
         await fn(db);
       } catch (e) {
         rows = snapshot;
         events = audits;
         handoffs = priorHandoffs;
+        autoJobs = priorJobs;
         throw e;
       }
     },
@@ -138,6 +145,7 @@ beforeEach(() => {
   rows = [];
   events = [];
   handoffs = [];
+  autoJobs = [];
   failAudit = false;
   mocks.getDb.mockResolvedValue(fakeDb());
   mocks.put.mockImplementation(async (key: string) => ({
@@ -152,7 +160,9 @@ describe("intake persistence and authorization", () => {
     expect(rows).toHaveLength(1);
     expect(events).toHaveLength(1);
     expect(mocks.put).toHaveBeenCalledTimes(2);
-    expect(handoffs).toHaveLength(3);
+    expect(handoffs).toHaveLength(4);
+    expect(autoJobs).toHaveLength(4);
+    expect(JSON.stringify(autoJobs)).toContain("research-retrieval-agent");
     expect(JSON.stringify(handoffs)).toContain("proposed");
     expect(JSON.stringify(events)).toContain("CLIENT_INTAKE_SUBMISSION");
     expect(rows[0].status).toBe("pending_review");
@@ -165,7 +175,9 @@ describe("intake persistence and authorization", () => {
     const input = validInput();
     const a = await submitClientIntake(102, input),
       b = await submitClientIntake(102, input);
-    expect(handoffs).toHaveLength(3);
+    expect(handoffs).toHaveLength(4);
+    expect(autoJobs).toHaveLength(4);
+    expect(JSON.stringify(autoJobs)).toContain("research-retrieval-agent");
     expect(b.id).toBe(a.id);
     expect(b.reused).toBe(true);
     expect(rows).toHaveLength(1);
@@ -195,6 +207,7 @@ describe("intake persistence and authorization", () => {
       "not committed",
     );
     expect(rows).toHaveLength(0);
+    expect(autoJobs).toHaveLength(0);
   });
   it("audits a malformed manifest without retaining raw content", async () => {
     await expect(
@@ -238,6 +251,9 @@ describe("intake persistence and authorization", () => {
       "Authentication required",
     );
     await expect(caller.metrics()).rejects.toThrow("Authentication required");
+    await expect(caller.automation()).rejects.toThrow("Authentication required");
+    await expect(caller.setAutomation({enabled:true})).rejects.toThrow("Authentication required");
+    await expect(caller.activateAutomation()).rejects.toThrow("Authentication required");
     await expect(
       caller.evaluations({ id: crypto.randomUUID() }),
     ).rejects.toThrow("Authentication required");

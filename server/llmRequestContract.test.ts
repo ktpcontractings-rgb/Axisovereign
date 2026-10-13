@@ -23,6 +23,11 @@ describe('managed model request contracts', () => {
     expect(body.max_completion_tokens).toBe(4000);
     expect(body.max_tokens).toBeUndefined();
   });
+  it('applies a transport timeout without leaking it into provider JSON', async () => {
+    await invokeLLM({ model: 'gpt-5-mini', timeoutMs: 60000, messages: [] });
+    expect(fetchMock.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).not.toHaveProperty('timeoutMs');
+  });
   it('rejects an HTTP-200 error envelope', async () => {
     fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ error: { message: 'fixture error' } }) });
     await expect(invokeLLM({ messages: [] })).rejects.toThrow('invalid response envelope');

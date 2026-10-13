@@ -190,12 +190,13 @@ export function prepareClientIntake(input: IntakeSubmit) {
   const manifestBytes = Buffer.from(canonicalJson(manifest) + "\n", "utf8");
   const manifestState =
     warnings.length > 1 ? ("incomplete" as const) : ("complete" as const);
-  const reviewerSlugs =
+  const domainReviewers =
     input.domain === "manufacturing"
       ? ["lattice-engineer", "archimedes", "legal-ops-director"]
       : input.domain === "cryptology"
         ? ["archimedes", "cassandra-voss", "legal-ops-director"]
         : ["archimedes", "cassandra-voss"];
+  const reviewerSlugs = ["research-retrieval-agent", ...domainReviewers];
   const fingerprint = intakeHash(
     canonicalJson({
       artifactSha256: digest,

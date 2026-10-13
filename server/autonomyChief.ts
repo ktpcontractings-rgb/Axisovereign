@@ -98,6 +98,79 @@ type Plan = z.infer<typeof chiefPlanSchema>;
 type Review = z.infer<typeof chiefReviewSchema>;
 export type Mission = typeof autonomyMissions.$inferSelect;
 
+/** Automatic retries are deliberately limited to three claimed cycles per work order. */
+export const CHIEF_AUTO_CONTINUATION_MAX_CYCLES = 3;
+
+type ChiefContinuationPhase = "review" | "error";
+export type ChiefContinuationDecision = {
+  queue: boolean;
+  reason: "not-active" | "retry-cap-reached" | "protected-boundary" | "non-transient-failure" | "specialist-progress" | "no-progress" | "repeated-run" | "review-gate" | "transient-retry";
+  retryNote?: string;
+};
+
+export type ChiefContinuationPolicyInput = {
+  phase: ChiefContinuationPhase;
+  missionState: Mission["state"];
+  runCount: number;
+  objective: string;
+  nextAction: string | null;
+  lastRunHash: string | null;
+  runHash?: string;
+  failure: unknown;
+  generatedSpecialist?: boolean;
+  observedOtherReport?: boolean;
+  reviewState?: Review["state"];
+  reviewBlocker?: string;
+  reviewNextAction?: string;
+};
+
+function errorText(error: unknown): string {
+  if (error instanceof Error) return `${error.name}: ${error.message}`;
+  if (typeof error === "string") return error;
+  return "";
+}
+
+function hasProtectedChiefBoundary(text: string) {
+  return requestsExternalAction(text) || /\b(?:audit|forensic|ledger|integrity|chain[- ]of[- ]custody|auth(?:entication|orization)?|unauthori[sz]ed|forbidden|permission|credential|access denied|missing (?:evidence|artifact|source|file|tool)|evidence (?:is )?(?:missing|required)|chairman|qualified review|(?:human|external|customer|vendor) approval|physical(?: action| validation)?|machine action)\b/i.test(text);
+}
+
+/**
+ * A retry is safe only for a positively identified temporary transport/model
+ * failure. All governance, evidence, and authorization language wins over a
+ * transient-looking token in the same message.
+ */
+export function isClearTransientChiefFailure(error: unknown) {
+  const text = errorText(error).trim();
+  if (!text || hasProtectedChiefBoundary(text) || /\b(?:not configured|invalid response|json|schema|parse|validation)\b/i.test(text)) return false;
+  return /(?:managed llm request failed \((?:408|409|425|429|5\d\d)\)|managed llm returned a service error|\b(?:model|service) (?:is )?(?:temporarily )?(?:unavailable|overloaded)|\b(?:network|fetch) (?:request )?(?:failed|error)|\b(?:econnreset|econnrefused|ehostunreach|enotfound|eai_again|etimedout)\b|\b(?:timed? out|timeout|aborterror|socket hang up|gateway timeout|bad gateway|service unavailable|rate limit|too many requests)\b)/i.test(text);
+}
+
+export function decideChiefAutoContinuation(input: ChiefContinuationPolicyInput): ChiefContinuationDecision {
+  if (input.missionState !== "active") return { queue: false, reason: "not-active" };
+  // The current callback is itself an observed/claimed cycle. Do not queue a
+  // fourth callback after the third one has already been observed.
+  if (input.runCount + 1 >= CHIEF_AUTO_CONTINUATION_MAX_CYCLES) return { queue: false, reason: "retry-cap-reached" };
+  const sameInternalTask = (input.nextAction || input.objective).trim();
+  if (!sameInternalTask || hasProtectedChiefBoundary(input.objective) || hasProtectedChiefBoundary(sameInternalTask) || hasProtectedChiefBoundary(input.reviewNextAction ?? "") || hasProtectedChiefBoundary(input.reviewBlocker ?? "")) {
+    return { queue: false, reason: "protected-boundary" };
+  }
+  if (hasProtectedChiefBoundary(errorText(input.failure))) return { queue: false, reason: "protected-boundary" };
+  if (input.phase === "review") {
+    // Never convert a Chairman/qualified-review state into automatic work.
+    if (input.reviewState === "review") return { queue: false, reason: "review-gate" };
+    if (input.generatedSpecialist) return { queue: false, reason: "specialist-progress" };
+    if (!input.observedOtherReport) return { queue: false, reason: "no-progress" };
+    if (input.lastRunHash && input.runHash && input.lastRunHash === input.runHash) return { queue: false, reason: "repeated-run" };
+  }
+  if (!isClearTransientChiefFailure(input.failure)) return { queue: false, reason: "non-transient-failure" };
+  const observedCycle = input.runCount + 1;
+  return {
+    queue: true,
+    reason: "transient-retry",
+    retryNote: `Automatic internal service retry queued for the same task after transient agent/model unavailability (observed cycle ${observedCycle}/${CHIEF_AUTO_CONTINUATION_MAX_CYCLES}). Other reports, if any, remain recorded; no specialist evidence, approval, external action, physical action, or validation was inferred.`,
+  };
+}
+
 export function selectChiefMission(missions: Mission[], now = new Date()) {
   const claimable = [...missions].sort((a, b) => a.id - b.id)
     .filter(m => m.state === "queued" || (m.state === "active" && !!m.leaseExpiresAt && m.leaseExpiresAt < now));
@@ -232,10 +305,30 @@ export async function reviewChiefMission(input: { mission: Mission; sprintId: nu
   const repeatedAction = review.nextAction.trim().toLowerCase() === (mission.nextAction || mission.objective).trim().toLowerCase();
   const externalGate = requestsExternalAction(review.nextAction);
   const emptyAction = review.state === "queued" && review.nextAction.trim().length < 12;
-  const status = !generatedSpecialist ? "blocked" : externalGate ? "review" : review.state === "completed" && !generatedLeader ? "review" : (repeatedAction || emptyAction) && review.state === "queued" ? "review" : review.state;
-  const blocker = !generatedSpecialist ? "No independent specialist work was observed." : externalGate ? "The proposed next action crosses an external/machine boundary; explicit Chairman approval and qualified review are required." : review.state === "completed" && !generatedLeader ? "SIGMA synthesis unavailable; internal completion cannot be recorded." : (repeatedAction || emptyAction) && review.state === "queued" ? "No distinct next internal action was produced; review needed before another cycle." : review.blocker;
+  const unavailableSpecialistReports = input.results.filter(r => !r.generated && r.slug !== "sigma" && !BOARDROOM_LEADER_SLUGS.some(s => s === r.slug));
+  const transientSpecialistFailure = unavailableSpecialistReports.length > 0
+    && unavailableSpecialistReports.every(r => isClearTransientChiefFailure(r.content));
+  const continuation = decideChiefAutoContinuation({
+    phase: "review",
+    missionState: mission.state,
+    runCount: mission.runCount,
+    objective: mission.objective,
+    nextAction: mission.nextAction,
+    lastRunHash: mission.lastRunHash,
+    runHash: input.runHash,
+    failure: transientSpecialistFailure ? unavailableSpecialistReports.map(r => r.content).join("\n") : "",
+    generatedSpecialist,
+    observedOtherReport: observed.some(r => r.slug !== "sigma" && !unavailableSpecialistReports.some(unavailable => unavailable.slug === r.slug)),
+    reviewState: review.state,
+    reviewBlocker: review.blocker,
+    reviewNextAction: review.nextAction,
+  });
+  const defaultStatus = !generatedSpecialist ? "blocked" : externalGate ? "review" : review.state === "completed" && !generatedLeader ? "review" : (repeatedAction || emptyAction) && review.state === "queued" ? "review" : review.state;
+  const status = continuation.queue ? "queued" : defaultStatus;
+  const nextAction = continuation.queue ? (mission.nextAction || mission.objective) : review.nextAction;
+  const blocker = continuation.retryNote ?? (!generatedSpecialist ? "No independent specialist work was observed." : externalGate ? "The proposed next action crosses an external/machine boundary; explicit Chairman approval and qualified review are required." : review.state === "completed" && !generatedLeader ? "SIGMA synthesis unavailable; internal completion cannot be recorded." : (repeatedAction || emptyAction) && review.state === "queued" ? "No distinct next internal action was produced; review needed before another cycle." : review.blocker);
   const db = await getDb(); if (!db) throw new Error("Database unavailable");
-  const updated = await db.update(autonomyMissions).set({ state: status, nextAction: review.nextAction, blocker,
+  const updated = await db.update(autonomyMissions).set({ state: status, nextAction, blocker,
     lastReport: review.observed, lastRunHash: input.runHash, leaseExpiresAt: null, runCount: mission.runCount + 1,
     evidenceRefs: [{ type: "research_sprint", id: input.sprintId, status: "internal_analysis" }, { type: "boardroom_session", id: input.sessionId, status: "internal_analysis" }, { type: "run_hash", sha256: input.runHash, status: "integrity_only" }] })
     .where(and(eq(autonomyMissions.id, mission.id), eq(autonomyMissions.ownerId, mission.ownerId), eq(autonomyMissions.state, "active")));
@@ -252,7 +345,7 @@ export async function reviewChiefMission(input: { mission: Mission; sprintId: nu
       .where(and(eq(autonomyMissions.ownerId, mission.ownerId), eq(autonomyMissions.id, mission.id)));
     throw error;
   }
-  return { status, nextAction: review.nextAction, blocker, observed: review.observed };
+  return { status, nextAction, blocker, observed: review.observed };
 }
 
 export async function retryChiefMission(ownerId: number, missionId: number) {
@@ -264,6 +357,17 @@ export async function retryChiefMission(ownerId: number, missionId: number) {
 
 export async function releaseChiefMissionOnError(mission: Mission, error: unknown) {
   const db = await getDb(); if (!db) throw new Error("Database unavailable");
-  await db.update(autonomyMissions).set({ state: "blocked", leaseExpiresAt: null, blocker: error instanceof Error ? error.message.slice(0, 500) : "Internal orchestration failed; no result recorded." })
+  const continuation = decideChiefAutoContinuation({
+    phase: "error",
+    missionState: mission.state,
+    runCount: mission.runCount,
+    objective: mission.objective,
+    nextAction: mission.nextAction,
+    lastRunHash: mission.lastRunHash,
+    failure: error,
+  });
+  const blocker = continuation.retryNote ?? (error instanceof Error ? error.message.slice(0, 500) : "Internal orchestration failed; no result recorded.");
+  await db.update(autonomyMissions).set({ state: continuation.queue ? "queued" : "blocked", leaseExpiresAt: null, blocker,
+    runCount: mission.runCount + 1 })
     .where(and(eq(autonomyMissions.ownerId, mission.ownerId), eq(autonomyMissions.id, mission.id), eq(autonomyMissions.state, "active")));
 }

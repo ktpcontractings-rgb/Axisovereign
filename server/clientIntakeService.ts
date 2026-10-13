@@ -3,6 +3,8 @@ import { and, desc, eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import {
   agentCollaborationHandoffs,
+  clientIntakeAutomation,
+  clientIntakeReviewJobs,
   clientIntakeSubmissions,
   forensicEvents,
 } from "../drizzle/schema";
@@ -287,7 +289,9 @@ export async function submitClientIntake(ownerId: number, input: IntakeSubmit) {
           ),
           details,
         });
+      await tx.insert(clientIntakeAutomation).values({ ownerId, enabled: true, shiftStartedAtMs: createdAtMs }).onDuplicateKeyUpdate({ set: { ownerId } });
       for (const recipient of prepared.reviewerSlugs) {
+        await tx.insert(clientIntakeReviewJobs).values({ id: randomUUID(), ownerId, submissionId: id, reviewerSlug: recipient, ordinal: prepared.reviewerSlugs.indexOf(recipient), state: 'queued', attempts: 0, nextAttemptAtMs: createdAtMs, createdAtMs });
         const objective = `Review client intake ${id} for ${row.domain}; received evidence only, not qualification.`;
         const packet = canonicalJson({
           eventType: "CLIENT_INTAKE_SUBMISSION",
@@ -354,11 +358,13 @@ export async function listIntakeReviewQueue(ownerId: number, id: string) {
         eq(agentCollaborationHandoffs.sourceRef, `client-intake:${id}`),
       ),
     );
+  const jobs = await db.select({ reviewerSlug: clientIntakeReviewJobs.reviewerSlug, state: clientIntakeReviewJobs.state, lastErrorCode: clientIntakeReviewJobs.lastErrorCode, attempts: clientIntakeReviewJobs.attempts }).from(clientIntakeReviewJobs).where(and(eq(clientIntakeReviewJobs.ownerId, ownerId), eq(clientIntakeReviewJobs.submissionId, id)));
   return {
     eventType: "CLIENT_INTAKE_SUBMISSION" as const,
     submissionId: id,
     handoffs,
-    automaticEvaluationStarted: false as const,
+    jobs,
+    automaticEvaluationStarted: jobs.some(j => j.attempts > 0),
   };
 }
 export async function downloadOwnedIntake(

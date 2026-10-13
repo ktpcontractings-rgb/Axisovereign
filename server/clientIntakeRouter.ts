@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { parse as parseCookie } from "cookie";
+import { COOKIE_NAME } from "../shared/const";
+import { activateIntakeSchedule } from "./clientIntakeSchedule";
 import { protectedProcedure, router } from "./_core/trpc";
 import { intakeSubmitSchema } from "../shared/clientIntake";
 import {
@@ -14,14 +17,60 @@ import {
   listOwnedIntakeEvaluations,
 } from "./clientIntakeEvaluation";
 import { getOwnedIntakeMetrics } from "./clientIntakeMetrics";
+import {
+  getIntakeAutomationStatus,
+  setIntakeAutomationEnabled,
+} from "./clientIntakeAutomation";
 
 export const clientIntakeRouter = router({
+  automation: protectedProcedure.query(({ ctx }) =>
+    getIntakeAutomationStatus(ctx.user.id),
+  ),
+  setAutomation: protectedProcedure
+    .input(z.object({ enabled: z.boolean() }).strict())
+    .mutation(({ ctx, input }) =>
+      setIntakeAutomationEnabled(ctx.user.id, input.enabled),
+    ),
+  activateAutomation: protectedProcedure.mutation(({ ctx }) =>
+    activateIntakeSchedule(
+      ctx.user.id,
+      parseCookie(ctx.req.headers.cookie ?? "")[COOKIE_NAME] ?? "",
+      `${ctx.req.protocol}://${ctx.req.headers.host ?? ""}`,
+    ),
+  ),
   metrics: protectedProcedure.query(({ ctx }) =>
     getOwnedIntakeMetrics(ctx.user.id),
   ),
   submit: protectedProcedure
     .input(intakeSubmitSchema)
-    .mutation(({ ctx, input }) => submitClientIntake(ctx.user.id, input)),
+    .mutation(async ({ ctx, input }) => {
+      const receipt = await submitClientIntake(ctx.user.id, input);
+      // Work already lives in the database; scheduler setup never invalidates an accepted upload.
+      const host = ctx.req.headers.host ?? "";
+      let scheduler = "awaiting-publication-or-activation";
+      if (
+        /^(?:[a-zA-Z0-9-]+\.manus\.space|(?:www\.)?axisovereign\.com)$/.test(
+          host,
+        )
+      ) {
+        try {
+          const state = await getIntakeAutomationStatus(ctx.user.id);
+          if (!state.enabled) scheduler = "paused";
+          else if (state.scheduleRegistered) scheduler = "registered";
+          else {
+            await activateIntakeSchedule(
+              ctx.user.id,
+              parseCookie(ctx.req.headers.cookie ?? "")[COOKIE_NAME] ?? "",
+              `https://${host}`,
+            );
+            scheduler = "registered";
+          }
+        } catch {
+          scheduler = "activation-pending";
+        }
+      }
+      return { ...receipt, automaticReview: { queued: true, scheduler } };
+    }),
   list: protectedProcedure
     .input(
       z

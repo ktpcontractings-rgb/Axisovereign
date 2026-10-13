@@ -48,6 +48,16 @@ export const clientManifestSchema = z
       .string()
       .regex(/^[a-fA-F0-9]{64}$/)
       .optional(),
+    evidenceReferences: z
+      .array(
+        z
+          .object({
+            vaultDocumentId: z.number().int().positive(),
+          })
+          .strict(),
+      )
+      .max(2)
+      .optional(),
     environmentVariables: z
       .array(z.string().regex(/^[A-Z_][A-Z0-9_]{0,79}$/))
       .max(100)

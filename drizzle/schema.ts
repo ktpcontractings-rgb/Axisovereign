@@ -801,3 +801,32 @@ export const clientIntakeEvaluations = mysqlTable('client_intake_evaluations', {
   failureCode: varchar('failureCode', { length: 64 }), createdAtMs: bigint('createdAtMs', { mode: 'number' }).notNull(),
   completedAtMs: bigint('completedAtMs', { mode: 'number' }),
 }, table => [uniqueIndex('client_intake_evaluation_owner_recipient').on(table.ownerId, table.submissionId, table.reviewerSlug), uniqueIndex('client_intake_one_running_per_owner').on(table.runningOwnerId)]);
+
+/** Automatic internal reviews; immutable intake receipts remain untouched. */
+export const clientIntakeAutomation = mysqlTable('client_intake_automation', {
+  ownerId: int('ownerId').primaryKey(),
+  enabled: boolean('enabled').default(true).notNull(),
+  shiftStartedAtMs: bigint('shiftStartedAtMs', { mode: 'number' }).notNull(),
+  scheduleCronTaskUid: varchar('schedule_cron_task_uid', { length: 65 }).unique(),
+  lastCallbackAtMs: bigint('lastCallbackAtMs', { mode: 'number' }),
+});
+export const clientIntakeReviewJobs = mysqlTable('client_intake_review_jobs', {
+  id: varchar('id', { length: 36 }).primaryKey(),
+  ownerId: int('ownerId').notNull(),
+  submissionId: varchar('submissionId', { length: 36 }).notNull(),
+  reviewerSlug: varchar('reviewerSlug', { length: 64 }).notNull(),
+  ordinal: int('ordinal').notNull(),
+  state: mysqlEnum('intakeReviewJobState', ['queued', 'running', 'completed', 'blocked']).default('queued').notNull(),
+  attempts: int('attempts').default(0).notNull(),
+  nextAttemptAtMs: bigint('nextAttemptAtMs', { mode: 'number' }).notNull(),
+  leaseToken: varchar('leaseToken', { length: 36 }),
+  leaseExpiresAtMs: bigint('leaseExpiresAtMs', { mode: 'number' }),
+  runningOwnerId: int('runningOwnerId'),
+  evaluationId: varchar('evaluationId', { length: 36 }),
+  lastErrorCode: varchar('lastErrorCode', { length: 80 }),
+  createdAtMs: bigint('createdAtMs', { mode: 'number' }).notNull(),
+  completedAtMs: bigint('completedAtMs', { mode: 'number' }),
+}, table => [
+  uniqueIndex('intake_auto_job_recipient').on(table.ownerId, table.submissionId, table.reviewerSlug),
+  uniqueIndex('intake_auto_job_one_running_owner').on(table.runningOwnerId),
+]);

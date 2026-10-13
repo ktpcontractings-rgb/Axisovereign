@@ -184,6 +184,23 @@ export default function ClientIntakePage() {
   const recent = clientIntake.list.useQuery(listInput, {
     enabled: isAuthenticated,
   });
+  const automation = clientIntake.automation.useQuery(undefined, {
+    enabled: isAuthenticated,
+    refetchInterval: 5000,
+  });
+  const activateAutomation = clientIntake.activateAutomation.useMutation({
+    onSuccess: () => {
+      void automation.refetch();
+      toast.success("24-hour review scheduler registered.");
+    },
+    onError: (e) => toast.error(e.message),
+  });
+  const toggleAutomation = clientIntake.setAutomation.useMutation({
+    onSuccess: () => {
+      void automation.refetch();
+    },
+    onError: (e) => toast.error(e.message),
+  });
   const metrics = clientIntake.metrics.useQuery(undefined, {
     enabled: isAuthenticated,
   });
@@ -191,12 +208,14 @@ export default function ClientIntakePage() {
     enabled: isAuthenticated && Boolean(selectedId),
   });
   const reviewQueue = clientIntake.reviewQueue.useQuery(detailInput, {
+    refetchInterval: 5000,
     enabled: isAuthenticated && Boolean(selectedId),
   });
   const sessions = trpc.session.getUserSessions.useQuery(undefined, {
     enabled: isAuthenticated,
   });
   const evaluations = clientIntake.evaluations.useQuery(detailInput, {
+    refetchInterval: 5000,
     enabled: isAuthenticated && Boolean(selectedId),
   });
   const evaluate = clientIntake.evaluate.useMutation({
@@ -456,6 +475,75 @@ export default function ClientIntakePage() {
           </div>
         </header>
 
+        <section
+          aria-label="Automatic 24-hour review shift"
+          className="rounded-lg border border-emerald-800/60 bg-emerald-950/25 p-4 text-sm text-emerald-100"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="font-semibold">
+              24-hour shifts · Rocky → domain reviewers
+            </p>
+            {!automation.data?.scheduleRegistered && (
+              <Button
+                type="button"
+                size="sm"
+                disabled={activateAutomation.isPending}
+                onClick={() => activateAutomation.mutate()}
+              >
+                Activate after publishing (one time)
+              </Button>
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!automation.data || toggleAutomation.isPending}
+              onClick={() =>
+                toggleAutomation.mutate({ enabled: !automation.data?.enabled })
+              }
+            >
+              {automation.data?.enabled
+                ? "Pause automatic queue"
+                : "Resume automatic queue"}
+            </Button>
+          </div>
+          <p className="mt-2">
+            {automation.data?.scheduleRegistered
+              ? automation.data.enabled
+                ? "Scheduler registered · automatic queue enabled"
+                : "Automatic queue paused"
+              : "Automatic queue prepared · publish this version; the first submission activates the scheduler automatically"}
+            . One internal evidence review at a time; queued work runs without
+            an open browser.
+          </p>
+          <p className="mt-2 text-xs">
+            Queued {automation.data?.queued ?? "…"} · Running{" "}
+            {automation.data?.running ?? "…"} · Completed{" "}
+            {automation.data?.completed ?? "…"} · Blocked{" "}
+            {automation.data?.blocked ?? "…"}
+          </p>
+          <p className="mt-1 text-xs">
+            Last server callback:{" "}
+            {automation.data?.lastCallbackAtMs
+              ? new Date(automation.data.lastCallbackAtMs).toLocaleString()
+              : "Not yet observed"}
+            . Shift ends:{" "}
+            {automation.data
+              ? new Date(automation.data.shiftEndsAtMs).toLocaleString()
+              : "…"}
+            ; the next 24-hour shift continues automatically.
+          </p>
+          <p className="mt-2 text-xs text-slate-300">
+            Rocky retrieves managed evidence and checks hashes; phone files
+            require that paired phone online. No code execution, fabrication,
+            licensing, or external release.
+          </p>
+          {automation.error && (
+            <p role="alert" className="mt-2 text-red-300">
+              {automation.error.message}
+            </p>
+          )}
+        </section>
         {metrics.error && (
           <p role="alert" className="text-sm text-red-300">
             Metrics unavailable: {metrics.error.message}
@@ -747,7 +835,7 @@ export default function ClientIntakePage() {
                     )}
                     {submit.isPending
                       ? "Submitting…"
-                      : "Submit for pending review"}
+                      : "Submit & queue automatic reviews"}
                   </Button>
                 </div>
 
@@ -1146,8 +1234,9 @@ export default function ClientIntakePage() {
                           </p>
                           <p className="mt-2 text-xs text-amber-200">
                             Queued handoffs are requests, not completed reviews.
-                            No review runs automatically; start one explicitly
-                            below.
+                            Automatic 24-hour shifts process Rocky and the
+                            assigned reviewers in order. No per-agent Review
+                            click is required.
                           </p>
                           {reviewQueue.isLoading && (
                             <p className="text-xs text-slate-400">
@@ -1161,7 +1250,7 @@ export default function ClientIntakePage() {
                           )}
 
                           <label className="mt-3 block text-xs text-slate-300">
-                            Boardroom session for actual review
+                            Optional manual intervention session
                             <select
                               aria-label="Review Boardroom session"
                               className="mt-2 w-full rounded border border-slate-700 bg-slate-950 p-2"
@@ -1194,6 +1283,11 @@ export default function ClientIntakePage() {
                             >
                               <p className="break-all">
                                 #{h.id} · {h.recipientSlug} · {h.status}
+                                {reviewQueue.data?.jobs.find(
+                                  (j) => j.reviewerSlug === h.recipientSlug,
+                                )?.state
+                                  ? ` · automatic: ${reviewQueue.data.jobs.find((j) => j.reviewerSlug === h.recipientSlug)?.state}`
+                                  : ""}
                               </p>
                               {h.status === "proposed" ||
                               h.status === "accepted" ? (
@@ -1214,7 +1308,7 @@ export default function ClientIntakePage() {
                                 >
                                   {evaluate.isPending
                                     ? "Review in progress…"
-                                    : "Run bounded evidence review"}
+                                    : "Manual retry / intervention"}
                                 </Button>
                               ) : null}
                             </div>

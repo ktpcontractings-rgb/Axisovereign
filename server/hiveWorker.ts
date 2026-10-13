@@ -7,7 +7,7 @@ import { sdk } from "./_core/sdk";
 import { appendForensicEvent, appendLedgerEntry, appendMessage, buildHistoricalAgentContext, buildReadOnlyLedgerContext, createAgentCollaborationHandoff, createLicenseOpportunity, createResearchSprint, getHistoricalAgentMemory, getHiveWorkerJobByTaskUid, getOrCreateBoardroomSession, getRecoveredAgents, latestForensicHash, recordHiveWorkerRun } from "./db";
 import { buildOriginalLatticeKnowledgeContext, isLatticeDomainAgent } from "./originalLatticeKnowledge";
 import { AGENT_OPERATING_CHARTER } from "./agentOperatingCharter";
-import { CHIEF_SLUG, claimChiefMission, determineEvidenceReferralSlugs, planChiefMission, recordChiefPlan, releaseChiefMissionOnError, reviewChiefMission, type Mission } from "./autonomyChief";
+import { CHIEF_SLUG, claimChiefMission, determineEvidenceReferralSlugs, planChiefMission, recordChiefPlan, releaseChiefMissionOnError, reviewChiefMission, type Mission, isClearTransientChiefFailure } from "./autonomyChief";
 
 const MAX_OBJECTIVE_LENGTH = 6000;
 const SPECIALIST_MODEL = "gpt-5-mini";
@@ -158,6 +158,7 @@ export async function runHiveWorker(req: Request, res: Response) {
         model = result.model;
         generated = true;
       } catch (error) {
+        if (isClearTransientChiefFailure(error)) content = `Agent ${agent.slug} unavailable due to a transient model/service failure; no finding was generated.`;
         console.error("[Hive worker] specialist unavailable", { agent: agent.slug, error });
       }
       const workerResult = { slug: agent.slug, name: agent.name, content, generated, model, leaderSlug };

@@ -12,6 +12,8 @@ import { handleBoardroomStream } from "../boardroomStream";
 import { runHiveWorker } from "../hiveWorker";
 import { registerTtsRoutes } from "../ttsRoutes";
 import { registerPhoneRoutes } from "../phoneRoutes";
+import { runAutomaticIntakeCallback } from '../clientIntakeAutomation';
+import { INTAKE_AUTOMATION_VERSION } from '../clientIntakeSchedule';
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -47,6 +49,8 @@ async function startServer() {
   app.post("/api/boardroom/stream", handleBoardroomStream);
   app.get("/api/boardroom/ping", (_req, res) => res.status(200).json({ ok: true }));
   app.post("/api/scheduled/hive-research", runHiveWorker);
+  app.post('/api/scheduled/client-intake', runAutomaticIntakeCallback);
+  app.get('/api/client-intake/automation-version', (_req, res) => res.json({ version: INTAKE_AUTOMATION_VERSION }));
   // tRPC API
   app.use(
     "/api/trpc",

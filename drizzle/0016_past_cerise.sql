@@ -1,0 +1,1 @@
+ALTER TABLE `client_intake_automation` ADD `shiftStartedAtMs` bigint NOT NULL;
