@@ -1,10 +1,12 @@
 import type { Request, Response } from "express";
+import { and, eq } from "drizzle-orm";
+import { users, autonomyMissions } from "../drizzle/schema";
 import { createHash } from "crypto";
 import { invokeLLM, type LLMMessage } from "./_core/llm";
 import { runAgentWithApprovedTools } from "./agentTools";
 import { BOARDROOM_LEADER_SLUGS, buildActiveRosterReferralPrompt, leaderForSpecialist, type BoardroomLeaderSlug } from "./agentHierarchy";
 import { sdk } from "./_core/sdk";
-import { appendForensicEvent, appendLedgerEntry, appendMessage, buildHistoricalAgentContext, buildReadOnlyLedgerContext, createAgentCollaborationHandoff, createLicenseOpportunity, createResearchSprint, getHistoricalAgentMemory, getHiveWorkerJobByTaskUid, getOrCreateBoardroomSession, getRecoveredAgents, latestForensicHash, recordHiveWorkerRun } from "./db";
+import { appendForensicEvent, appendLedgerEntry, appendMessage, buildHistoricalAgentContext, buildReadOnlyLedgerContext, createAgentCollaborationHandoff, createLicenseOpportunity, createResearchSprint, getHistoricalAgentMemory, getHiveWorkerJobByTaskUid, listHiveWorkerJobs, getDb, getOrCreateBoardroomSession, getRecoveredAgents, latestForensicHash, recordHiveWorkerRun } from "./db";
 import { buildOriginalLatticeKnowledgeContext, isLatticeDomainAgent } from "./originalLatticeKnowledge";
 import { AGENT_OPERATING_CHARTER } from "./agentOperatingCharter";
 import { CHIEF_SLUG, claimChiefMission, determineEvidenceReferralSlugs, planChiefMission, recordChiefPlan, releaseChiefMissionOnError, reviewChiefMission, type Mission, isClearTransientChiefFailure } from "./autonomyChief";
@@ -87,19 +89,40 @@ function evidenceRecoveryInstructions(objective: string, task: string, activeAge
 }
 
 export async function runHiveWorker(req: Request, res: Response) {
-  const startedAt = new Date();
-  let claimedMission: Mission | null = null;
   try {
     const user = await sdk.authenticateRequest(req);
     if (!user.isCron || !user.taskUid) return res.status(403).json({ error: "cron-only" });
-
     const job = await getHiveWorkerJobByTaskUid(user.taskUid);
     if (!job) return res.status(200).json({ ok: true, skipped: "orphan" });
+    return await runHiveWorkerCycle(job, res);
+  } catch (error) {
+    console.error("[Hive worker] callback authentication failed", error);
+    return res.status(500).json({ error: String(error), timestamp: new Date().toISOString() });
+  }
+}
+
+/** Internal developer entry only; no HTTP endpoint or fabricated cron identity. */
+export async function runHiveWorkerForOwner(input: { ownerId: number; workerId: number; expectedMissionId: number }, res: Response) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const owner = (await db.select({ id: users.id, role: users.role }).from(users).where(eq(users.id, input.ownerId)).limit(1))[0];
+  if (!owner || owner.role !== "admin") throw new Error("Owner administrator required");
+  const job = (await listHiveWorkerJobs(input.ownerId)).find(job => job.id === input.workerId);
+  if (!job || job.ownerId !== input.ownerId) throw new Error("Owner mission runner not found");
+  const mission = (await db.select().from(autonomyMissions).where(and(eq(autonomyMissions.ownerId, input.ownerId), eq(autonomyMissions.id, input.expectedMissionId))).limit(1))[0];
+  if (!mission || mission.workerId !== job.id || mission.state !== "queued") throw new Error("Exact owner mission is not queued for this runner");
+  return runHiveWorkerCycle(job, res, input.expectedMissionId);
+}
+
+async function runHiveWorkerCycle(job: NonNullable<Awaited<ReturnType<typeof getHiveWorkerJobByTaskUid>>>, res: Response, expectedMissionId?: number) {
+  const startedAt = new Date();
+  let claimedMission: Mission | null = null;
+  try {
     if (job.status !== "active") return res.status(200).json({ ok: true, skipped: job.status });
     if (job.objective.length > MAX_OBJECTIVE_LENGTH) return res.status(400).json({ error: "objective-too-long" });
 
     const session = await getOrCreateBoardroomSession(job.ownerId);
-    claimedMission = await claimChiefMission({ ownerId: job.ownerId, workerId: job.id, sessionId: session.id, objective: job.objective, runCount: Number(job.runCount ?? 0) });
+    claimedMission = await claimChiefMission({ ownerId: job.ownerId, workerId: job.id, sessionId: session.id, objective: job.objective, runCount: Number(job.runCount ?? 0), expectedMissionId });
     if (!claimedMission) return res.status(200).json({ ok: true, skipped: "no-queued-mission" });
     const mission = claimedMission;
     const objective = (mission.nextAction || mission.objective).slice(0, MAX_OBJECTIVE_LENGTH);
@@ -118,7 +141,7 @@ export async function runHiveWorker(req: Request, res: Response) {
       hypothesis: `The scheduled objective may identify a research direction that merits evidence review: ${objective}`,
       objective,
       constraints: "Evidence review required; no Dynamic Root substance, legal conclusion, financial commitment, physical execution, or unsupported performance claim.",
-      evidenceManifest: [{ type: "boardroom_session", sessionId: session.id }, { type: "hive_worker", workerId: job.id, taskUid: user.taskUid }, { type: "autonomy_mission", missionId: mission.id, state: "active" }],
+      evidenceManifest: [{ type: "boardroom_session", sessionId: session.id }, { type: "hive_worker", workerId: job.id, taskUid: job.scheduleCronTaskUid }, { type: "autonomy_mission", missionId: mission.id, state: "active" }],
       reviewState: "active",
       completionStatement: "Open research item; completion requires human review and documented evidence.",
       accountableOwnerId: job.ownerId,

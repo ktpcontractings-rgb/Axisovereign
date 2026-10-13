@@ -180,15 +180,15 @@ export function selectChiefMission(missions: Mission[], now = new Date()) {
 const taskSchema = {
   type: "object", properties: {
     tasks: { type: "array", minItems: 1, maxItems: 4, items: { type: "object", properties: {
-      agentSlug: { type: "string" }, task: { type: "string" }, evidenceRequired: { type: "string" },
+      agentSlug: { type: "string", maxLength: 64 }, task: { type: "string", minLength: 12, maxLength: 900 }, evidenceRequired: { type: "string", minLength: 8, maxLength: 500 },
     }, required: ["agentSlug", "task", "evidenceRequired"], additionalProperties: false } },
-    dependency: { type: "string" }, nextAction: { type: "string" },
+    dependency: { type: "string", maxLength: 500 }, nextAction: { type: "string", minLength: 12, maxLength: 900 },
   }, required: ["tasks", "dependency", "nextAction"], additionalProperties: false,
 } as const;
 const reviewSchema = {
   type: "object", properties: {
-    state: { type: "string", enum: ["queued", "review", "blocked", "completed"] }, observed: { type: "string" },
-    nextAction: { type: "string" }, blocker: { type: "string" },
+    state: { type: "string", enum: ["queued", "review", "blocked", "completed"] }, observed: { type: "string", minLength: 12, maxLength: 2000 },
+    nextAction: { type: "string", maxLength: 900 }, blocker: { type: "string", maxLength: 700 },
   }, required: ["state", "observed", "nextAction", "blocker"], additionalProperties: false,
 } as const;
 
@@ -235,7 +235,7 @@ export async function listChiefMissions(ownerId: number) {
   });
 }
 
-export async function claimChiefMission(input: { ownerId: number; workerId: number; sessionId: number; objective: string; runCount: number }) {
+export async function claimChiefMission(input: { ownerId: number; workerId: number; sessionId: number; objective: string; runCount: number; expectedMissionId?: number }) {
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
   const ownerMissions = await db.select().from(autonomyMissions).where(eq(autonomyMissions.ownerId, input.ownerId)).orderBy(desc(autonomyMissions.id)).limit(200);
@@ -261,6 +261,7 @@ export async function claimChiefMission(input: { ownerId: number; workerId: numb
   }
   const candidate = selectChiefMission(missions, now);
   if (!candidate) return null;
+  if (input.expectedMissionId !== undefined && candidate.id !== input.expectedMissionId) throw new Error("Requested mission is not the selected owner mission; no work was claimed.");
   const claimed = await db.update(autonomyMissions).set({ state: "active", leaseExpiresAt: new Date(now.getTime() + LEASE_MS), sessionId: input.sessionId })
     .where(and(eq(autonomyMissions.ownerId, input.ownerId), eq(autonomyMissions.id, candidate.id), or(
       eq(autonomyMissions.state, "queued"), and(eq(autonomyMissions.state, "active"), lt(autonomyMissions.leaseExpiresAt, now)),
@@ -269,15 +270,22 @@ export async function claimChiefMission(input: { ownerId: number; workerId: numb
   return (await db.select().from(autonomyMissions).where(and(eq(autonomyMissions.ownerId, input.ownerId), eq(autonomyMissions.id, candidate.id))).limit(1))[0] ?? null;
 }
 
-async function askChief<T>(name: string, schema: Record<string, unknown>, userContent: string, validator: z.ZodType<T>) {
-  const chief = await getAgentBySlug(CHIEF_SLUG);
-  if (!chief || chief.status !== "active" || chief.originalAgentId !== null) throw new Error("The distinct Chief of Autonomy is unavailable.");
-  const response = await invokeLLM({ model: MODEL, maxTokens: 900, response_format: { type: "json_schema", json_schema: { name, strict: true, schema } },
-    messages: [{ role: "system", content: `${chief.systemPrompt}\n\n${AGENT_OPERATING_CHARTER}\n\nYou coordinate owner-scoped internal work only. Return a verified-schema JSON plan; do not claim to have executed actions or read missing source files.` }, { role: "user", content: userContent }],
-  });
+/** A transport-truncated JSON plan is never an executable assignment. */
+export function parseChiefStructuredResponse<T>(response: Awaited<ReturnType<typeof invokeLLM>>, validator: z.ZodType<T>): T {
+  const choice = response.choices[0] as { finish_reason?: string; message: { content: string | null } } | undefined;
+  if (choice?.finish_reason === "length") throw new Error("Chief structured response was truncated; no complete plan or review was accepted.");
   const content = response.choices[0]?.message?.content;
   if (typeof content !== "string" || !content.trim()) throw new Error("Chief returned no usable response.");
   return validator.parse(JSON.parse(content));
+}
+
+async function askChief<T>(name: string, schema: Record<string, unknown>, userContent: string, validator: z.ZodType<T>) {
+  const chief = await getAgentBySlug(CHIEF_SLUG);
+  if (!chief || chief.status !== "active" || chief.originalAgentId !== null) throw new Error("The distinct Chief of Autonomy is unavailable.");
+  const response = await invokeLLM({ model: MODEL, maxTokens: 2400, response_format: { type: "json_schema", json_schema: { name, strict: true, schema } },
+    messages: [{ role: "system", content: `${chief.systemPrompt}\n\n${AGENT_OPERATING_CHARTER}\n\nYou coordinate owner-scoped internal work only. Return a verified-schema JSON plan; do not claim to have executed actions or read missing source files.` }, { role: "user", content: userContent }],
+  });
+  return parseChiefStructuredResponse(response, validator);
 }
 
 export async function planChiefMission(mission: Mission, roster: HierarchyAgent[], limit: number): Promise<Plan> {
