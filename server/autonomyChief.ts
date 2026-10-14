@@ -283,7 +283,7 @@ async function askChief<T>(name: string, schema: Record<string, unknown>, userCo
   const chief = await getAgentBySlug(CHIEF_SLUG);
   if (!chief || chief.status !== "active" || chief.originalAgentId !== null) throw new Error("The distinct Chief of Autonomy is unavailable.");
   const response = await invokeLLM({ model: MODEL, maxTokens: 2400, response_format: { type: "json_schema", json_schema: { name, strict: true, schema } },
-    messages: [{ role: "system", content: `${chief.systemPrompt}\n\n${AGENT_OPERATING_CHARTER}\n\nYou coordinate owner-scoped internal work only. Return a verified-schema JSON plan; do not claim to have executed actions or read missing source files.` }, { role: "user", content: userContent }],
+    messages: [{ role: "system", content: `${chief.systemPrompt}\n\n${AGENT_OPERATING_CHARTER}\n\nYou coordinate owner-scoped internal work only. Return complete schema-valid JSON with concise tasks. Task and nextAction fields must describe ONLY positive internal deliverables: inspect authorized records, compare evidence, draft interfaces, or design synthetic tests. Put prohibitions and future approval requirements in dependency, not executable task or nextAction fields. Do not propose public release, outbound communication, procurement, production deployment, fabrication, or physical equipment operation. Do not claim to have executed actions or read missing source files.` }, { role: "user", content: userContent }],
   });
   return parseChiefStructuredResponse(response, validator);
 }
