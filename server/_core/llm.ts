@@ -11,7 +11,17 @@ export async function invokeLLM(input: InvokeLLMInput): Promise<LLMResponse> {
   const budget = maxTokens === undefined || explicitBudget ? {} : /^gpt-/i.test(input.model ?? "") ? { max_completion_tokens: maxTokens } : { max_tokens: maxTokens };
   const body = { ...rest, ...budget, ...(toolChoice === undefined ? {} : { tool_choice: toolChoice }), ...(input.response_format ? {} : outputSchema || output_schema ? { response_format: { type: "json_schema", json_schema: outputSchema ?? output_schema } } : {}) };
   const response = await fetch(`${ENV.forgeApiUrl.replace(/\/$/, "")}/v1/chat/completions`, { method: "POST", headers: { authorization: `Bearer ${ENV.forgeApiKey}`, "content-type": "application/json" }, body: JSON.stringify(body), ...(typeof timeoutMs === 'number' ? { signal: AbortSignal.timeout(Math.min(Math.max(timeoutMs, 1000), 90000)) } : {}) });
-  if (!response.ok) throw new Error(`Managed LLM request failed (${response.status})`);
+  if (!response.ok) {
+    let providerMessage = "";
+    try {
+      const payload = await response.json() as { message?: unknown };
+      providerMessage = typeof payload.message === "string" ? payload.message : "";
+    } catch {
+      // Keep the provider response opaque when it is not JSON.
+    }
+    if (response.status === 412 && /usage\s+exhausted/i.test(providerMessage)) throw new Error("Managed LLM usage exhausted");
+    throw new Error(`Managed LLM request failed (${response.status})`);
+  }
   const result = await response.json() as LLMResponse;
   if (result.error || !Array.isArray(result.choices)) throw new Error("Managed LLM returned a service error or invalid response envelope");
   return result;

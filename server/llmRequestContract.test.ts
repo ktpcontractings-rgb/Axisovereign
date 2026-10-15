@@ -32,4 +32,8 @@ describe('managed model request contracts', () => {
     fetchMock.mockResolvedValueOnce({ ok: true, json: async () => ({ error: { message: 'fixture error' } }) });
     await expect(invokeLLM({ messages: [] })).rejects.toThrow('invalid response envelope');
   });
+  it('classifies an exhausted managed usage response without exposing provider payload details', async () => {
+    fetchMock.mockResolvedValueOnce({ ok: false, status: 412, json: async () => ({ code: 9, message: 'your account has hit a usage exhausted' }) });
+    await expect(invokeLLM({ model: 'claude-haiku-4-5', messages: [] })).rejects.toThrow('Managed LLM usage exhausted');
+  });
 });

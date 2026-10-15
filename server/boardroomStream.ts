@@ -160,6 +160,15 @@ export async function handleBoardroomStream(req: Request, res: Response) {
 
   let finished = false;
   res.on("close", () => { finished = true; });
+  const generationFailureReasons = new Set<string>();
+  const recordGenerationFailure = (error: unknown) => {
+    const message = error instanceof Error ? error.message : "";
+    if (/usage\s+exhausted/i.test(message)) {
+      generationFailureReasons.add("Managed AI usage is exhausted; no agent response was generated. Your message was saved. Please retry after service access is restored.");
+    } else {
+      generationFailureReasons.add("The managed agent service did not return a usable response. Your message was saved; no finding was recorded.");
+    }
+  };
 
   try {
     const user = await (await import("./_core/sdk")).sdk.authenticateRequest(req);
@@ -308,8 +317,9 @@ export async function handleBoardroomStream(req: Request, res: Response) {
         response = result.content;
         model = result.model;
         generated = true;
-      } catch {
+      } catch (error) {
         // The explicit holding record remains a truthful non-result.
+        recordGenerationFailure(error);
       }
       const work = { agent, response, generated, leaderSlug, model };
       try { await persistSpecialistHandoff({ ownerId: user.id, sessionId, objective: effectiveContent, work }); }
@@ -344,9 +354,10 @@ export async function handleBoardroomStream(req: Request, res: Response) {
           ],
         });
         response = result.content;
-      } catch {
+      } catch (error) {
         // A failed model is not a speaking agent. Do not persist or voice a
         // synthetic continuity answer as though this person said it.
+        recordGenerationFailure(error);
         if (!finished) sendEvent(res, "agent_stream_end", { agentSlug: agent.slug, agentName: agent.name, failed: true });
         return null;
       }
@@ -408,7 +419,7 @@ export async function handleBoardroomStream(req: Request, res: Response) {
 
     if (!finished) {
       if (!responseRecords.length) {
-        sendEvent(res, "error", { message: "The agents could not generate a reply right now. Please retry; your message was saved." });
+        sendEvent(res, "error", { message: generationFailureReasons.size ? Array.from(generationFailureReasons).join(" ") : "The agents could not generate a reply right now. Please retry; your message was saved." });
       }
       sendEvent(res, "all_agents_complete", { responseCount: responseRecords.length, specialistCount: specialistWork.length, synthesis: Boolean(sigma) });
       res.end();

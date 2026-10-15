@@ -1,0 +1,22 @@
+CREATE TABLE `historical_import_records` (
+	`id` int AUTO_INCREMENT NOT NULL,
+	`batchId` varchar(128) NOT NULL,
+	`ownerId` int NOT NULL,
+	`sourceArchive` varchar(512) NOT NULL,
+	`sourceArchiveSha256` varchar(64) NOT NULL,
+	`sourceTable` varchar(128) NOT NULL,
+	`sourceRowId` varchar(128),
+	`sourceKey` varchar(256) NOT NULL,
+	`evidenceKind` varchar(64) NOT NULL,
+	`destinationTable` varchar(128),
+	`importStatus` varchar(32) NOT NULL,
+	`recordHash` varchar(64),
+	`recordData` json,
+	`redactionStatus` varchar(64) NOT NULL,
+	`sourceCreatedAt` timestamp,
+	`sourceRef` varchar(512) NOT NULL,
+	`createdAt` timestamp NOT NULL DEFAULT (now()),
+	CONSTRAINT `historical_import_records_id` PRIMARY KEY(`id`),
+	CONSTRAINT `historical_import_records_sourceKey_unique` UNIQUE(`sourceKey`),
+	CONSTRAINT `historical_import_owner_table_idx` UNIQUE(`ownerId`,`sourceTable`,`sourceKey`)
+);

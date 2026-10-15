@@ -1,0 +1,59 @@
+{
+  "batchId": "axi-butterfly-archimedes-20261014-staging-v1",
+  "archive": "axi-butterfly-archimedes.zip",
+  "archiveSha256": "2c13bea570f0888ef43336e37303ea2053fb0c5c3d3e247cb9b2a814c7ab7c89",
+  "ownerId": 1,
+  "sourceRowsStaged": 2079,
+  "rowsInsertedThisRun": 2079,
+  "rowsAlreadyStaged": 0,
+  "rowsBySourceTable": {
+    "user_files": 74,
+    "forensic_log": 2001,
+    "invited_users": 1,
+    "external_api_keys": 1,
+    "external_api_audit_log": 1,
+    "incomplete_messages": 1
+  },
+  "rowsByImportStatus": {
+    "staged_not_promoted": 2075,
+    "staged_metadata_only": 4
+  },
+  "existingImportsPreserved": {
+    "historicalAgentMemory": "unchanged; agent_documents, agent_knowledge_entries, and agent_learning_sources were already imported",
+    "historicalTruthTaxLedger": "unchanged; 502 source rows already imported"
+  },
+  "mappings": {
+    "user_files": {
+      "stagingDestination": "historical_import_records",
+      "proposedCurrentTable": "vault_documents",
+      "promotion": "not performed; storage locators and object bytes are unavailable"
+    },
+    "forensic_log": {
+      "stagingDestination": "historical_import_records",
+      "proposedCurrentTable": "forensic_events",
+      "promotion": "not performed; schema and ownership require review"
+    },
+    "invited_users": {
+      "stagingDestination": "historical_import_records",
+      "promotion": "metadata-only"
+    },
+    "external_api_keys": {
+      "stagingDestination": "historical_import_records",
+      "promotion": "metadata-only; credential material withheld"
+    },
+    "external_api_audit_log": {
+      "stagingDestination": "historical_import_records",
+      "promotion": "metadata-only"
+    },
+    "incomplete_messages": {
+      "stagingDestination": "historical_import_records",
+      "promotion": "metadata-only"
+    }
+  },
+  "boundaries": [
+    "Historical evidence is owner-scoped and append-only.",
+    "Sensitive keys, tokens, credentials, storage locators, and nested sensitive detail fields were redacted.",
+    "No historical record was promoted to active operational, legal, engineering, licensing, or release status.",
+    "No object bytes were reconstructed or made downloadable."
+  ]
+}

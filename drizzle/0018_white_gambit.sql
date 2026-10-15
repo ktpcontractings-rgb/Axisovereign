@@ -1,0 +1,2 @@
+ALTER TABLE `historical_import_records` DROP INDEX `historical_import_owner_table_idx`;--> statement-breakpoint
+CREATE INDEX `historical_import_owner_table_idx` ON `historical_import_records` (`ownerId`,`sourceTable`);

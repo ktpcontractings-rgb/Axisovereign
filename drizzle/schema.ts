@@ -2,6 +2,7 @@ import {
   bigint,
   boolean,
   int,
+  index,
   json,
   longtext,
   mysqlEnum,
@@ -830,3 +831,30 @@ export const clientIntakeReviewJobs = mysqlTable('client_intake_review_jobs', {
   uniqueIndex('intake_auto_job_recipient').on(table.ownerId, table.submissionId, table.reviewerSlug),
   uniqueIndex('intake_auto_job_one_running_owner').on(table.runningOwnerId),
 ]);
+
+
+/**
+ * Append-only staging records for recovered historical tables that do not have a
+ * lossless current-table mapping. Sensitive fields are redacted before storage.
+ */
+export const historicalImportRecords = mysqlTable("historical_import_records", {
+  id: int("id").autoincrement().primaryKey(),
+  batchId: varchar("batchId", { length: 128 }).notNull(),
+  ownerId: int("ownerId").notNull(),
+  sourceArchive: varchar("sourceArchive", { length: 512 }).notNull(),
+  sourceArchiveSha256: varchar("sourceArchiveSha256", { length: 64 }).notNull(),
+  sourceTable: varchar("sourceTable", { length: 128 }).notNull(),
+  sourceRowId: varchar("sourceRowId", { length: 128 }),
+  sourceKey: varchar("sourceKey", { length: 256 }).notNull().unique(),
+  evidenceKind: varchar("evidenceKind", { length: 64 }).notNull(),
+  destinationTable: varchar("destinationTable", { length: 128 }),
+  importStatus: varchar("importStatus", { length: 32 }).notNull(),
+  recordHash: varchar("recordHash", { length: 64 }),
+  recordData: json("recordData"),
+  redactionStatus: varchar("redactionStatus", { length: 64 }).notNull(),
+  sourceCreatedAt: timestamp("sourceCreatedAt"),
+  sourceRef: varchar("sourceRef", { length: 512 }).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, table => ({
+  historicalImportOwnerTableIdx: index("historical_import_owner_table_idx").on(table.ownerId, table.sourceTable),
+}));
