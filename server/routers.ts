@@ -275,7 +275,7 @@ const boardroomRouter = router({
     const nextAttempt = (lastRetry?.attempt ?? 0) + 1;
     if (nextAttempt > 3) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Retry limit reached for this blocked handoff. Start a new bounded Boardroom request after the service blocker is resolved." });
     if (lastRetry) {
-      const delayMs = Math.min(60_000, 5_000 * 3 ** Math.max(0, lastRetry.attempt - 1));
+      const delayMs = Math.min(60_000, 5_000 * 3 ** lastRetry.attempt);
       const availableAt = new Date(new Date(lastRetry.row.createdAt).getTime() + delayMs);
       if (Date.now() < availableAt.getTime()) throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: `Retry backoff is active until ${availableAt.toISOString()}.` });
     }
