@@ -20,17 +20,6 @@ describe("Boardroom collaboration handoff continuity", () => {
     expect(boardroomSource).toContain("trpc.boardroom.handoffs.useQuery");
   });
 
-  it("adds bounded retry controls without rewriting completed handoffs", () => {
-    expect(routerSource).toContain("retryBlockedHandoff: protectedProcedure");
-    expect(routerSource).toContain('original.status !== "blocked"');
-    expect(routerSource).toContain("nextAttempt > 3");
-    expect(routerSource).toContain("boardroom-handoff-retry:");
-    expect(routerSource).toContain("5_000 * 3");
-    expect(boardroomSource).toContain("retryBlockedHandoff");
-    expect(boardroomSource).toContain("Retry limit reached");
-    expect(boardroomSource).toContain("Retries create a new immutable attempt");
-  });
-
   it("keeps SIGMA-2 complementary and non-authoritative", () => {
     expect(axiSource).toContain("SIGMA-2");
     expect(axiSource).toContain("specialist handoffs");

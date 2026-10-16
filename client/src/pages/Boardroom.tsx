@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import {
   Shield, Send, Crown, Loader2, Users, Wifi, WifiOff,
   Zap, UserPlus, ArrowRight, Sparkles, GitBranch, Globe,
-  Volume2, VolumeX, Mic, MicOff, Keyboard, Archive, Plus, Hash, RotateCw,
+  Volume2, VolumeX, Mic, MicOff, Keyboard, Archive, Plus, Hash,
   Clock, ChevronDown, ChevronUp, FileText, Lock, Paperclip, X,
   Microscope, Scale, AlertTriangle, Lightbulb, Settings2, MessageSquare, Radio, Copy, Check,
 } from "lucide-react";
@@ -86,7 +86,6 @@ type HandoffSummary = {
   handoffHash: string;
   createdAt: Date;
   updatedAt: Date;
-  retry?: { attempts: number; maxAttempts: number; nextRetryAt: Date | string | null } | null;
 };
 
 type TranscriptRecord = {
@@ -258,13 +257,7 @@ function SmartRoutingIndicator({ info }: { info: SmartRoutingInfo }) {
   );
 }
 
-function CollaborationHandoffPanel({ handoffs, isLoading, onRetry, retryingId, retryError }: { handoffs: HandoffSummary[]; isLoading: boolean; onRetry: (handoffId: number) => void; retryingId: number | null; retryError: string | null }) {
-  const [, setClock] = useState(() => Date.now());
-  useEffect(() => {
-    if (!handoffs.some((handoff) => handoff.retry?.nextRetryAt)) return;
-    const timer = window.setInterval(() => setClock(Date.now()), 1000);
-    return () => window.clearInterval(timer);
-  }, [handoffs]);
+function CollaborationHandoffPanel({ handoffs, isLoading }: { handoffs: HandoffSummary[]; isLoading: boolean }) {
   if (isLoading || handoffs.length === 0) return null;
   return (
     <div className="mx-2 rounded-lg border border-cyan-500/20 bg-cyan-500/[0.04] px-4 py-3 animate-in fade-in duration-200">
@@ -278,21 +271,10 @@ function CollaborationHandoffPanel({ handoffs, isLoading, onRetry, retryingId, r
           <div key={handoff.id} className="flex items-start gap-2 text-[10px] font-mono text-muted-foreground/80">
             <span className="text-cyan-300 shrink-0">{handoff.fromAgentSlug || "unknown"} → {handoff.toAgentSlug || "unknown"}</span>
             <span className="text-muted-foreground/50">[{handoff.collaborationType || "handoff"}/{handoff.status || "unknown"}]</span>
-            <span className="min-w-0 flex-1 truncate">{handoff.objective || "No objective recorded"}</span>
-            {handoff.status === "blocked" && handoff.retry ? (() => {
-              const retryAt = handoff.retry.nextRetryAt ? new Date(handoff.retry.nextRetryAt).getTime() : 0;
-              const remainingSeconds = Math.max(0, Math.ceil((retryAt - Date.now()) / 1000));
-              const exhausted = handoff.retry.attempts >= handoff.retry.maxAttempts;
-              return <button type="button" className="inline-flex shrink-0 items-center gap-1 rounded border border-cyan-400/30 px-1.5 py-0.5 text-[9px] text-cyan-200 transition-colors hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-40" disabled={retryingId === handoff.id || remainingSeconds > 0 || exhausted} onClick={() => onRetry(handoff.id)} title={exhausted ? "Retry limit reached" : remainingSeconds > 0 ? `Retry available in ${remainingSeconds}s` : "Retry this blocked handoff"}>
-                <RotateCw className={`h-2.5 w-2.5 ${retryingId === handoff.id ? "animate-spin" : ""}`} />
-                {retryingId === handoff.id ? "Retrying" : exhausted ? "Limit" : remainingSeconds > 0 ? `${remainingSeconds}s` : `Retry ${handoff.retry.attempts}/3`}
-              </button>;
-            })() : null}
+            <span className="truncate">{handoff.objective || "No objective recorded"}</span>
           </div>
         ))}
       </div>
-      {retryError ? <p role="alert" className="mt-2 text-[9px] font-mono text-rose-300">{retryError}</p> : null}
-      {handoffs.some((handoff) => handoff.status === "blocked") ? <p className="mt-2 text-[9px] font-mono text-muted-foreground/50">Retries create a new immutable attempt, use exponential backoff, and never rewrite completed handoffs.</p> : null}
       <p className="mt-2 text-[9px] font-mono text-muted-foreground/40">Packet contents and Dynamic Root material remain withheld.</p>
     </div>
   );
@@ -761,8 +743,6 @@ export default function Boardroom() {
   const [isArchiving, setIsArchiving] = useState(false);
   const [showFileManager, setShowFileManager] = useState(false);
   const [hiveStatusError, setHiveStatusError] = useState<string | null>(null);
-  const [handoffRetryError, setHandoffRetryError] = useState<string | null>(null);
-  const [retryingHandoffId, setRetryingHandoffId] = useState<number | null>(null);
   const [pendingAttachment, setPendingAttachment] = useState<{ documentId: number; attachmentId: string; fileName: string; sha256Hash: string; processingStatus: "ready" | "failed"; extractionStatus: "pending" | "ready" } | null>(null);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const attachmentInputRef = useRef<HTMLInputElement>(null);
@@ -795,17 +775,6 @@ export default function Boardroom() {
   const sessionMutation = trpc.boardroom.getOrCreateSession.useMutation();
   const archiveMutation = trpc.boardroom.archiveSession.useMutation();
   const newSessionMutation = trpc.boardroom.newSession.useMutation();
-  const retryBlockedHandoffMutation = trpc.boardroom.retryBlockedHandoff.useMutation({
-    onSuccess: async () => {
-      setRetryingHandoffId(null);
-      setHandoffRetryError(null);
-      await handoffsQuery.refetch();
-    },
-    onError: (error) => {
-      setRetryingHandoffId(null);
-      setHandoffRetryError(error.message);
-    },
-  });
   const transcriptsQuery = trpc.boardroom.transcripts.useQuery(undefined, {
     enabled: showArchive,
   });
@@ -838,12 +807,6 @@ export default function Boardroom() {
     { sessionId: sessionId! },
     { enabled: !!sessionId, refetchInterval: isStreaming ? false : 10000 }
   );
-  const retryBlockedHandoff = useCallback((handoffId: number) => {
-    if (!sessionId || retryBlockedHandoffMutation.isPending) return;
-    setHandoffRetryError(null);
-    setRetryingHandoffId(handoffId);
-    retryBlockedHandoffMutation.mutate({ sessionId, handoffId });
-  }, [retryBlockedHandoffMutation, sessionId]);
 
   const agents = agentsQuery.data ?? [];
   const primaryHiveWorker = hiveWorkersQuery.data?.[0];
@@ -1761,7 +1724,7 @@ export default function Boardroom() {
 
           {/* Smart routing indicator */}
           {smartRouting && <SmartRoutingIndicator info={smartRouting} />}
-          <CollaborationHandoffPanel handoffs={(handoffsQuery.data ?? []) as HandoffSummary[]} isLoading={handoffsQuery.isLoading} onRetry={retryBlockedHandoff} retryingId={retryingHandoffId} retryError={handoffRetryError} />
+          <CollaborationHandoffPanel handoffs={(handoffsQuery.data ?? []) as HandoffSummary[]} isLoading={handoffsQuery.isLoading} />
 
           <LiveTranscriptPanel
             entries={liveTranscriptEntries}

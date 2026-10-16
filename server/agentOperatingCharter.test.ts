@@ -26,7 +26,7 @@ describe("owner white-paper operating charter", () => {
     const routes = read("./routers.ts");
     expect(boardroom).toContain("agent.systemPrompt,\n    AGENT_OPERATING_CHARTER");
     expect(worker).toContain("agent.systemPrompt,\n    AGENT_OPERATING_CHARTER");
-    expect(routes.match(/\$\{AGENT_OPERATING_CHARTER\}/g)).toHaveLength(5);
+    expect(routes.match(/\$\{AGENT_OPERATING_CHARTER\}/g)).toHaveLength(4);
     expect(boardroom).toContain("persistSpecialistHandoff");
     expect(worker).toContain("saveHandoff");
   });

@@ -21,7 +21,6 @@ import {
   archiveBoardroomSession,
   createBoardroomProposal,
   createBoardroomSession,
-  createAgentCollaborationHandoff,
   createEngineeringJobContract,
   createEngineeringOutputReview,
   createExternalToolReceipt,
@@ -226,18 +225,6 @@ const boardroomRouter = router({
   handoffs: protectedProcedure.input(z.object({ sessionId: z.number().int().positive() })).query(async ({ ctx, input }) => {
     requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
     const rows = await listAgentCollaborationHandoffs(ctx.user.id, input.sessionId);
-    const retryRows = rows.filter((row) => typeof row.sourceRef === "string" && row.sourceRef.startsWith("boardroom-handoff-retry:"));
-    const retryMeta = new Map<number, { attempts: number; nextRetryAt: Date | null }>();
-    for (const row of retryRows) {
-      const match = row.sourceRef?.match(/^boardroom-handoff-retry:(\d+):(\d+)$/);
-      if (!match) continue;
-      const originalId = Number(match[1]);
-      const attempt = Number(match[2]);
-      const previous = retryMeta.get(originalId);
-      const delayMs = Math.min(60_000, 5_000 * 3 ** attempt);
-      const availableAt = new Date(new Date(row.createdAt).getTime() + delayMs);
-      if (!previous || attempt > previous.attempts) retryMeta.set(originalId, { attempts: attempt, nextRetryAt: availableAt });
-    }
     return rows.map((row) => ({
       id: row.id,
       fromAgentSlug: row.fromAgentSlug,
@@ -248,90 +235,7 @@ const boardroomRouter = router({
       handoffHash: row.handoffHash,
       createdAt: row.createdAt,
       updatedAt: row.updatedAt,
-      retry: row.status === "blocked" && !row.sourceRef?.startsWith("boardroom-handoff-retry:")
-        ? { attempts: retryMeta.get(row.id)?.attempts ?? 0, maxAttempts: 3, nextRetryAt: retryMeta.get(row.id)?.nextRetryAt ?? null }
-        : null,
     }));
-  }),
-  retryBlockedHandoff: protectedProcedure.input(z.object({
-    sessionId: z.number().int().positive(),
-    handoffId: z.number().int().positive(),
-  })).mutation(async ({ ctx, input }) => {
-    requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
-    const rows = await listAgentCollaborationHandoffs(ctx.user.id, input.sessionId);
-    const original = rows.find((row) => row.id === input.handoffId);
-    if (!original) throw new TRPCError({ code: "NOT_FOUND", message: "Handoff not found in this owner-scoped session." });
-    if (original.status !== "blocked") throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Only blocked handoffs can be retried; completed handoffs are immutable." });
-    if (original.sourceRef?.startsWith("boardroom-handoff-retry:")) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Retry records are immutable; retry the original blocked handoff instead." });
-
-    const priorRetries = rows
-      .map((row) => {
-        const match = row.sourceRef?.match(new RegExp(`^boardroom-handoff-retry:${input.handoffId}:(\\d+)$`));
-        return match ? { row, attempt: Number(match[1]) } : null;
-      })
-      .filter((item): item is { row: typeof rows[number]; attempt: number } => Boolean(item))
-      .sort((a, b) => b.attempt - a.attempt);
-    const lastRetry = priorRetries[0];
-    const nextAttempt = (lastRetry?.attempt ?? 0) + 1;
-    if (nextAttempt > 3) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Retry limit reached for this blocked handoff. Start a new bounded Boardroom request after the service blocker is resolved." });
-    if (lastRetry) {
-      const delayMs = Math.min(60_000, 5_000 * 3 ** Math.max(0, lastRetry.attempt - 1));
-      const availableAt = new Date(new Date(lastRetry.row.createdAt).getTime() + delayMs);
-      if (Date.now() < availableAt.getTime()) throw new TRPCError({ code: "TOO_MANY_REQUESTS", message: `Retry backoff is active until ${availableAt.toISOString()}.` });
-    }
-
-    const agent = (await getRecoveredAgents()).find((candidate) => candidate.slug === original.fromAgentSlug && candidate.status === "active");
-    if (!agent) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "The originating agent is not currently active, so this handoff cannot be retried." });
-    const model = "gpt-5-mini";
-    let generated = false;
-    let response = "No generated retry result; managed agent service unavailable. No finding is claimed.";
-    let safeReason = "The managed agent service did not return a usable response.";
-    try {
-      const result = await runAgentWithApprovedTools({
-        agentSlug: agent.slug,
-        userId: ctx.user.id,
-        sessionId: input.sessionId,
-        model,
-        maxTokens: 420,
-        messages: [
-          { role: "system", content: `${agent.systemPrompt}\n\n${AGENT_OPERATING_CHARTER}\n\nThis is a bounded retry of an earlier blocked internal handoff. Work only on the objective below. Return a concise internal packet with evidence used, uncertainties, and next action. Do not claim that a retry proves the underlying objective.` },
-          { role: "user", content: original.objective },
-        ],
-      });
-      const content = result.choices[0]?.message?.content;
-      if (typeof content === "string" && content.trim()) {
-        response = content.trim();
-        generated = true;
-        safeReason = "Retry completed.";
-      }
-    } catch (error) {
-      if (error instanceof Error && /usage\s+exhausted/i.test(error.message)) safeReason = "Managed AI usage is exhausted; retry was recorded without a finding.";
-    }
-    const packet = JSON.stringify({
-      retryOfHandoffId: original.id,
-      attempt: nextAttempt,
-      originatingAgent: agent.slug,
-      targetAgent: original.toAgentSlug,
-      generated,
-      model,
-      result: response,
-      reason: safeReason,
-      evidenceBoundary: "internal-retry-analysis-not-independent-validation",
-    });
-    const retryId = await createAgentCollaborationHandoff({
-      ownerId: ctx.user.id,
-      sessionId: input.sessionId,
-      fromAgentSlug: original.fromAgentSlug,
-      toAgentSlug: original.toAgentSlug,
-      collaborationType: original.collaborationType,
-      objective: original.objective,
-      packet,
-      status: generated ? "completed" : "blocked",
-      handoffHash: createHash("sha256").update(packet).digest("hex"),
-      sourceRef: `boardroom-handoff-retry:${original.id}:${nextAttempt}`,
-    });
-    const nextRetryAt = generated || nextAttempt >= 3 ? null : new Date(Date.now() + Math.min(60_000, 5_000 * 3 ** nextAttempt));
-    return { retryId, originalHandoffId: original.id, attempt: nextAttempt, status: generated ? "completed" as const : "blocked" as const, nextRetryAt, message: safeReason };
   }),
   proposals: protectedProcedure.input(z.object({ sessionId: z.number().int().positive() })).query(async ({ ctx, input }) => {
     requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
