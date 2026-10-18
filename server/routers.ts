@@ -119,6 +119,10 @@ import {
   ensureLicensePackageWorkItems,
   updateLicensePackageWorkItem,
   setAgentContinuitySetting,
+  updateMasterEvidenceRecordStatus,
+  createMasterEvidenceExport,
+  listMasterEvidenceExports,
+  acknowledgeMasterEvidenceExport,
   populateMasterEvidenceRegister,
   MASTER_EVIDENCE_REGISTER_VERSION,
 } from "./db";
@@ -804,11 +808,45 @@ const filesRouter = router({
 });
 
 const masterEvidenceRouter = router({
-  list: adminProcedure.input(z.object({ registerVersion: z.string().trim().max(32).optional() }).optional()).query(async ({ ctx, input }) => {
-    return listMasterEvidenceRegister(ctx.user.id, input?.registerVersion ?? MASTER_EVIDENCE_REGISTER_VERSION);
+  list: adminProcedure.input(z.object({
+    registerVersion: z.string().trim().max(32).optional(),
+    productTrack: z.enum(["lattice", "materials", "cryptographic", "medical", "inspection", "secure_documents"]).optional(),
+    recordStatus: z.enum(["active", "superseded", "duplicate", "withdrawn", "pending_review"]).optional(),
+    evidenceLabel: z.enum(["byte_integrity_verified_claim_unvalidated", "previously_reviewed_byte_check_pending", "source_provided_claim", "open_evidence_gap"]).optional(),
+  }).optional()).query(async ({ ctx, input }) => {
+    return listMasterEvidenceRegister(ctx.user.id, { registerVersion: input?.registerVersion ?? MASTER_EVIDENCE_REGISTER_VERSION, productTrack: input?.productTrack, recordStatus: input?.recordStatus, evidenceLabel: input?.evidenceLabel });
   }),
   populate: adminProcedure.mutation(async ({ ctx }) => {
     return populateMasterEvidenceRegister(ctx.user.id, MASTER_EVIDENCE_REGISTER_VERSION);
+  }),
+  updateStatus: adminProcedure.input(z.object({ recordId: z.number().int().positive(), recordStatus: z.enum(["active", "superseded", "duplicate", "withdrawn", "pending_review"]), note: z.string().trim().max(1000).optional() })).mutation(async ({ ctx, input }) => {
+    const updated = await updateMasterEvidenceRecordStatus(ctx.user.id, input.recordId, input.recordStatus);
+    if (!updated) throw new TRPCError({ code: "NOT_FOUND", message: "Register record not found in the owner scope." });
+    const previousHash = await latestForensicHash();
+    const eventHash = sha256(`${previousHash ?? "GENESIS"}:MASTER_EVIDENCE_STATUS:${updated.id}:${input.recordStatus}:${input.note ?? ""}`);
+    await appendForensicEvent({ action: "MASTER_EVIDENCE_STATUS_CHANGED", entityType: "master_evidence_register", entityId: updated.id, hash: eventHash, previousHash, performedBy: ctx.user.id, details: { recordId: updated.id, sourceKey: updated.sourceKey, from: updated.previousRecordStatus, to: input.recordStatus, note: input.note ?? null, technicalQualification: false, legalApproval: false } });
+    return { id: updated.id, recordStatus: input.recordStatus, auditHash: eventHash };
+  }),
+  exports: adminProcedure.query(async ({ ctx }) => listMasterEvidenceExports(ctx.user.id)),
+  createExport: adminProcedure.input(z.object({
+    exportFormat: z.enum(["csv", "pdf"]),
+    productTrack: z.enum(["lattice", "materials", "cryptographic", "medical", "inspection", "secure_documents"]).optional(),
+    recordStatus: z.enum(["active", "superseded", "duplicate", "withdrawn", "pending_review"]).optional(),
+    evidenceLabel: z.enum(["byte_integrity_verified_claim_unvalidated", "previously_reviewed_byte_check_pending", "source_provided_claim", "open_evidence_gap"]).optional(),
+  })).mutation(async ({ ctx, input }) => {
+    const result = await createMasterEvidenceExport({ ownerId: ctx.user.id, registerVersion: MASTER_EVIDENCE_REGISTER_VERSION, ...input });
+    const previousHash = await latestForensicHash();
+    const auditHash = sha256(`${previousHash ?? "GENESIS"}:MASTER_EVIDENCE_EXPORT:${result.exportId}:${result.manifestHash}`);
+    await appendForensicEvent({ action: "MASTER_EVIDENCE_EXPORT_CREATED", entityType: "master_evidence_export", entityId: result.exportId, hash: auditHash, previousHash, performedBy: ctx.user.id, details: { exportFormat: result.exportFormat, recordCount: result.recordCount, registerHash: result.registerHash, manifestHash: result.manifestHash, filters: { productTrack: input.productTrack ?? null, recordStatus: input.recordStatus ?? null, evidenceLabel: input.evidenceLabel ?? null }, technicalQualification: false, legalApproval: false } });
+    return { ...result, auditHash };
+  }),
+  acknowledgeExport: adminProcedure.input(z.object({ exportId: z.number().int().positive(), acknowledgmentNote: z.string().trim().min(5).max(2000) })).mutation(async ({ ctx, input }) => {
+    const acknowledged = await acknowledgeMasterEvidenceExport(ctx.user.id, input.exportId, input.acknowledgmentNote);
+    if (!acknowledged) throw new TRPCError({ code: "NOT_FOUND", message: "Export not found in the owner scope." });
+    const previousHash = await latestForensicHash();
+    const auditHash = sha256(`${previousHash ?? "GENESIS"}:MASTER_EVIDENCE_ACK:${input.exportId}:${acknowledged.manifestHash}:${input.acknowledgmentNote}`);
+    await appendForensicEvent({ action: "MASTER_EVIDENCE_EXPORT_ACKNOWLEDGED", entityType: "master_evidence_export", entityId: input.exportId, hash: auditHash, previousHash, performedBy: ctx.user.id, details: { manifestHash: acknowledged.manifestHash, acknowledgmentNote: input.acknowledgmentNote, ownerAcknowledgment: true, technicalQualification: false, legalApproval: false } });
+    return { exportId: input.exportId, acknowledgedAt: acknowledged.acknowledgedAt, auditHash };
   }),
 });
 

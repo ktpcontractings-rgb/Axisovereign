@@ -1,0 +1,1 @@
+ALTER TABLE `master_evidence_exports` ADD `manifestSignature` varchar(64) NOT NULL;

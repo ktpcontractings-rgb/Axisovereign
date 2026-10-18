@@ -368,6 +368,8 @@ export const masterEvidenceRegister = mysqlTable("master_evidence_register", {
   sourceId: int("sourceId").notNull(),
   sourceKey: varchar("sourceKey", { length: 160 }).notNull(),
   title: varchar("title", { length: 512 }).notNull(),
+  productTrack: mysqlEnum("productTrack", ["lattice", "materials", "cryptographic", "medical", "inspection", "secure_documents"]).default("secure_documents").notNull(),
+  recordStatus: mysqlEnum("recordStatus", ["active", "superseded", "duplicate", "withdrawn", "pending_review"]).default("pending_review").notNull(),
   evidenceLabel: mysqlEnum("evidenceLabel", [
     "byte_integrity_verified_claim_unvalidated",
     "previously_reviewed_byte_check_pending",
@@ -386,6 +388,30 @@ export const masterEvidenceRegister = mysqlTable("master_evidence_register", {
   masterEvidenceSourceVersion: uniqueIndex("master_evidence_source_version").on(table.ownerId, table.registerVersion, table.sourceKey),
   masterEvidenceOwnerVersion: index("master_evidence_owner_version").on(table.ownerId, table.registerVersion),
   masterEvidenceOwnerLabel: index("master_evidence_owner_label").on(table.ownerId, table.evidenceLabel),
+  masterEvidenceOwnerTrack: index("master_evidence_owner_track").on(table.ownerId, table.productTrack),
+  masterEvidenceOwnerStatus: index("master_evidence_owner_status").on(table.ownerId, table.recordStatus),
+}));
+
+/** Durable owner-scoped register exports and human acknowledgment receipts. */
+export const masterEvidenceExports = mysqlTable("master_evidence_exports", {
+  id: int("id").autoincrement().primaryKey(),
+  ownerId: int("ownerId").notNull(),
+  registerVersion: varchar("registerVersion", { length: 32 }).notNull(),
+  exportFormat: mysqlEnum("exportFormat", ["csv", "pdf"]).notNull(),
+  filterProductTrack: varchar("filterProductTrack", { length: 32 }),
+  filterRecordStatus: varchar("filterRecordStatus", { length: 32 }),
+  filterEvidenceLabel: varchar("filterEvidenceLabel", { length: 64 }),
+  recordCount: int("recordCount").notNull(),
+  registerHash: varchar("registerHash", { length: 64 }).notNull(),
+  manifestHash: varchar("manifestHash", { length: 64 }).notNull(),
+  manifestSignature: varchar("manifestSignature", { length: 64 }).notNull(),
+  createdBy: int("createdBy").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  acknowledgedBy: int("acknowledgedBy"),
+  acknowledgedAt: timestamp("acknowledgedAt"),
+  acknowledgmentNote: varchar("acknowledgmentNote", { length: 2000 }),
+}, table => ({
+  masterEvidenceExportOwner: index("master_evidence_export_owner").on(table.ownerId, table.createdAt),
 }));
 
 /** Append-only audit trail for bounded read-only Ledger capability requests. */
