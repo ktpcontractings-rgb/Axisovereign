@@ -1,0 +1,28 @@
+{
+  "packageId": "AXI-INTERNAL-LATTICE-CONCEPT-20261018-v0.1",
+  "classification": "internal-only",
+  "status": "concept-only_pending_engineering_review",
+  "purpose": "Non-production geometry and FEA setup scaffold to replace the absence of a current CAD/FEA artifact with a reproducible starting point.",
+  "dimensionsMm": {
+    "x": 50.0,
+    "y": 50.0,
+    "z": 25.0
+  },
+  "cellSizeMm": 10.0,
+  "gridResolution": {
+    "x": 36,
+    "y": 36,
+    "z": 20
+  },
+  "implicitSurface": "gyroid: sin(X)cos(Y)+sin(Y)cos(Z)+sin(Z)cos(X)",
+  "solidRegion": "g >= 0.35",
+  "isoThreshold": 0.35,
+  "units": "millimetres; solver units must be chosen and documented before analysis",
+  "material": "UNSPECIFIED_PLACEHOLDER_Ti-6Al-4V_NOT_ASSIGNED",
+  "loadTargetPsi": 15000,
+  "loadTargetStatus": "test objective only; not an expected or established result",
+  "sourceBytesExecuted": false,
+  "engineeringQualification": false,
+  "externalReleaseAuthorized": false,
+  "triangleCount": 84100
+}
