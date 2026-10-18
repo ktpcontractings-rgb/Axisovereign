@@ -611,13 +611,26 @@ function inferMasterEvidenceProductTrack(sourceKind: string, title: string, note
   return "secure_documents";
 }
 
-function masterEvidencePredicate(ownerId: number, filters?: { registerVersion?: string; productTrack?: MasterEvidenceProductTrack; recordStatus?: MasterEvidenceRecordStatus; evidenceLabel?: MasterEvidenceLabel }) {
+function inferMasterEvidenceSourceFamily(sourceKind: string): string {
+  if (sourceKind === "vault_document") return "vault_document";
+  if (sourceKind === "ip_evidence") return "patent_ip";
+  if (sourceKind === "prototype_evidence") return "prototype";
+  if (sourceKind === "engineering_job_contract" || sourceKind === "engineering_output_review") return "engineering";
+  if (sourceKind === "simulation_record") return "simulation";
+  if (sourceKind === "external_tool_receipt") return "external_tool";
+  if (sourceKind === "license_package_artifact") return "commercial_package";
+  return sourceKind;
+}
+
+function masterEvidencePredicate(ownerId: number, filters?: { registerVersion?: string; productTrack?: MasterEvidenceProductTrack; recordStatus?: MasterEvidenceRecordStatus; evidenceLabel?: MasterEvidenceLabel; sourceFamily?: string; productLine?: MasterEvidenceProductTrack }) {
   return and(
     eq(masterEvidenceRegister.ownerId, ownerId),
     filters?.registerVersion ? eq(masterEvidenceRegister.registerVersion, filters.registerVersion) : undefined,
     filters?.productTrack ? eq(masterEvidenceRegister.productTrack, filters.productTrack) : undefined,
     filters?.recordStatus ? eq(masterEvidenceRegister.recordStatus, filters.recordStatus) : undefined,
     filters?.evidenceLabel ? eq(masterEvidenceRegister.evidenceLabel, filters.evidenceLabel) : undefined,
+    filters?.sourceFamily ? eq(masterEvidenceRegister.sourceFamily, filters.sourceFamily) : undefined,
+    filters?.productLine ? eq(masterEvidenceRegister.productLine, filters.productLine) : undefined,
   );
 }
 
@@ -625,13 +638,13 @@ function masterEvidenceEntryHash(entry: Omit<typeof masterEvidenceRegister.$infe
   return createHash("sha256").update(JSON.stringify(entry)).digest("hex");
 }
 
-export async function listMasterEvidenceRegister(ownerId: number, filters?: { registerVersion?: string; productTrack?: MasterEvidenceProductTrack; recordStatus?: MasterEvidenceRecordStatus; evidenceLabel?: MasterEvidenceLabel }) {
+export async function listMasterEvidenceRegister(ownerId: number, filters?: { registerVersion?: string; productTrack?: MasterEvidenceProductTrack; recordStatus?: MasterEvidenceRecordStatus; evidenceLabel?: MasterEvidenceLabel; sourceFamily?: string; productLine?: MasterEvidenceProductTrack }) {
   const db = await getDb();
   if (!db) return [];
   return db.select().from(masterEvidenceRegister).where(masterEvidencePredicate(ownerId, filters)).orderBy(desc(masterEvidenceRegister.id));
 }
 
-export async function listMasterEvidenceRegisterPage(ownerId: number, filters: { registerVersion?: string; productTrack?: MasterEvidenceProductTrack; recordStatus?: MasterEvidenceRecordStatus; evidenceLabel?: MasterEvidenceLabel }, page: number, pageSize: number) {
+export async function listMasterEvidenceRegisterPage(ownerId: number, filters: { registerVersion?: string; productTrack?: MasterEvidenceProductTrack; recordStatus?: MasterEvidenceRecordStatus; evidenceLabel?: MasterEvidenceLabel; sourceFamily?: string; productLine?: MasterEvidenceProductTrack }, page: number, pageSize: number) {
   const db = await getDb();
   const safePageSize = Math.min(100, Math.max(10, pageSize));
   const safePage = Math.max(1, page);
@@ -645,7 +658,7 @@ export async function listMasterEvidenceRegisterPage(ownerId: number, filters: {
   return { records, page: safePage, pageSize: safePageSize, total, totalPages: Math.ceil(total / safePageSize) };
 }
 
-export async function getMasterEvidenceRegisterSummary(ownerId: number, filters: { registerVersion?: string; productTrack?: MasterEvidenceProductTrack; recordStatus?: MasterEvidenceRecordStatus; evidenceLabel?: MasterEvidenceLabel }) {
+export async function getMasterEvidenceRegisterSummary(ownerId: number, filters: { registerVersion?: string; productTrack?: MasterEvidenceProductTrack; recordStatus?: MasterEvidenceRecordStatus; evidenceLabel?: MasterEvidenceLabel; sourceFamily?: string; productLine?: MasterEvidenceProductTrack }) {
   const rows = await listMasterEvidenceRegister(ownerId, filters);
   return {
     total: rows.length,
@@ -692,13 +705,14 @@ export async function populateMasterEvidenceRegister(ownerId: number, registerVe
   const existing = new Set((await db.select({ sourceKey: masterEvidenceRegister.sourceKey }).from(masterEvidenceRegister).where(and(eq(masterEvidenceRegister.ownerId, ownerId), eq(masterEvidenceRegister.registerVersion, registerVersion)))).map(row => row.sourceKey));
   let inserted = 0;
   for (const candidate of candidates) {
+    const classifiedCandidate = { ...candidate, sourceFamily: candidate.sourceFamily ?? inferMasterEvidenceSourceFamily(candidate.sourceKind), productLine: candidate.productLine ?? candidate.productTrack };
     if (existing.has(candidate.sourceKey)) {
       const current = (await db.select({ id: masterEvidenceRegister.id, recordStatus: masterEvidenceRegister.recordStatus }).from(masterEvidenceRegister).where(and(eq(masterEvidenceRegister.ownerId, ownerId), eq(masterEvidenceRegister.registerVersion, registerVersion), eq(masterEvidenceRegister.sourceKey, candidate.sourceKey))).limit(1))[0];
-      const nextHash = masterEvidenceEntryHash({ ...candidate, recordStatus: current?.recordStatus ?? "pending_review" });
-      await db.update(masterEvidenceRegister).set({ productTrack: candidate.productTrack, entryHash: nextHash }).where(and(eq(masterEvidenceRegister.ownerId, ownerId), eq(masterEvidenceRegister.registerVersion, registerVersion), eq(masterEvidenceRegister.sourceKey, candidate.sourceKey)));
+      const nextHash = masterEvidenceEntryHash({ ...classifiedCandidate, recordStatus: current?.recordStatus ?? "pending_review" });
+      await db.update(masterEvidenceRegister).set({ sourceFamily: classifiedCandidate.sourceFamily, productLine: classifiedCandidate.productLine, productTrack: classifiedCandidate.productTrack, entryHash: nextHash }).where(and(eq(masterEvidenceRegister.ownerId, ownerId), eq(masterEvidenceRegister.registerVersion, registerVersion), eq(masterEvidenceRegister.sourceKey, candidate.sourceKey)));
       continue;
     }
-    await db.insert(masterEvidenceRegister).values({ ...candidate, entryHash: masterEvidenceEntryHash(candidate) });
+    await db.insert(masterEvidenceRegister).values({ ...classifiedCandidate, entryHash: masterEvidenceEntryHash(classifiedCandidate) });
     existing.add(candidate.sourceKey);
     inserted += 1;
   }
@@ -771,20 +785,20 @@ function buildRegisterPdf(lines: string[]) {
   return Buffer.from(pdf, "utf8");
 }
 
-export async function createMasterEvidenceExport(input: { ownerId: number; registerVersion: string; exportFormat: MasterEvidenceExportFormat; productTrack?: MasterEvidenceProductTrack; recordStatus?: MasterEvidenceRecordStatus; evidenceLabel?: MasterEvidenceLabel }) {
+export async function createMasterEvidenceExport(input: { ownerId: number; registerVersion: string; exportFormat: MasterEvidenceExportFormat; productTrack?: MasterEvidenceProductTrack; recordStatus?: MasterEvidenceRecordStatus; evidenceLabel?: MasterEvidenceLabel; sourceFamily?: string; productLine?: MasterEvidenceProductTrack }) {
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
-  const filters = { registerVersion: input.registerVersion, productTrack: input.productTrack, recordStatus: input.recordStatus, evidenceLabel: input.evidenceLabel };
+  const filters = { registerVersion: input.registerVersion, productTrack: input.productTrack, recordStatus: input.recordStatus, evidenceLabel: input.evidenceLabel, sourceFamily: input.sourceFamily, productLine: input.productLine };
   const rows = await listMasterEvidenceRegister(input.ownerId, filters);
-  const registerProjection = rows.map(row => ({ id: row.id, sourceKey: row.sourceKey, title: row.title, productTrack: row.productTrack, recordStatus: row.recordStatus, evidenceLabel: row.evidenceLabel, sha256Hash: row.sha256Hash, entryHash: row.entryHash }));
+  const registerProjection = rows.map(row => ({ id: row.id, sourceKey: row.sourceKey, title: row.title, sourceFamily: row.sourceFamily, productLine: row.productLine, productTrack: row.productTrack, recordStatus: row.recordStatus, evidenceLabel: row.evidenceLabel, sha256Hash: row.sha256Hash, entryHash: row.entryHash }));
   const registerHash = createHash("sha256").update(JSON.stringify(registerProjection)).digest("hex");
-  const manifest = { registerVersion: input.registerVersion, exportFormat: input.exportFormat, productTrack: input.productTrack ?? null, recordStatus: input.recordStatus ?? null, evidenceLabel: input.evidenceLabel ?? null, recordCount: rows.length, registerHash, ownerScoped: true, technicalQualification: false, legalApproval: false };
+  const manifest = { registerVersion: input.registerVersion, exportFormat: input.exportFormat, sourceFamily: input.sourceFamily ?? null, productLine: input.productLine ?? null, productTrack: input.productTrack ?? null, recordStatus: input.recordStatus ?? null, evidenceLabel: input.evidenceLabel ?? null, recordCount: rows.length, registerHash, ownerScoped: true, technicalQualification: false, legalApproval: false };
   const manifestHash = createHash("sha256").update(JSON.stringify(manifest)).digest("hex");
   const manifestSignature = createHmac("sha256", ENV.jwtSecret || "axi-sovereign-register-signing-key-unavailable").update(manifestHash).digest("hex");
-  const exportId = Number((await db.insert(masterEvidenceExports).values({ ownerId: input.ownerId, registerVersion: input.registerVersion, exportFormat: input.exportFormat, filterProductTrack: input.productTrack, filterRecordStatus: input.recordStatus, filterEvidenceLabel: input.evidenceLabel, recordCount: rows.length, registerHash, manifestHash, manifestSignature, createdBy: input.ownerId }))[0].insertId);
-  const header = ["id", "title", "product_track", "record_status", "evidence_label", "source_kind", "source_id", "classification", "sha256_hash", "entry_hash", "notes"];
-  const csv = [header, ...rows.map(row => [row.id, row.title, row.productTrack, row.recordStatus, row.evidenceLabel, row.sourceKind, row.sourceId, row.classification, row.sha256Hash, row.entryHash, row.notes])].map(row => row.map(csvCell).join(",")).join("\n") + "\n";
-  const pdfLines = [`AXI-SOVEREIGN MASTER EVIDENCE REGISTER`, `Export ${exportId} · ${input.registerVersion} · ${new Date().toISOString()}`, `Records ${rows.length} · Register SHA-256 ${registerHash}`, `Manifest SHA-256 ${manifestHash}`, `Manifest HMAC-SHA256 ${manifestSignature}`, `Filters track=${input.productTrack ?? "all"} status=${input.recordStatus ?? "all"} label=${input.evidenceLabel ?? "all"}`, `Technical qualification: not established · Legal approval: not established`, "", ...rows.map(row => `${row.id} | ${row.productTrack} | ${row.recordStatus} | ${row.evidenceLabel} | ${row.title}`)];
+  const exportId = Number((await db.insert(masterEvidenceExports).values({ ownerId: input.ownerId, registerVersion: input.registerVersion, exportFormat: input.exportFormat, filterSourceFamily: input.sourceFamily, filterProductLine: input.productLine, filterProductTrack: input.productTrack, filterRecordStatus: input.recordStatus, filterEvidenceLabel: input.evidenceLabel, recordCount: rows.length, registerHash, manifestHash, manifestSignature, createdBy: input.ownerId }))[0].insertId);
+  const header = ["id", "title", "source_family", "product_line", "product_track", "record_status", "evidence_label", "source_kind", "source_id", "classification", "sha256_hash", "entry_hash", "notes"];
+  const csv = [header, ...rows.map(row => [row.id, row.title, row.sourceFamily, row.productLine, row.productTrack, row.recordStatus, row.evidenceLabel, row.sourceKind, row.sourceId, row.classification, row.sha256Hash, row.entryHash, row.notes])].map(row => row.map(csvCell).join(",")).join("\n") + "\n";
+  const pdfLines = [`AXI-SOVEREIGN MASTER EVIDENCE REGISTER`, `Export ${exportId} · ${input.registerVersion} · ${new Date().toISOString()}`, `Records ${rows.length} · Register SHA-256 ${registerHash}`, `Manifest SHA-256 ${manifestHash}`, `Manifest HMAC-SHA256 ${manifestSignature}`, `Filters source=${input.sourceFamily ?? "all"} line=${input.productLine ?? "all"} track=${input.productTrack ?? "all"} status=${input.recordStatus ?? "all"} label=${input.evidenceLabel ?? "all"}`, `Technical qualification: not established · Legal approval: not established`, "", ...rows.map(row => `${row.id} | ${row.sourceFamily} | ${row.productLine} | ${row.productTrack} | ${row.recordStatus} | ${row.evidenceLabel} | ${row.title}`)];
   const bytes = input.exportFormat === "csv" ? Buffer.from(csv, "utf8") : buildRegisterPdf(pdfLines);
   return { exportId, exportFormat: input.exportFormat, fileName: `master-evidence-${exportId}.${input.exportFormat}`, mimeType: input.exportFormat === "csv" ? "text/csv" : "application/pdf", contentBase64: bytes.toString("base64"), recordCount: rows.length, registerHash, manifestHash, manifestSignature, manifest, acknowledged: false as const };
 }
@@ -794,15 +808,17 @@ export async function getMasterEvidenceExportDownload(ownerId: number, exportId:
   if (!db) throw new Error("Database unavailable");
   const receipt = (await db.select().from(masterEvidenceExports).where(and(eq(masterEvidenceExports.ownerId, ownerId), eq(masterEvidenceExports.id, exportId))).limit(1))[0];
   if (!receipt) return undefined;
+  const sourceFamily = receipt.filterSourceFamily ?? undefined;
+  const productLine = receipt.filterProductLine as MasterEvidenceProductTrack | undefined;
   const productTrack = receipt.filterProductTrack as MasterEvidenceProductTrack | undefined;
   const recordStatus = receipt.filterRecordStatus as MasterEvidenceRecordStatus | undefined;
   const evidenceLabel = receipt.filterEvidenceLabel as MasterEvidenceLabel | undefined;
-  const rows = await listMasterEvidenceRegister(ownerId, { registerVersion: receipt.registerVersion, productTrack, recordStatus, evidenceLabel });
-  const projection = rows.map(row => ({ id: row.id, sourceKey: row.sourceKey, title: row.title, productTrack: row.productTrack, recordStatus: row.recordStatus, evidenceLabel: row.evidenceLabel, sha256Hash: row.sha256Hash, entryHash: row.entryHash }));
+  const rows = await listMasterEvidenceRegister(ownerId, { registerVersion: receipt.registerVersion, sourceFamily, productLine, productTrack, recordStatus, evidenceLabel });
+  const projection = rows.map(row => ({ id: row.id, sourceKey: row.sourceKey, title: row.title, sourceFamily: row.sourceFamily, productLine: row.productLine, productTrack: row.productTrack, recordStatus: row.recordStatus, evidenceLabel: row.evidenceLabel, sha256Hash: row.sha256Hash, entryHash: row.entryHash }));
   const registerHash = createHash("sha256").update(JSON.stringify(projection)).digest("hex");
   if (registerHash !== receipt.registerHash) throw new Error("This export is stale because the filtered register view has changed; create a new export.");
-  const csv = ["id,title,product_track,record_status,evidence_label,source_kind,source_id,classification,sha256_hash,entry_hash,notes", ...rows.map(row => [row.id, row.title, row.productTrack, row.recordStatus, row.evidenceLabel, row.sourceKind, row.sourceId, row.classification, row.sha256Hash, row.entryHash, row.notes].map(csvCell).join(","))].join("\n") + "\n";
-  const pdfLines = [`AXI-SOVEREIGN MASTER EVIDENCE REGISTER`, `Export ${receipt.id} · ${receipt.registerVersion} · regenerated ${new Date().toISOString()}`, `Records ${rows.length} · Register SHA-256 ${receipt.registerHash}`, `Manifest SHA-256 ${receipt.manifestHash}`, `Manifest HMAC-SHA256 ${receipt.manifestSignature}`, `Filters track=${productTrack ?? "all"} status=${recordStatus ?? "all"} label=${evidenceLabel ?? "all"}`, `Technical qualification: not established · Legal approval: not established`, "", ...rows.map(row => `${row.id} | ${row.productTrack} | ${row.recordStatus} | ${row.evidenceLabel} | ${row.title}`)];
+  const csv = ["id,title,source_family,product_line,product_track,record_status,evidence_label,source_kind,source_id,classification,sha256_hash,entry_hash,notes", ...rows.map(row => [row.id, row.title, row.sourceFamily, row.productLine, row.productTrack, row.recordStatus, row.evidenceLabel, row.sourceKind, row.sourceId, row.classification, row.sha256Hash, row.entryHash, row.notes].map(csvCell).join(","))].join("\n") + "\n";
+  const pdfLines = [`AXI-SOVEREIGN MASTER EVIDENCE REGISTER`, `Export ${receipt.id} · ${receipt.registerVersion} · regenerated ${new Date().toISOString()}`, `Records ${rows.length} · Register SHA-256 ${receipt.registerHash}`, `Manifest SHA-256 ${receipt.manifestHash}`, `Manifest HMAC-SHA256 ${receipt.manifestSignature}`, `Filters source=${sourceFamily ?? "all"} line=${productLine ?? "all"} track=${productTrack ?? "all"} status=${recordStatus ?? "all"} label=${evidenceLabel ?? "all"}`, `Technical qualification: not established · Legal approval: not established`, "", ...rows.map(row => `${row.id} | ${row.sourceFamily} | ${row.productLine} | ${row.productTrack} | ${row.recordStatus} | ${row.evidenceLabel} | ${row.title}`)];
   const bytes = receipt.exportFormat === "csv" ? Buffer.from(csv, "utf8") : buildRegisterPdf(pdfLines);
   return { exportId: receipt.id, exportFormat: receipt.exportFormat, fileName: `master-evidence-${receipt.id}.${receipt.exportFormat}`, mimeType: receipt.exportFormat === "csv" ? "text/csv" : "application/pdf", contentBase64: bytes.toString("base64"), recordCount: rows.length, registerHash: receipt.registerHash, manifestHash: receipt.manifestHash, manifestSignature: receipt.manifestSignature };
 }

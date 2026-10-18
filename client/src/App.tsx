@@ -24,6 +24,7 @@ import OriginalBoardroom from "./pages/Boardroom";
 import HistoricalLedger from "./pages/HistoricalLedger";
 import SettingsPage from "./pages/Settings";
 import ClientIntakePage from "./pages/ClientIntake";
+import SecureDocumentsPage from "./pages/SecureDocuments";
 import { DashboardLayout as OriginalDashboardLayout } from "./components/OriginalDashboardLayout";
 
 function RestoredOriginalBoardroom() {
@@ -47,6 +48,7 @@ function Router() {
     <Route path="/recovery-boardroom" component={BoardroomPage}/>
     <Route path="/proposals" component={ProposalsPage}/>
     <Route path="/client-intake" component={ClientIntakePage}/>
+    <Route path="/secure-documents" component={SecureDocumentsPage}/>
     <Route path="/licensing" component={LicensingWorkspace}/>
     <Route path="/license-opportunities" component={LicenseOpportunitiesPage}/>
     <Route path="/provenance" component={ProvenanceWorkspace}/>

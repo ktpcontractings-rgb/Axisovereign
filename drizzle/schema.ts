@@ -368,6 +368,8 @@ export const masterEvidenceRegister = mysqlTable("master_evidence_register", {
   sourceId: int("sourceId").notNull(),
   sourceKey: varchar("sourceKey", { length: 160 }).notNull(),
   title: varchar("title", { length: 512 }).notNull(),
+  sourceFamily: varchar("sourceFamily", { length: 64 }).default("vault_document").notNull(),
+  productLine: mysqlEnum("productLine", ["lattice", "materials", "cryptographic", "medical", "inspection", "secure_documents"]).default("secure_documents").notNull(),
   productTrack: mysqlEnum("productTrack", ["lattice", "materials", "cryptographic", "medical", "inspection", "secure_documents"]).default("secure_documents").notNull(),
   recordStatus: mysqlEnum("recordStatus", ["active", "superseded", "duplicate", "withdrawn", "pending_review"]).default("pending_review").notNull(),
   evidenceLabel: mysqlEnum("evidenceLabel", [
@@ -389,6 +391,8 @@ export const masterEvidenceRegister = mysqlTable("master_evidence_register", {
   masterEvidenceOwnerVersion: index("master_evidence_owner_version").on(table.ownerId, table.registerVersion),
   masterEvidenceOwnerLabel: index("master_evidence_owner_label").on(table.ownerId, table.evidenceLabel),
   masterEvidenceOwnerTrack: index("master_evidence_owner_track").on(table.ownerId, table.productTrack),
+  masterEvidenceOwnerProductLine: index("master_evidence_owner_product_line").on(table.ownerId, table.productLine),
+  masterEvidenceOwnerSourceFamily: index("master_evidence_owner_source_family").on(table.ownerId, table.sourceFamily),
   masterEvidenceOwnerStatus: index("master_evidence_owner_status").on(table.ownerId, table.recordStatus),
 }));
 
@@ -398,6 +402,8 @@ export const masterEvidenceExports = mysqlTable("master_evidence_exports", {
   ownerId: int("ownerId").notNull(),
   registerVersion: varchar("registerVersion", { length: 32 }).notNull(),
   exportFormat: mysqlEnum("exportFormat", ["csv", "pdf"]).notNull(),
+  filterSourceFamily: varchar("filterSourceFamily", { length: 64 }),
+  filterProductLine: varchar("filterProductLine", { length: 32 }),
   filterProductTrack: varchar("filterProductTrack", { length: 32 }),
   filterRecordStatus: varchar("filterRecordStatus", { length: 32 }),
   filterEvidenceLabel: varchar("filterEvidenceLabel", { length: 64 }),

@@ -815,20 +815,24 @@ const filesRouter = router({
 const masterEvidenceRouter = router({
   list: adminProcedure.input(z.object({
     registerVersion: z.string().trim().max(32).optional(),
+    sourceFamily: z.enum(["vault_document", "patent_ip", "prototype", "engineering", "simulation", "external_tool", "commercial_package"]).optional(),
+    productLine: z.enum(["lattice", "materials", "cryptographic", "medical", "inspection", "secure_documents"]).optional(),
     productTrack: z.enum(["lattice", "materials", "cryptographic", "medical", "inspection", "secure_documents"]).optional(),
     recordStatus: z.enum(["active", "superseded", "duplicate", "withdrawn", "pending_review"]).optional(),
     evidenceLabel: z.enum(["byte_integrity_verified_claim_unvalidated", "previously_reviewed_byte_check_pending", "source_provided_claim", "open_evidence_gap"]).optional(),
     page: z.number().int().min(1).optional(),
     pageSize: z.number().int().min(10).max(100).optional(),
   }).optional()).query(async ({ ctx, input }) => {
-    return listMasterEvidenceRegisterPage(ctx.user.id, { registerVersion: input?.registerVersion ?? MASTER_EVIDENCE_REGISTER_VERSION, productTrack: input?.productTrack, recordStatus: input?.recordStatus, evidenceLabel: input?.evidenceLabel }, input?.page ?? 1, input?.pageSize ?? 25);
+    return listMasterEvidenceRegisterPage(ctx.user.id, { registerVersion: input?.registerVersion ?? MASTER_EVIDENCE_REGISTER_VERSION, sourceFamily: input?.sourceFamily, productLine: input?.productLine, productTrack: input?.productTrack, recordStatus: input?.recordStatus, evidenceLabel: input?.evidenceLabel }, input?.page ?? 1, input?.pageSize ?? 25);
   }),
   summary: adminProcedure.input(z.object({
     registerVersion: z.string().trim().max(32).optional(),
+    sourceFamily: z.enum(["vault_document", "patent_ip", "prototype", "engineering", "simulation", "external_tool", "commercial_package"]).optional(),
+    productLine: z.enum(["lattice", "materials", "cryptographic", "medical", "inspection", "secure_documents"]).optional(),
     productTrack: z.enum(["lattice", "materials", "cryptographic", "medical", "inspection", "secure_documents"]).optional(),
     recordStatus: z.enum(["active", "superseded", "duplicate", "withdrawn", "pending_review"]).optional(),
     evidenceLabel: z.enum(["byte_integrity_verified_claim_unvalidated", "previously_reviewed_byte_check_pending", "source_provided_claim", "open_evidence_gap"]).optional(),
-  }).optional()).query(async ({ ctx, input }) => getMasterEvidenceRegisterSummary(ctx.user.id, { registerVersion: input?.registerVersion ?? MASTER_EVIDENCE_REGISTER_VERSION, productTrack: input?.productTrack, recordStatus: input?.recordStatus, evidenceLabel: input?.evidenceLabel })),
+  }).optional()).query(async ({ ctx, input }) => getMasterEvidenceRegisterSummary(ctx.user.id, { registerVersion: input?.registerVersion ?? MASTER_EVIDENCE_REGISTER_VERSION, sourceFamily: input?.sourceFamily, productLine: input?.productLine, productTrack: input?.productTrack, recordStatus: input?.recordStatus, evidenceLabel: input?.evidenceLabel })),
   populate: adminProcedure.mutation(async ({ ctx }) => {
     return populateMasterEvidenceRegister(ctx.user.id, MASTER_EVIDENCE_REGISTER_VERSION);
   }),
@@ -842,7 +846,9 @@ const masterEvidenceRouter = router({
   }),
   bulkUpdateStatus: adminProcedure.input(z.union([
     z.object({ recordIds: z.array(z.number().int().positive()).min(1).max(100), recordStatus: z.enum(["active", "superseded", "duplicate", "withdrawn", "pending_review"]), note: z.string().trim().max(1000).optional() }),
-    z.object({ allMatching: z.literal(true), filters: z.object({ registerVersion: z.string().trim().max(32).optional(), productTrack: z.enum(["lattice", "materials", "cryptographic", "medical", "inspection", "secure_documents"]).optional(), recordStatus: z.enum(["active", "superseded", "duplicate", "withdrawn", "pending_review"]).optional(), evidenceLabel: z.enum(["byte_integrity_verified_claim_unvalidated", "previously_reviewed_byte_check_pending", "source_provided_claim", "open_evidence_gap"]).optional() }), recordStatus: z.enum(["active", "superseded", "duplicate", "withdrawn", "pending_review"]), note: z.string().trim().max(1000).optional() }),
+    z.object({ allMatching: z.literal(true), filters: z.object({ registerVersion: z.string().trim().max(32).optional(), sourceFamily: z.enum(["vault_document", "patent_ip", "prototype", "engineering", "simulation", "external_tool", "commercial_package"]).optional(),
+    productLine: z.enum(["lattice", "materials", "cryptographic", "medical", "inspection", "secure_documents"]).optional(),
+    productTrack: z.enum(["lattice", "materials", "cryptographic", "medical", "inspection", "secure_documents"]).optional(), recordStatus: z.enum(["active", "superseded", "duplicate", "withdrawn", "pending_review"]).optional(), evidenceLabel: z.enum(["byte_integrity_verified_claim_unvalidated", "previously_reviewed_byte_check_pending", "source_provided_claim", "open_evidence_gap"]).optional() }), recordStatus: z.enum(["active", "superseded", "duplicate", "withdrawn", "pending_review"]), note: z.string().trim().max(1000).optional() }),
   ])).mutation(async ({ ctx, input }) => {
     const result = "allMatching" in input
       ? await bulkUpdateMasterEvidenceMatchingStatus(ctx.user.id, input.filters, input.recordStatus)
@@ -856,13 +862,15 @@ const masterEvidenceRouter = router({
   createExport: adminProcedure.input(z.object({
     exportFormat: z.enum(["csv", "pdf"]),
     productTrack: z.enum(["lattice", "materials", "cryptographic", "medical", "inspection", "secure_documents"]).optional(),
+    sourceFamily: z.enum(["vault_document", "patent_ip", "prototype", "engineering", "simulation", "external_tool", "commercial_package"]).optional(),
+    productLine: z.enum(["lattice", "materials", "cryptographic", "medical", "inspection", "secure_documents"]).optional(),
     recordStatus: z.enum(["active", "superseded", "duplicate", "withdrawn", "pending_review"]).optional(),
     evidenceLabel: z.enum(["byte_integrity_verified_claim_unvalidated", "previously_reviewed_byte_check_pending", "source_provided_claim", "open_evidence_gap"]).optional(),
   })).mutation(async ({ ctx, input }) => {
     const result = await createMasterEvidenceExport({ ownerId: ctx.user.id, registerVersion: MASTER_EVIDENCE_REGISTER_VERSION, ...input });
     const previousHash = await latestForensicHash();
     const auditHash = sha256(`${previousHash ?? "GENESIS"}:MASTER_EVIDENCE_EXPORT:${result.exportId}:${result.manifestHash}`);
-    await appendForensicEvent({ action: "MASTER_EVIDENCE_EXPORT_CREATED", entityType: "master_evidence_export", entityId: result.exportId, hash: auditHash, previousHash, performedBy: ctx.user.id, details: { exportFormat: result.exportFormat, recordCount: result.recordCount, registerHash: result.registerHash, manifestHash: result.manifestHash, filters: { productTrack: input.productTrack ?? null, recordStatus: input.recordStatus ?? null, evidenceLabel: input.evidenceLabel ?? null }, technicalQualification: false, legalApproval: false } });
+    await appendForensicEvent({ action: "MASTER_EVIDENCE_EXPORT_CREATED", entityType: "master_evidence_export", entityId: result.exportId, hash: auditHash, previousHash, performedBy: ctx.user.id, details: { exportFormat: result.exportFormat, recordCount: result.recordCount, registerHash: result.registerHash, manifestHash: result.manifestHash, filters: { sourceFamily: input.sourceFamily ?? null, productLine: input.productLine ?? null, productTrack: input.productTrack ?? null, recordStatus: input.recordStatus ?? null, evidenceLabel: input.evidenceLabel ?? null }, technicalQualification: false, legalApproval: false } });
     return { ...result, auditHash };
   }),
   redownload: adminProcedure.input(z.object({ exportId: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
