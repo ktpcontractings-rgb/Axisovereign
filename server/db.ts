@@ -693,6 +693,19 @@ export async function updateMasterEvidenceRecordStatus(ownerId: number, recordId
   return { ...existing, previousRecordStatus: existing.recordStatus, recordStatus };
 }
 
+export async function bulkUpdateMasterEvidenceRecordStatus(ownerId: number, recordIds: number[], recordStatus: MasterEvidenceRecordStatus) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const uniqueIds = [...new Set(recordIds)];
+  if (uniqueIds.length === 0 || uniqueIds.length > 100) throw new Error("Bulk status updates must contain between 1 and 100 records.");
+  const existing = await db.select({ id: masterEvidenceRegister.id, recordStatus: masterEvidenceRegister.recordStatus, sourceKey: masterEvidenceRegister.sourceKey }).from(masterEvidenceRegister).where(and(eq(masterEvidenceRegister.ownerId, ownerId), inArray(masterEvidenceRegister.id, uniqueIds)));
+  if (existing.length !== uniqueIds.length) throw new Error("One or more selected records are outside the owner scope or no longer exist.");
+  for (const row of existing) {
+    if (row.recordStatus !== recordStatus) await updateMasterEvidenceRecordStatus(ownerId, row.id, recordStatus);
+  }
+  return { updated: existing.length, records: existing.map(row => ({ id: row.id, sourceKey: row.sourceKey, from: row.recordStatus, to: recordStatus })) };
+}
+
 function csvCell(value: unknown) {
   const text = value === null || value === undefined ? "" : String(value);
   return /[",\n\r]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
@@ -740,6 +753,24 @@ export async function createMasterEvidenceExport(input: { ownerId: number; regis
   const pdfLines = [`AXI-SOVEREIGN MASTER EVIDENCE REGISTER`, `Export ${exportId} · ${input.registerVersion} · ${new Date().toISOString()}`, `Records ${rows.length} · Register SHA-256 ${registerHash}`, `Manifest SHA-256 ${manifestHash}`, `Manifest HMAC-SHA256 ${manifestSignature}`, `Filters track=${input.productTrack ?? "all"} status=${input.recordStatus ?? "all"} label=${input.evidenceLabel ?? "all"}`, `Technical qualification: not established · Legal approval: not established`, "", ...rows.map(row => `${row.id} | ${row.productTrack} | ${row.recordStatus} | ${row.evidenceLabel} | ${row.title}`)];
   const bytes = input.exportFormat === "csv" ? Buffer.from(csv, "utf8") : buildRegisterPdf(pdfLines);
   return { exportId, exportFormat: input.exportFormat, fileName: `master-evidence-${exportId}.${input.exportFormat}`, mimeType: input.exportFormat === "csv" ? "text/csv" : "application/pdf", contentBase64: bytes.toString("base64"), recordCount: rows.length, registerHash, manifestHash, manifestSignature, manifest, acknowledged: false as const };
+}
+
+export async function getMasterEvidenceExportDownload(ownerId: number, exportId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const receipt = (await db.select().from(masterEvidenceExports).where(and(eq(masterEvidenceExports.ownerId, ownerId), eq(masterEvidenceExports.id, exportId))).limit(1))[0];
+  if (!receipt) return undefined;
+  const productTrack = receipt.filterProductTrack as MasterEvidenceProductTrack | undefined;
+  const recordStatus = receipt.filterRecordStatus as MasterEvidenceRecordStatus | undefined;
+  const evidenceLabel = receipt.filterEvidenceLabel as MasterEvidenceLabel | undefined;
+  const rows = await listMasterEvidenceRegister(ownerId, { registerVersion: receipt.registerVersion, productTrack, recordStatus, evidenceLabel });
+  const projection = rows.map(row => ({ id: row.id, sourceKey: row.sourceKey, title: row.title, productTrack: row.productTrack, recordStatus: row.recordStatus, evidenceLabel: row.evidenceLabel, sha256Hash: row.sha256Hash, entryHash: row.entryHash }));
+  const registerHash = createHash("sha256").update(JSON.stringify(projection)).digest("hex");
+  if (registerHash !== receipt.registerHash) throw new Error("This export is stale because the filtered register view has changed; create a new export.");
+  const csv = ["id,title,product_track,record_status,evidence_label,source_kind,source_id,classification,sha256_hash,entry_hash,notes", ...rows.map(row => [row.id, row.title, row.productTrack, row.recordStatus, row.evidenceLabel, row.sourceKind, row.sourceId, row.classification, row.sha256Hash, row.entryHash, row.notes].map(csvCell).join(","))].join("\n") + "\n";
+  const pdfLines = [`AXI-SOVEREIGN MASTER EVIDENCE REGISTER`, `Export ${receipt.id} · ${receipt.registerVersion} · regenerated ${new Date().toISOString()}`, `Records ${rows.length} · Register SHA-256 ${receipt.registerHash}`, `Manifest SHA-256 ${receipt.manifestHash}`, `Manifest HMAC-SHA256 ${receipt.manifestSignature}`, `Filters track=${productTrack ?? "all"} status=${recordStatus ?? "all"} label=${evidenceLabel ?? "all"}`, `Technical qualification: not established · Legal approval: not established`, "", ...rows.map(row => `${row.id} | ${row.productTrack} | ${row.recordStatus} | ${row.evidenceLabel} | ${row.title}`)];
+  const bytes = receipt.exportFormat === "csv" ? Buffer.from(csv, "utf8") : buildRegisterPdf(pdfLines);
+  return { exportId: receipt.id, exportFormat: receipt.exportFormat, fileName: `master-evidence-${receipt.id}.${receipt.exportFormat}`, mimeType: receipt.exportFormat === "csv" ? "text/csv" : "application/pdf", contentBase64: bytes.toString("base64"), recordCount: rows.length, registerHash: receipt.registerHash, manifestHash: receipt.manifestHash, manifestSignature: receipt.manifestSignature };
 }
 
 export async function listMasterEvidenceExports(ownerId: number) {

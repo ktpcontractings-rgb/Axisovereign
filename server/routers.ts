@@ -120,7 +120,9 @@ import {
   updateLicensePackageWorkItem,
   setAgentContinuitySetting,
   updateMasterEvidenceRecordStatus,
+  bulkUpdateMasterEvidenceRecordStatus,
   createMasterEvidenceExport,
+  getMasterEvidenceExportDownload,
   listMasterEvidenceExports,
   acknowledgeMasterEvidenceExport,
   populateMasterEvidenceRegister,
@@ -827,6 +829,13 @@ const masterEvidenceRouter = router({
     await appendForensicEvent({ action: "MASTER_EVIDENCE_STATUS_CHANGED", entityType: "master_evidence_register", entityId: updated.id, hash: eventHash, previousHash, performedBy: ctx.user.id, details: { recordId: updated.id, sourceKey: updated.sourceKey, from: updated.previousRecordStatus, to: input.recordStatus, note: input.note ?? null, technicalQualification: false, legalApproval: false } });
     return { id: updated.id, recordStatus: input.recordStatus, auditHash: eventHash };
   }),
+  bulkUpdateStatus: adminProcedure.input(z.object({ recordIds: z.array(z.number().int().positive()).min(1).max(100), recordStatus: z.enum(["active", "superseded", "duplicate", "withdrawn", "pending_review"]), note: z.string().trim().max(1000).optional() })).mutation(async ({ ctx, input }) => {
+    const result = await bulkUpdateMasterEvidenceRecordStatus(ctx.user.id, input.recordIds, input.recordStatus);
+    const previousHash = await latestForensicHash();
+    const eventHash = sha256(`${previousHash ?? "GENESIS"}:MASTER_EVIDENCE_BULK_STATUS:${result.records.map(row => row.id).join(",")}:${input.recordStatus}:${input.note ?? ""}`);
+    await appendForensicEvent({ action: "MASTER_EVIDENCE_BULK_STATUS_CHANGED", entityType: "master_evidence_register", entityId: result.records[0]?.id ?? 0, hash: eventHash, previousHash, performedBy: ctx.user.id, details: { recordIds: result.records.map(row => row.id), transitions: result.records, to: input.recordStatus, note: input.note ?? null, technicalQualification: false, legalApproval: false } });
+    return { ...result, auditHash: eventHash };
+  }),
   exports: adminProcedure.query(async ({ ctx }) => listMasterEvidenceExports(ctx.user.id)),
   createExport: adminProcedure.input(z.object({
     exportFormat: z.enum(["csv", "pdf"]),
@@ -839,6 +848,11 @@ const masterEvidenceRouter = router({
     const auditHash = sha256(`${previousHash ?? "GENESIS"}:MASTER_EVIDENCE_EXPORT:${result.exportId}:${result.manifestHash}`);
     await appendForensicEvent({ action: "MASTER_EVIDENCE_EXPORT_CREATED", entityType: "master_evidence_export", entityId: result.exportId, hash: auditHash, previousHash, performedBy: ctx.user.id, details: { exportFormat: result.exportFormat, recordCount: result.recordCount, registerHash: result.registerHash, manifestHash: result.manifestHash, filters: { productTrack: input.productTrack ?? null, recordStatus: input.recordStatus ?? null, evidenceLabel: input.evidenceLabel ?? null }, technicalQualification: false, legalApproval: false } });
     return { ...result, auditHash };
+  }),
+  redownload: adminProcedure.input(z.object({ exportId: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
+    const result = await getMasterEvidenceExportDownload(ctx.user.id, input.exportId);
+    if (!result) throw new TRPCError({ code: "NOT_FOUND", message: "Export not found in the owner scope." });
+    return result;
   }),
   acknowledgeExport: adminProcedure.input(z.object({ exportId: z.number().int().positive(), acknowledgmentNote: z.string().trim().min(5).max(2000) })).mutation(async ({ ctx, input }) => {
     const acknowledged = await acknowledgeMasterEvidenceExport(ctx.user.id, input.exportId, input.acknowledgmentNote);
