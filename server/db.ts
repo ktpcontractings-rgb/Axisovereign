@@ -903,6 +903,19 @@ export async function getHistoricalMasterEvidenceCoverage(ownerId: number, regis
 export type MasterEvidenceResolutionQueueStatus = "queued" | "in_progress" | "resolved" | "blocked";
 export type MasterEvidenceResolutionQueueReason = "metadata_only" | "authorization_required";
 
+function masterEvidenceAuthorizationPriority(title: string) {
+  const normalized = title.toLowerCase();
+  if (normalized.includes("dynamic_root_monolith")) return { priorityRank: 1, priorityRationale: "Dynamic Root source boundary; resolve scope before any source-level action." };
+  if (normalized === "routers.ts") return { priorityRank: 2, priorityRationale: "Core routing source provenance; resolve after the Dynamic Root boundary." };
+  if (normalized === "calibration.tsx") return { priorityRank: 3, priorityRationale: "Calibration-source baseline; resolve before interpreting calibration claims." };
+  if (normalized === "calibration.test.ts") return { priorityRank: 4, priorityRationale: "Calibration test provenance; resolve after the source baseline." };
+  if (normalized === "polyhedra.tsx") return { priorityRank: 5, priorityRationale: "Historical rendering/source reference; lower priority than source and calibration controls." };
+  if (normalized === "entropy.tsx") return { priorityRank: 6, priorityRationale: "Historical entropy-related source reference; not cryptographic validation evidence." };
+  if (normalized.includes("investment_product_overview")) return { priorityRank: 7, priorityRationale: "Commercial overview; resolve only after technical provenance boundaries." };
+  if (normalized === "home.tsx") return { priorityRank: 8, priorityRationale: "Presentation-layer source reference; lowest current authorization priority." };
+  return { priorityRank: 99, priorityRationale: "Authorization-gated source; requires owner-scoped scope confirmation." };
+}
+
 /** Reconciles navigation-only queue metadata. It never opens a Vault object, grants access, or changes a register record. */
 export async function reconcileMasterEvidenceResolutionQueue(ownerId: number, registerVersion = MASTER_EVIDENCE_REGISTER_VERSION) {
   const db = await getDb();
@@ -915,7 +928,10 @@ export async function reconcileMasterEvidenceResolutionQueue(ownerId: number, re
   for (const candidate of candidates) {
     const queueReason: MasterEvidenceResolutionQueueReason = candidate.artifactResolution === "authorization_required_metadata" ? "authorization_required" : "metadata_only";
     const artifactResolution = candidate.artifactResolution as "metadata_only" | "authorization_required_metadata";
-    const entry = { ownerId, registerRecordId: candidate.id, sourceKey: candidate.sourceKey, title: candidate.title, productLine: candidate.productLine, queueReason, artifactVaultDocumentId: candidate.artifactVaultDocumentId ?? null, artifactResolution };
+    const priority = queueReason === "authorization_required"
+      ? masterEvidenceAuthorizationPriority(candidate.title)
+      : { priorityRank: 999, priorityRationale: "Metadata-only source resolution; no authorization escalation implied." };
+    const entry = { ownerId, registerRecordId: candidate.id, sourceKey: candidate.sourceKey, title: candidate.title, productLine: candidate.productLine, queueReason, artifactVaultDocumentId: candidate.artifactVaultDocumentId ?? null, artifactResolution, ...priority };
     const basis = { ...entry, byteAccessGranted: false, artifactBytesRetrieved: false };
     const queueHash = createHash("sha256").update(JSON.stringify(basis)).digest("hex");
     const row = existing.get(candidate.id);
@@ -923,7 +939,7 @@ export async function reconcileMasterEvidenceResolutionQueue(ownerId: number, re
       await db.insert(masterEvidenceResolutionQueue).values({ ...entry, queueHash, createdBy: ownerId, status: "queued" });
       inserted += 1;
     } else if (row.status !== "resolved") {
-      await db.update(masterEvidenceResolutionQueue).set({ sourceKey: candidate.sourceKey, title: candidate.title, productLine: candidate.productLine, queueReason, artifactVaultDocumentId: candidate.artifactVaultDocumentId ?? null, artifactResolution, queueHash }).where(and(eq(masterEvidenceResolutionQueue.id, row.id), eq(masterEvidenceResolutionQueue.ownerId, ownerId)));
+      await db.update(masterEvidenceResolutionQueue).set({ sourceKey: candidate.sourceKey, title: candidate.title, productLine: candidate.productLine, queueReason, artifactVaultDocumentId: candidate.artifactVaultDocumentId ?? null, artifactResolution, ...priority, queueHash }).where(and(eq(masterEvidenceResolutionQueue.id, row.id), eq(masterEvidenceResolutionQueue.ownerId, ownerId)));
     }
   }
   return { discovered: candidates.length, inserted, preservedResolved: [...existing.values()].filter(row => row.status === "resolved").length, artifactBytesRetrieved: false, byteAccessGranted: false };
@@ -932,7 +948,7 @@ export async function reconcileMasterEvidenceResolutionQueue(ownerId: number, re
 export async function listMasterEvidenceResolutionQueue(ownerId: number, filters?: { status?: MasterEvidenceResolutionQueueStatus; queueReason?: MasterEvidenceResolutionQueueReason; productLine?: MasterEvidenceProductTrack }) {
   const db = await getDb();
   if (!db) return [];
-  return db.select().from(masterEvidenceResolutionQueue).where(and(eq(masterEvidenceResolutionQueue.ownerId, ownerId), filters?.status ? eq(masterEvidenceResolutionQueue.status, filters.status) : undefined, filters?.queueReason ? eq(masterEvidenceResolutionQueue.queueReason, filters.queueReason) : undefined, filters?.productLine ? eq(masterEvidenceResolutionQueue.productLine, filters.productLine) : undefined)).orderBy(desc(masterEvidenceResolutionQueue.updatedAt));
+  return db.select().from(masterEvidenceResolutionQueue).where(and(eq(masterEvidenceResolutionQueue.ownerId, ownerId), filters?.status ? eq(masterEvidenceResolutionQueue.status, filters.status) : undefined, filters?.queueReason ? eq(masterEvidenceResolutionQueue.queueReason, filters.queueReason) : undefined, filters?.productLine ? eq(masterEvidenceResolutionQueue.productLine, filters.productLine) : undefined)).orderBy(masterEvidenceResolutionQueue.priorityRank, desc(masterEvidenceResolutionQueue.updatedAt));
 }
 
 export async function updateMasterEvidenceResolutionQueueStatus(ownerId: number, queueId: number, status: MasterEvidenceResolutionQueueStatus) {

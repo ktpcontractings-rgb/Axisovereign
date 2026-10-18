@@ -1,0 +1,3 @@
+ALTER TABLE `master_evidence_resolution_queue` ADD `priorityRank` int DEFAULT 999 NOT NULL;--> statement-breakpoint
+ALTER TABLE `master_evidence_resolution_queue` ADD `priorityRationale` varchar(512) DEFAULT 'Metadata-only resolution order; no access granted.' NOT NULL;--> statement-breakpoint
+CREATE INDEX `master_evidence_resolution_owner_priority` ON `master_evidence_resolution_queue` (`ownerId`,`priorityRank`);
