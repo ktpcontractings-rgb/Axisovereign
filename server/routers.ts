@@ -123,6 +123,7 @@ import {
   setAgentContinuitySetting,
   updateMasterEvidenceRecordStatus,
   bulkUpdateMasterEvidenceRecordStatus,
+  bulkUpdateMasterEvidenceMatchingStatus,
   createMasterEvidenceExport,
   getMasterEvidenceExportDownload,
   listMasterEvidenceExports,
@@ -839,11 +840,16 @@ const masterEvidenceRouter = router({
     await appendForensicEvent({ action: "MASTER_EVIDENCE_STATUS_CHANGED", entityType: "master_evidence_register", entityId: updated.id, hash: eventHash, previousHash, performedBy: ctx.user.id, details: { recordId: updated.id, sourceKey: updated.sourceKey, from: updated.previousRecordStatus, to: input.recordStatus, note: input.note ?? null, technicalQualification: false, legalApproval: false } });
     return { id: updated.id, recordStatus: input.recordStatus, auditHash: eventHash };
   }),
-  bulkUpdateStatus: adminProcedure.input(z.object({ recordIds: z.array(z.number().int().positive()).min(1).max(100), recordStatus: z.enum(["active", "superseded", "duplicate", "withdrawn", "pending_review"]), note: z.string().trim().max(1000).optional() })).mutation(async ({ ctx, input }) => {
-    const result = await bulkUpdateMasterEvidenceRecordStatus(ctx.user.id, input.recordIds, input.recordStatus);
+  bulkUpdateStatus: adminProcedure.input(z.union([
+    z.object({ recordIds: z.array(z.number().int().positive()).min(1).max(100), recordStatus: z.enum(["active", "superseded", "duplicate", "withdrawn", "pending_review"]), note: z.string().trim().max(1000).optional() }),
+    z.object({ allMatching: z.literal(true), filters: z.object({ registerVersion: z.string().trim().max(32).optional(), productTrack: z.enum(["lattice", "materials", "cryptographic", "medical", "inspection", "secure_documents"]).optional(), recordStatus: z.enum(["active", "superseded", "duplicate", "withdrawn", "pending_review"]).optional(), evidenceLabel: z.enum(["byte_integrity_verified_claim_unvalidated", "previously_reviewed_byte_check_pending", "source_provided_claim", "open_evidence_gap"]).optional() }), recordStatus: z.enum(["active", "superseded", "duplicate", "withdrawn", "pending_review"]), note: z.string().trim().max(1000).optional() }),
+  ])).mutation(async ({ ctx, input }) => {
+    const result = "allMatching" in input
+      ? await bulkUpdateMasterEvidenceMatchingStatus(ctx.user.id, input.filters, input.recordStatus)
+      : await bulkUpdateMasterEvidenceRecordStatus(ctx.user.id, input.recordIds, input.recordStatus);
     const previousHash = await latestForensicHash();
     const eventHash = sha256(`${previousHash ?? "GENESIS"}:MASTER_EVIDENCE_BULK_STATUS:${result.records.map(row => row.id).join(",")}:${input.recordStatus}:${input.note ?? ""}`);
-    await appendForensicEvent({ action: "MASTER_EVIDENCE_BULK_STATUS_CHANGED", entityType: "master_evidence_register", entityId: result.records[0]?.id ?? 0, hash: eventHash, previousHash, performedBy: ctx.user.id, details: { recordIds: result.records.map(row => row.id), transitions: result.records, to: input.recordStatus, note: input.note ?? null, technicalQualification: false, legalApproval: false } });
+    await appendForensicEvent({ action: "MASTER_EVIDENCE_BULK_STATUS_CHANGED", entityType: "master_evidence_register", entityId: result.records[0]?.id ?? 0, hash: eventHash, previousHash, performedBy: ctx.user.id, details: { recordIds: result.records.map(row => row.id), transitions: result.records, allMatching: "allMatching" in input, filters: "allMatching" in input ? input.filters : null, to: input.recordStatus, note: input.note ?? null, technicalQualification: false, legalApproval: false } });
     return { ...result, auditHash: eventHash };
   }),
   exports: adminProcedure.query(async ({ ctx }) => listMasterEvidenceExports(ctx.user.id)),

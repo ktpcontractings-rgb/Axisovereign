@@ -729,6 +729,17 @@ export async function bulkUpdateMasterEvidenceRecordStatus(ownerId: number, reco
   return { updated: existing.length, records: existing.map(row => ({ id: row.id, sourceKey: row.sourceKey, from: row.recordStatus, to: recordStatus })) };
 }
 
+export async function bulkUpdateMasterEvidenceMatchingStatus(ownerId: number, filters: { registerVersion?: string; productTrack?: MasterEvidenceProductTrack; recordStatus?: MasterEvidenceRecordStatus; evidenceLabel?: MasterEvidenceLabel }, recordStatus: MasterEvidenceRecordStatus) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const matches = await db.select({ id: masterEvidenceRegister.id, recordStatus: masterEvidenceRegister.recordStatus, sourceKey: masterEvidenceRegister.sourceKey }).from(masterEvidenceRegister).where(masterEvidencePredicate(ownerId, filters)).orderBy(desc(masterEvidenceRegister.id)).limit(5000);
+  if (matches.length === 5000) throw new Error("The matching set exceeds the 5,000-record bulk safety limit; narrow the filters first.");
+  for (const row of matches) {
+    if (row.recordStatus !== recordStatus) await updateMasterEvidenceRecordStatus(ownerId, row.id, recordStatus);
+  }
+  return { updated: matches.length, records: matches.map(row => ({ id: row.id, sourceKey: row.sourceKey, from: row.recordStatus, to: recordStatus })) };
+}
+
 function csvCell(value: unknown) {
   const text = value === null || value === undefined ? "" : String(value);
   return /[",\n\r]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
