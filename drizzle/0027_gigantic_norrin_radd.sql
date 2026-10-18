@@ -1,0 +1,4 @@
+ALTER TABLE `master_evidence_resolution_queue` ADD `queueOwnerSlug` varchar(64) DEFAULT 'sigma' NOT NULL;--> statement-breakpoint
+ALTER TABLE `master_evidence_resolution_queue` ADD `targetDate` varchar(10) DEFAULT '2026-10-31' NOT NULL;--> statement-breakpoint
+ALTER TABLE `master_evidence_resolution_queue` ADD `authorizationScope` varchar(1200) DEFAULT 'Owner-scoped metadata review only; no byte retrieval, execution, credential access, external transfer, or production use.' NOT NULL;--> statement-breakpoint
+CREATE INDEX `master_evidence_resolution_owner_target` ON `master_evidence_resolution_queue` (`ownerId`,`targetDate`);

@@ -905,15 +905,15 @@ export type MasterEvidenceResolutionQueueReason = "metadata_only" | "authorizati
 
 function masterEvidenceAuthorizationPriority(title: string) {
   const normalized = title.toLowerCase();
-  if (normalized.includes("dynamic_root_monolith")) return { priorityRank: 1, priorityRationale: "Dynamic Root source boundary; resolve scope before any source-level action." };
-  if (normalized === "routers.ts") return { priorityRank: 2, priorityRationale: "Core routing source provenance; resolve after the Dynamic Root boundary." };
-  if (normalized === "calibration.tsx") return { priorityRank: 3, priorityRationale: "Calibration-source baseline; resolve before interpreting calibration claims." };
-  if (normalized === "calibration.test.ts") return { priorityRank: 4, priorityRationale: "Calibration test provenance; resolve after the source baseline." };
-  if (normalized === "polyhedra.tsx") return { priorityRank: 5, priorityRationale: "Historical rendering/source reference; lower priority than source and calibration controls." };
-  if (normalized === "entropy.tsx") return { priorityRank: 6, priorityRationale: "Historical entropy-related source reference; not cryptographic validation evidence." };
-  if (normalized.includes("investment_product_overview")) return { priorityRank: 7, priorityRationale: "Commercial overview; resolve only after technical provenance boundaries." };
-  if (normalized === "home.tsx") return { priorityRank: 8, priorityRationale: "Presentation-layer source reference; lowest current authorization priority." };
-  return { priorityRank: 99, priorityRationale: "Authorization-gated source; requires owner-scoped scope confirmation." };
+  if (normalized.includes("dynamic_root_monolith")) return { priorityRank: 1, priorityRationale: "Dynamic Root source boundary; resolve scope before any source-level action.", queueOwnerSlug: "sigma", targetDate: "2026-10-19", authorizationScope: "Read-only metadata and provenance scope definition for Dynamic Root only; no source bytes, execution, credentials, deployment, external transfer, or production use." };
+  if (normalized === "routers.ts") return { priorityRank: 2, priorityRationale: "Core routing source provenance; resolve after the Dynamic Root boundary.", queueOwnerSlug: "sigma", targetDate: "2026-10-20", authorizationScope: "Read-only metadata and provenance interpretation of the routing source; no source-byte retrieval or execution." };
+  if (normalized === "calibration.tsx") return { priorityRank: 3, priorityRationale: "Calibration-source baseline; resolve before interpreting calibration claims.", queueOwnerSlug: "lattice-engineer", targetDate: "2026-10-20", authorizationScope: "Bounded engineering interpretation of provenance metadata only; no geometry, fabrication, or performance conclusion." };
+  if (normalized === "calibration.test.ts") return { priorityRank: 4, priorityRationale: "Calibration test provenance; resolve after the source baseline.", queueOwnerSlug: "lattice-engineer", targetDate: "2026-10-21", authorizationScope: "Bounded test-provenance interpretation only; no test execution or acceptance decision." };
+  if (normalized === "polyhedra.tsx") return { priorityRank: 5, priorityRationale: "Historical rendering/source reference; lower priority than source and calibration controls.", queueOwnerSlug: "lattice-engineer", targetDate: "2026-10-21", authorizationScope: "Metadata-only rendering-source interpretation; no geometry execution, export, or manufacturing use." };
+  if (normalized === "entropy.tsx") return { priorityRank: 6, priorityRationale: "Historical entropy-related source reference; not cryptographic validation evidence.", queueOwnerSlug: "archimedes", targetDate: "2026-10-22", authorizationScope: "Bounded provenance classification only; no cryptographic security, entropy, or PQC conclusion." };
+  if (normalized.includes("investment_product_overview")) return { priorityRank: 7, priorityRationale: "Commercial overview; resolve only after technical provenance boundaries.", queueOwnerSlug: "sigma", targetDate: "2026-10-23", authorizationScope: "Internal metadata and provenance review only; no licensing, pricing, or external disclosure." };
+  if (normalized === "home.tsx") return { priorityRank: 8, priorityRationale: "Presentation-layer source reference; lowest current authorization priority.", queueOwnerSlug: "sigma", targetDate: "2026-10-24", authorizationScope: "Metadata-only presentation-source classification; no source retrieval or deployment action." };
+  return { priorityRank: 99, priorityRationale: "Authorization-gated source; requires owner-scoped scope confirmation.", queueOwnerSlug: "sigma", targetDate: "2026-10-31", authorizationScope: "Owner-scoped metadata review only; no byte retrieval, execution, credential access, external transfer, or production use." };
 }
 
 /** Reconciles navigation-only queue metadata. It never opens a Vault object, grants access, or changes a register record. */

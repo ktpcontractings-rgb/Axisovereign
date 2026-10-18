@@ -11,11 +11,21 @@ describe("Master Evidence resolution queue and conservative routing", () => {
     expect(schema).toContain('master_evidence_resolution_queue');
     expect(schema).toContain('"metadata_only", "authorization_required"');
     expect(schema).toContain('masterEvidenceResolutionOwnerRecord');
+    expect(schema).toContain('queueOwnerSlug');
+    expect(schema).toContain('targetDate');
+    expect(schema).toContain('authorizationScope');
     expect(db).toContain('reconcileMasterEvidenceResolutionQueue');
     expect(db).toContain('artifactBytesRetrieved: false');
     expect(db).toContain('byteAccessGranted: false');
     expect(router).toContain('resolutionQueue: adminProcedure');
     expect(router).toContain('updateResolutionQueueStatus');
+  });
+
+  it("defines Dynamic Root as priority one with a non-executing authorization boundary", () => {
+    expect(db).toContain('priorityRank: 1');
+    expect(db).toContain('Dynamic Root source boundary; resolve scope before any source-level action.');
+    expect(db).toContain('queueOwnerSlug: "sigma"');
+    expect(db).toContain('no source bytes, execution, credentials, deployment, external transfer, or production use.');
   });
 
   it("routes ambiguous or cross-domain text to secure documents instead of a global priority order", () => {

@@ -432,6 +432,9 @@ export const masterEvidenceResolutionQueue = mysqlTable("master_evidence_resolut
   artifactResolution: mysqlEnum("artifactResolution", ["metadata_only", "authorization_required_metadata"]).notNull(),
   priorityRank: int("priorityRank").notNull().default(999),
   priorityRationale: varchar("priorityRationale", { length: 512 }).notNull().default("Metadata-only resolution order; no access granted."),
+  queueOwnerSlug: varchar("queueOwnerSlug", { length: 64 }).notNull().default("sigma"),
+  targetDate: varchar("targetDate", { length: 10 }).notNull().default("2026-10-31"),
+  authorizationScope: varchar("authorizationScope", { length: 1200 }).notNull().default("Owner-scoped metadata review only; no byte retrieval, execution, credential access, external transfer, or production use."),
   status: mysqlEnum("resolutionQueueStatus", ["queued", "in_progress", "resolved", "blocked"]).default("queued").notNull(),
   queueHash: varchar("queueHash", { length: 64 }).notNull(),
   createdBy: int("createdBy").notNull(),
@@ -442,6 +445,7 @@ export const masterEvidenceResolutionQueue = mysqlTable("master_evidence_resolut
   masterEvidenceResolutionOwnerStatus: index("master_evidence_resolution_owner_status").on(table.ownerId, table.status),
   masterEvidenceResolutionOwnerReason: index("master_evidence_resolution_owner_reason").on(table.ownerId, table.queueReason),
   masterEvidenceResolutionOwnerPriority: index("master_evidence_resolution_owner_priority").on(table.ownerId, table.priorityRank),
+  masterEvidenceResolutionOwnerTarget: index("master_evidence_resolution_owner_target").on(table.ownerId, table.targetDate),
 }));
 
 /** Durable owner-scoped register exports and human acknowledgment receipts. */
