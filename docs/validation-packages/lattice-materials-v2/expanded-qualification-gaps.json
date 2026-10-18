@@ -1,0 +1,50 @@
+{
+  "packageId": "AXI-LATTICE-MATERIALS-EVIDENCE-20261018-v2",
+  "version": "2.0.0",
+  "status": "pending_independent_review",
+  "priorPackage": "AXI-LATTICE-MATERIALS-EVIDENCE-20261018-v1",
+  "expandedCoverage": {
+    "totalRecords": 1242,
+    "sourceCounts": {
+      "historical_boardroom_message": 1062,
+      "historical_agent_memory": 136,
+      "vault_document": 44
+    },
+    "resolutionCounts": {
+      "historical_text_preserved": 1198,
+      "managed_bytes_available": 44
+    },
+    "linkedArtifactReferenceCount": 44,
+    "sourceBodiesIncluded": false,
+    "sourceArtifactBytesRetrieved": false,
+    "historicalDigestsRecomputed": false
+  },
+  "acceptanceChecklist": [
+    {
+      "id": "review-routing",
+      "status": "open",
+      "evidenceRequired": "Reviewer confirms each record relevant to the selected product line; lexical routing alone is insufficient."
+    },
+    {
+      "id": "claim-artifact-linkage",
+      "status": "open",
+      "evidenceRequired": "For each material claim selected for review, resolve a specific managed artifact or retain an explicit unresolved state."
+    },
+    {
+      "id": "byte-integrity",
+      "status": "open",
+      "evidenceRequired": "Where managed bytes are available, retrieve through the owner-scoped audited path and recompute the digest before relying on it."
+    },
+    {
+      "id": "independent-review",
+      "status": "open",
+      "evidenceRequired": "A real reviewer response bound to the package manifest and referenced records."
+    }
+  ],
+  "prohibitedConclusions": [
+    "geometry/material/process qualification",
+    "FEA or physical-performance acceptance",
+    "manufacturing/fabrication approval",
+    "licensing or release"
+  ]
+}

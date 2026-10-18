@@ -1,0 +1,52 @@
+{
+  "packageId": "AXI-PQC-VALIDATION-20261018-v2",
+  "version": "2.0.0",
+  "status": "pending_independent_review",
+  "priorPackage": "AXI-PQC-VALIDATION-20261018-v1",
+  "expandedCoverage": {
+    "totalRecords": 459,
+    "sourceCounts": {
+      "historical_boardroom_message": 417,
+      "historical_agent_memory": 37,
+      "vault_document": 5
+    },
+    "resolutionCounts": {
+      "historical_text_preserved": 454,
+      "managed_bytes_available": 4,
+      "authorization_required_metadata": 1
+    },
+    "linkedArtifactReferenceCount": 5,
+    "sourceBodiesIncluded": false,
+    "sourceArtifactBytesRetrieved": false,
+    "historicalDigestsRecomputed": false
+  },
+  "acceptanceChecklist": [
+    {
+      "id": "review-routing",
+      "status": "open",
+      "evidenceRequired": "Reviewer confirms each record relevant to the selected product line; lexical routing alone is insufficient."
+    },
+    {
+      "id": "claim-artifact-linkage",
+      "status": "open",
+      "evidenceRequired": "For each material claim selected for review, resolve a specific managed artifact or retain an explicit unresolved state."
+    },
+    {
+      "id": "byte-integrity",
+      "status": "open",
+      "evidenceRequired": "Where managed bytes are available, retrieve through the owner-scoped audited path and recompute the digest before relying on it."
+    },
+    {
+      "id": "independent-review",
+      "status": "open",
+      "evidenceRequired": "A real reviewer response bound to the package manifest and referenced records."
+    }
+  ],
+  "prohibitedConclusions": [
+    "PQC security proof",
+    "ML-KEM conformance",
+    "entropy or prime-density acceptance",
+    "key generation approval",
+    "release"
+  ]
+}

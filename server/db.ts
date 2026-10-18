@@ -8,6 +8,8 @@ import {
   agents,
   hiveWorkerJobs,
   historicalAgentMemory,
+  historicalEvidenceArtifactLinks,
+  historicalImportRecords,
   historicalTruthTaxLedger,
   boardroomMessages,
   boardroomProposals,
@@ -681,6 +683,8 @@ export async function populateMasterEvidenceRegister(ownerId: number, registerVe
     db.select().from(licensePackageArtifacts).where(eq(licensePackageArtifacts.addedBy, ownerId)),
   ]);
   const vaultById = new Map(vaultRows.map(row => [row.id, row]));
+  const vaultHashCounts = vaultRows.reduce((counts, row) => counts.set(row.sha256Hash, (counts.get(row.sha256Hash) ?? 0) + 1), new Map<string, number>());
+  const duplicateVaultHashes = new Set([...vaultHashCounts].filter(([, value]) => value > 1).map(([hash]) => hash));
   const candidates: Array<Omit<typeof masterEvidenceRegister.$inferInsert, "id" | "entryHash" | "createdAt">> = [];
   const add = (candidate: Omit<typeof masterEvidenceRegister.$inferInsert, "id" | "entryHash" | "createdAt">) => candidates.push(candidate);
   const labelForVault = (documentId: number | null | undefined): MasterEvidenceLabel => {
@@ -691,8 +695,10 @@ export async function populateMasterEvidenceRegister(ownerId: number, registerVe
   };
   for (const document of vaultRows) {
     const historical = document.originalVaultDocumentId !== null || (document.metadata && typeof document.metadata === "object" && (document.metadata as Record<string, unknown>).historyImported === true);
+    const resolution = artifactResolutionForHistoricalDocument(document, duplicateVaultHashes);
     const notes = document.status === "verified" ? "Vault intake hash is recorded; technical, legal, safety, performance, and commercial claims remain unvalidated." : "Vault record is not currently verified; byte-level and/or review evidence remains open.";
-    add({ ownerId, registerVersion, sourceKind: "vault_document", sourceId: document.id, sourceKey: `vault_document:${document.id}`, title: document.fileName, productTrack: inferMasterEvidenceProductTrack("vault_document", document.fileName, notes), recordStatus: "pending_review", evidenceLabel: document.status === "verified" && document.objectAvailability === "managed" ? "byte_integrity_verified_claim_unvalidated" : historical ? "previously_reviewed_byte_check_pending" : "open_evidence_gap", artifactVaultDocumentId: document.id, sha256Hash: document.sha256Hash, sourceRef: document.sourceRef, classification: document.classification, notes, createdBy: ownerId });
+    const historicalNote = historical ? ` Original Vault ID ${document.originalVaultDocumentId ?? "not recorded"}; availability is ${resolution.replaceAll("_", " ")}. A stored digest is not a fresh recomputation unless an audited byte-read receipt says so.` : "";
+    add({ ownerId, registerVersion, sourceKind: "vault_document", sourceId: document.id, sourceKey: `vault_document:${document.id}`, sourceOriginalRecordId: historical && document.originalVaultDocumentId !== null ? String(document.originalVaultDocumentId) : undefined, sourceOccurredAt: historical ? document.originalCreatedAt ?? document.createdAt : undefined, artifactResolution: historical ? resolution : document.objectAvailability === "managed" ? "managed_bytes_available" : document.objectAvailability === "authorization_required" ? "authorization_required_metadata" : "unresolved_source", title: document.fileName, productTrack: inferMasterEvidenceProductTrack("vault_document", document.fileName, notes), recordStatus: "pending_review", evidenceLabel: document.status === "verified" && document.objectAvailability === "managed" ? "byte_integrity_verified_claim_unvalidated" : historical ? "previously_reviewed_byte_check_pending" : "open_evidence_gap", artifactVaultDocumentId: document.id, sha256Hash: document.sha256Hash, sourceRef: document.sourceRef, classification: document.classification, notes: `${notes}${historicalNote}`, createdBy: ownerId });
   }
   for (const record of ipRows) { const notes = `Source-provided IP evidence claim; status=${record.status}. No patent, ownership, enforceability, trade-secret, or technical conclusion is established.`; add({ ownerId, registerVersion, sourceKind: "ip_evidence", sourceId: record.id, sourceKey: `ip_evidence:${record.id}`, title: record.title, productTrack: inferMasterEvidenceProductTrack("ip_evidence", record.title, notes), recordStatus: "pending_review", evidenceLabel: "source_provided_claim", artifactVaultDocumentId: record.vaultDocumentId, sha256Hash: record.sha256Hash, sourceRef: record.opaqueReference, classification: record.classification, notes, createdBy: ownerId }); }
   for (const record of prototypeRows) { const title = record.fileName ?? `Prototype evidence ${record.id}`; const notes = `Received prototype evidence from ${record.originatorOrganization}; status=${record.status}; receipt does not establish validation or manufacturing qualification.`; add({ ownerId, registerVersion, sourceKind: "prototype_evidence", sourceId: record.id, sourceKey: `prototype_evidence:${record.id}`, title, productTrack: inferMasterEvidenceProductTrack("prototype_evidence", title, notes), recordStatus: "pending_review", evidenceLabel: record.vaultDocumentId ? labelForVault(record.vaultDocumentId) : "source_provided_claim", artifactVaultDocumentId: record.vaultDocumentId, sha256Hash: record.sha256Hash, sourceRef: record.originatorOrganization, classification: "internal", notes, createdBy: ownerId }); }
@@ -709,15 +715,167 @@ export async function populateMasterEvidenceRegister(ownerId: number, registerVe
     if (existing.has(candidate.sourceKey)) {
       const current = (await db.select({ id: masterEvidenceRegister.id, recordStatus: masterEvidenceRegister.recordStatus }).from(masterEvidenceRegister).where(and(eq(masterEvidenceRegister.ownerId, ownerId), eq(masterEvidenceRegister.registerVersion, registerVersion), eq(masterEvidenceRegister.sourceKey, candidate.sourceKey))).limit(1))[0];
       const nextHash = masterEvidenceEntryHash({ ...classifiedCandidate, recordStatus: current?.recordStatus ?? "pending_review" });
-      await db.update(masterEvidenceRegister).set({ sourceFamily: classifiedCandidate.sourceFamily, productLine: classifiedCandidate.productLine, productTrack: classifiedCandidate.productTrack, entryHash: nextHash }).where(and(eq(masterEvidenceRegister.ownerId, ownerId), eq(masterEvidenceRegister.registerVersion, registerVersion), eq(masterEvidenceRegister.sourceKey, candidate.sourceKey)));
+      await db.update(masterEvidenceRegister).set({ sourceOriginalRecordId: classifiedCandidate.sourceOriginalRecordId, sourceOccurredAt: classifiedCandidate.sourceOccurredAt, artifactResolution: classifiedCandidate.artifactResolution ?? "not_applicable", sourceFamily: classifiedCandidate.sourceFamily, productLine: classifiedCandidate.productLine, productTrack: classifiedCandidate.productTrack, notes: classifiedCandidate.notes, entryHash: nextHash }).where(and(eq(masterEvidenceRegister.ownerId, ownerId), eq(masterEvidenceRegister.registerVersion, registerVersion), eq(masterEvidenceRegister.sourceKey, candidate.sourceKey)));
       continue;
     }
     await db.insert(masterEvidenceRegister).values({ ...classifiedCandidate, entryHash: masterEvidenceEntryHash(classifiedCandidate) });
     existing.add(candidate.sourceKey);
     inserted += 1;
   }
+  const historicalVaultLinks = await reconcileHistoricalVaultArtifactLinks(ownerId, registerVersion);
+  const historical = await populateHistoricalMasterEvidenceRegister(ownerId, registerVersion);
   const rows = await listMasterEvidenceRegister(ownerId, { registerVersion });
-  return { registerVersion, discovered: candidates.length, inserted, existing: candidates.length - inserted, labels: rows.reduce<Record<string, number>>((counts, row) => { counts[row.evidenceLabel] = (counts[row.evidenceLabel] ?? 0) + 1; return counts; }, {}) };
+  return { registerVersion, discovered: candidates.length + historical.discovered, inserted: inserted + historical.inserted, existing: candidates.length - inserted + historical.existing, historical, historicalVaultLinks, labels: rows.reduce<Record<string, number>>((counts, row) => { counts[row.evidenceLabel] = (counts[row.evidenceLabel] ?? 0) + 1; return counts; }, {}) };
+}
+
+async function reconcileHistoricalVaultArtifactLinks(ownerId: number, registerVersion: string) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const rows = await db.select({ id: masterEvidenceRegister.id, sourceKey: masterEvidenceRegister.sourceKey, sourceOriginalRecordId: masterEvidenceRegister.sourceOriginalRecordId, artifactVaultDocumentId: masterEvidenceRegister.artifactVaultDocumentId, artifactResolution: masterEvidenceRegister.artifactResolution })
+    .from(masterEvidenceRegister).where(and(eq(masterEvidenceRegister.ownerId, ownerId), eq(masterEvidenceRegister.registerVersion, registerVersion), eq(masterEvidenceRegister.sourceFamily, "vault_document"), isNotNull(masterEvidenceRegister.sourceOriginalRecordId), isNotNull(masterEvidenceRegister.artifactVaultDocumentId)));
+  const existing = new Set((await db.select({ registerRecordId: historicalEvidenceArtifactLinks.registerRecordId }).from(historicalEvidenceArtifactLinks).where(eq(historicalEvidenceArtifactLinks.ownerId, ownerId))).map(row => row.registerRecordId));
+  const links = rows.flatMap(row => {
+    if (existing.has(row.id)) return [];
+    const link = { ownerId, registerRecordId: row.id, historicalSourceKey: row.sourceKey, historicalOriginalRecordId: row.sourceOriginalRecordId, artifactVaultDocumentId: row.artifactVaultDocumentId, artifactReference: `vault_document:${row.artifactVaultDocumentId}`, relationType: "source_reference" as const, resolution: row.artifactResolution, createdBy: ownerId };
+    return [{ ...link, linkHash: createHash("sha256").update(JSON.stringify(link)).digest("hex") }];
+  });
+  for (let index = 0; index < links.length; index += 100) if (links.slice(index, index + 100).length) await db.insert(historicalEvidenceArtifactLinks).values(links.slice(index, index + 100));
+  return { discovered: rows.length, linksInserted: links.length, artifactBytesRetrieved: false };
+}
+
+type HistoricalArtifactResolution = "managed_bytes_available" | "authorization_required_metadata" | "historical_text_preserved" | "metadata_only" | "duplicate_identity" | "unresolved_source" | "not_applicable";
+type HistoricalRelationType = "attached_artifact" | "source_reference" | "digest_reference" | "duplicate_identity" | "no_artifact_link";
+type HistoricalRegisterCandidate = Omit<typeof masterEvidenceRegister.$inferInsert, "id" | "entryHash" | "createdAt"> & {
+  historicalSourceKey: string;
+  historicalOriginalRecordId: string | null;
+  artifactReference: string | null;
+  relationType: HistoricalRelationType;
+};
+
+function artifactResolutionForHistoricalDocument(document: { objectAvailability: "managed" | "authorization_required" | "missing"; sha256Hash: string } | undefined, duplicateHashes: Set<string>): HistoricalArtifactResolution {
+  if (!document) return "unresolved_source";
+  if (duplicateHashes.has(document.sha256Hash)) return "duplicate_identity";
+  if (document.objectAvailability === "managed") return "managed_bytes_available";
+  if (document.objectAvailability === "authorization_required") return "authorization_required_metadata";
+  return "unresolved_source";
+}
+
+function boundedHistoricalRoutingText(...parts: Array<string | null | undefined>) {
+  return parts.filter((part): part is string => Boolean(part)).join(" ").slice(0, 32_000);
+}
+
+/**
+ * Indexes recovered historical sources without exporting message/memory bodies to the register.
+ * The deterministic classifier reads server-side continuity text only to assign a routing hint.
+ * A stored digest remains a historical identity reference unless new managed bytes were retrieved.
+ */
+export async function populateHistoricalMasterEvidenceRegister(ownerId: number, registerVersion = MASTER_EVIDENCE_REGISTER_VERSION) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const [memories, messages, transcripts, ledgerRows, stagedRows, ownedDocuments] = await Promise.all([
+    db.select({ id: historicalAgentMemory.id, originalRecordId: historicalAgentMemory.originalRecordId, memoryType: historicalAgentMemory.memoryType,
+      title: historicalAgentMemory.title, summary: historicalAgentMemory.summary, content: historicalAgentMemory.content, memoryHash: historicalAgentMemory.memoryHash,
+      sourceRef: historicalAgentMemory.sourceRef, originalCreatedAt: historicalAgentMemory.originalCreatedAt, createdAt: historicalAgentMemory.createdAt })
+      .from(historicalAgentMemory).where(eq(historicalAgentMemory.ownerId, ownerId)),
+    db.select({ id: boardroomMessages.id, originalMessageId: boardroomMessages.originalMessageId, attachmentFileId: boardroomMessages.attachmentFileId,
+      attachmentFileName: boardroomMessages.attachmentFileName, sourceRef: boardroomMessages.sourceRef, content: boardroomMessages.content,
+      originalCreatedAt: boardroomMessages.originalCreatedAt, createdAt: boardroomMessages.createdAt })
+      .from(boardroomMessages).innerJoin(boardroomSessions, eq(boardroomMessages.sessionId, boardroomSessions.id))
+      .where(and(eq(boardroomSessions.userId, ownerId), isNotNull(boardroomMessages.originalMessageId))),
+    db.select({ id: meetingTranscripts.id, originalTranscriptId: meetingTranscripts.originalTranscriptId, transcriptHash: meetingTranscripts.transcriptHash,
+      sourceRef: meetingTranscripts.sourceRef, originalArchivedAt: meetingTranscripts.originalArchivedAt, createdAt: meetingTranscripts.createdAt })
+      .from(meetingTranscripts).where(and(eq(meetingTranscripts.userId, ownerId), isNotNull(meetingTranscripts.originalTranscriptId))),
+    db.select({ id: historicalTruthTaxLedger.id, originalLedgerId: historicalTruthTaxLedger.originalLedgerId, eventType: historicalTruthTaxLedger.eventType,
+      sha256Proof: historicalTruthTaxLedger.sha256Proof, sourceRef: historicalTruthTaxLedger.sourceRef, createdAt: historicalTruthTaxLedger.createdAt })
+      .from(historicalTruthTaxLedger).where(eq(historicalTruthTaxLedger.userId, ownerId)),
+    db.select({ id: historicalImportRecords.id, sourceTable: historicalImportRecords.sourceTable, sourceRowId: historicalImportRecords.sourceRowId,
+      sourceKey: historicalImportRecords.sourceKey, evidenceKind: historicalImportRecords.evidenceKind, importStatus: historicalImportRecords.importStatus,
+      recordHash: historicalImportRecords.recordHash, sourceRef: historicalImportRecords.sourceRef, sourceCreatedAt: historicalImportRecords.sourceCreatedAt, createdAt: historicalImportRecords.createdAt })
+      .from(historicalImportRecords).where(eq(historicalImportRecords.ownerId, ownerId)),
+    db.select({ id: vaultDocuments.id, sha256Hash: vaultDocuments.sha256Hash, objectAvailability: vaultDocuments.objectAvailability,
+      originalVaultDocumentId: vaultDocuments.originalVaultDocumentId, sourceRef: vaultDocuments.sourceRef })
+      .from(vaultDocuments).where(eq(vaultDocuments.uploadedBy, ownerId)),
+  ]);
+  const documentsById = new Map(ownedDocuments.map(document => [document.id, document]));
+  const hashCounts = ownedDocuments.reduce((counts, document) => counts.set(document.sha256Hash, (counts.get(document.sha256Hash) ?? 0) + 1), new Map<string, number>());
+  const duplicateHashes = new Set([...hashCounts].filter(([, count]) => count > 1).map(([hash]) => hash));
+  const candidates: HistoricalRegisterCandidate[] = [];
+  const add = (candidate: HistoricalRegisterCandidate) => candidates.push(candidate);
+  for (const memory of memories) {
+    const sourceKey = `historical_agent_memory:${memory.id}`;
+    const routing = boundedHistoricalRoutingText(memory.title, memory.summary, memory.content);
+    const notes = `Historical ${memory.memoryType} continuity record indexed by original record ID; body remains server-side and is not copied into this register. Stored memory hash is a historical identity reference, not a newly recomputed artifact-byte hash.`;
+    add({ ownerId, registerVersion, sourceKind: "historical_agent_memory", sourceId: memory.id, sourceKey, sourceOriginalRecordId: String(memory.originalRecordId), sourceOccurredAt: memory.originalCreatedAt ?? memory.createdAt,
+      artifactResolution: "historical_text_preserved", title: `Historical ${memory.memoryType} #${memory.originalRecordId}`, sourceFamily: "historical_agent_memory", productTrack: inferMasterEvidenceProductTrack("historical_agent_memory", memory.title ?? memory.memoryType, routing), productLine: inferMasterEvidenceProductTrack("historical_agent_memory", memory.title ?? memory.memoryType, routing), recordStatus: "pending_review", evidenceLabel: "previously_reviewed_byte_check_pending", artifactVaultDocumentId: null, sha256Hash: memory.memoryHash, sourceRef: memory.sourceRef, classification: "internal", notes, createdBy: ownerId, historicalSourceKey: sourceKey, historicalOriginalRecordId: String(memory.originalRecordId), artifactReference: null, relationType: "no_artifact_link" });
+  }
+  for (const message of messages) {
+    const sourceKey = `historical_boardroom_message:${message.id}`;
+    const document = message.attachmentFileId ? documentsById.get(message.attachmentFileId) : undefined;
+    const resolution = artifactResolutionForHistoricalDocument(document, duplicateHashes);
+    const attached = Boolean(message.attachmentFileId);
+    const notes = `Historical Boardroom message indexed by original message ID; message body remains server-side and is not copied into this register. ${attached ? `Attachment reference ${message.attachmentFileId} is ${resolution.replaceAll("_", " ")}.` : "No attached Vault artifact is recorded."}`;
+    const routing = boundedHistoricalRoutingText(message.attachmentFileName, message.content);
+    add({ ownerId, registerVersion, sourceKind: "historical_boardroom_message", sourceId: message.id, sourceKey, sourceOriginalRecordId: String(message.originalMessageId), sourceOccurredAt: message.originalCreatedAt ?? message.createdAt,
+      artifactResolution: attached ? resolution : "historical_text_preserved", title: `Historical Boardroom message #${message.originalMessageId}`, sourceFamily: "historical_boardroom_message", productTrack: inferMasterEvidenceProductTrack("historical_boardroom_message", message.attachmentFileName ?? "message", routing), productLine: inferMasterEvidenceProductTrack("historical_boardroom_message", message.attachmentFileName ?? "message", routing), recordStatus: "pending_review", evidenceLabel: document?.objectAvailability === "managed" && document.sha256Hash ? "previously_reviewed_byte_check_pending" : "open_evidence_gap", artifactVaultDocumentId: document?.id ?? null, sha256Hash: document?.sha256Hash ?? null, sourceRef: message.sourceRef, classification: "internal", notes, createdBy: ownerId, historicalSourceKey: sourceKey, historicalOriginalRecordId: String(message.originalMessageId), artifactReference: attached ? `boardroom_attachment:${message.attachmentFileId}` : null, relationType: document ? resolution === "duplicate_identity" ? "duplicate_identity" : "attached_artifact" : attached ? "source_reference" : "no_artifact_link" });
+  }
+  for (const transcript of transcripts) {
+    const sourceKey = `historical_meeting_transcript:${transcript.id}`;
+    const notes = "Historical transcript index metadata only; transcript text and storage locator are not copied into this register. Stored transcript hash is a historical identity reference, not a newly recomputed artifact-byte hash.";
+    add({ ownerId, registerVersion, sourceKind: "historical_meeting_transcript", sourceId: transcript.id, sourceKey, sourceOriginalRecordId: String(transcript.originalTranscriptId), sourceOccurredAt: transcript.originalArchivedAt ?? transcript.createdAt,
+      artifactResolution: "metadata_only", title: `Historical meeting transcript #${transcript.originalTranscriptId}`, sourceFamily: "historical_meeting_transcript", productTrack: "secure_documents", productLine: "secure_documents", recordStatus: "pending_review", evidenceLabel: "previously_reviewed_byte_check_pending", artifactVaultDocumentId: null, sha256Hash: transcript.transcriptHash, sourceRef: transcript.sourceRef, classification: "internal", notes, createdBy: ownerId, historicalSourceKey: sourceKey, historicalOriginalRecordId: String(transcript.originalTranscriptId), artifactReference: null, relationType: "digest_reference" });
+  }
+  for (const ledger of ledgerRows) {
+    const sourceKey = `historical_truth_tax_ledger:${ledger.id}`;
+    const notes = "Historical Truth Tax ledger row indexed by original ledger ID. Its stored proof hash establishes historical record identity only; no linked artifact bytes were retrieved or recomputed by this index.";
+    add({ ownerId, registerVersion, sourceKind: "historical_truth_tax_ledger", sourceId: ledger.id, sourceKey, sourceOriginalRecordId: String(ledger.originalLedgerId), sourceOccurredAt: ledger.createdAt,
+      artifactResolution: "metadata_only", title: `Historical Truth Tax ledger #${ledger.originalLedgerId} · ${ledger.eventType}`, sourceFamily: "historical_truth_tax_ledger", productTrack: inferMasterEvidenceProductTrack("historical_truth_tax_ledger", ledger.eventType, notes), productLine: inferMasterEvidenceProductTrack("historical_truth_tax_ledger", ledger.eventType, notes), recordStatus: "pending_review", evidenceLabel: "previously_reviewed_byte_check_pending", artifactVaultDocumentId: null, sha256Hash: ledger.sha256Proof, sourceRef: ledger.sourceRef, classification: "internal", notes, createdBy: ownerId, historicalSourceKey: sourceKey, historicalOriginalRecordId: String(ledger.originalLedgerId), artifactReference: null, relationType: "digest_reference" });
+  }
+  for (const staged of stagedRows) {
+    const sourceKey = `historical_staging:${staged.id}`;
+    const notes = `Historical ${staged.sourceTable} record staged as ${staged.importStatus}; sensitive fields, credentials, storage locators, and raw artifact bytes remain withheld. No current-table promotion or byte recovery is represented.`;
+    add({ ownerId, registerVersion, sourceKind: "historical_staged_record", sourceId: staged.id, sourceKey, sourceOriginalRecordId: staged.sourceRowId ?? null, sourceOccurredAt: staged.sourceCreatedAt ?? staged.createdAt,
+      artifactResolution: "metadata_only", title: `Historical ${staged.sourceTable} record ${staged.sourceRowId ?? staged.id}`, sourceFamily: "historical_staging", productTrack: inferMasterEvidenceProductTrack("historical_staged_record", staged.sourceTable, notes), productLine: inferMasterEvidenceProductTrack("historical_staged_record", staged.sourceTable, notes), recordStatus: "pending_review", evidenceLabel: "open_evidence_gap", artifactVaultDocumentId: null, sha256Hash: staged.recordHash, sourceRef: staged.sourceRef, classification: "internal", notes, createdBy: ownerId, historicalSourceKey: sourceKey, historicalOriginalRecordId: staged.sourceRowId ?? null, artifactReference: `historical_import:${staged.sourceKey}`, relationType: "no_artifact_link" });
+  }
+  if (candidates.length > 25_000) throw new Error("Historical metadata index exceeds the 25,000-record safety bound; narrow or batch the import.");
+  const existingRows = await db.select({ id: masterEvidenceRegister.id, sourceKey: masterEvidenceRegister.sourceKey }).from(masterEvidenceRegister).where(and(eq(masterEvidenceRegister.ownerId, ownerId), eq(masterEvidenceRegister.registerVersion, registerVersion)));
+  const existingByKey = new Map(existingRows.map(row => [row.sourceKey, row.id]));
+  const pending = candidates.filter(candidate => !existingByKey.has(candidate.sourceKey));
+  for (let index = 0; index < pending.length; index += 100) {
+    const batch = pending.slice(index, index + 100).map(candidate => {
+      const { historicalSourceKey: _historicalSourceKey, historicalOriginalRecordId: _originalRecordId, artifactReference: _artifactReference, relationType: _relationType, ...entry } = candidate;
+      return { ...entry, entryHash: masterEvidenceEntryHash(entry) };
+    });
+    if (batch.length) await db.insert(masterEvidenceRegister).values(batch);
+  }
+  const indexedRows = await db.select({ id: masterEvidenceRegister.id, sourceKey: masterEvidenceRegister.sourceKey }).from(masterEvidenceRegister).where(and(eq(masterEvidenceRegister.ownerId, ownerId), eq(masterEvidenceRegister.registerVersion, registerVersion)));
+  const indexedByKey = new Map(indexedRows.map(row => [row.sourceKey, row.id]));
+  const existingLinks = new Set((await db.select({ registerRecordId: historicalEvidenceArtifactLinks.registerRecordId }).from(historicalEvidenceArtifactLinks).where(eq(historicalEvidenceArtifactLinks.ownerId, ownerId))).map(row => row.registerRecordId));
+  const linkRows = candidates.flatMap(candidate => {
+    const registerRecordId = indexedByKey.get(candidate.sourceKey);
+    if (!registerRecordId || existingLinks.has(registerRecordId)) return [];
+    const link = { ownerId, registerRecordId, historicalSourceKey: candidate.historicalSourceKey, historicalOriginalRecordId: candidate.historicalOriginalRecordId, artifactVaultDocumentId: candidate.artifactVaultDocumentId ?? null, artifactReference: candidate.artifactReference, relationType: candidate.relationType, resolution: candidate.artifactResolution ?? "not_applicable" as HistoricalArtifactResolution, createdBy: ownerId };
+    return [{ ...link, linkHash: createHash("sha256").update(JSON.stringify(link)).digest("hex") }];
+  });
+  for (let index = 0; index < linkRows.length; index += 100) if (linkRows.slice(index, index + 100).length) await db.insert(historicalEvidenceArtifactLinks).values(linkRows.slice(index, index + 100));
+  const sourceCounts = candidates.reduce<Record<string, number>>((counts, candidate) => { const key = candidate.sourceFamily ?? "historical_unknown"; counts[key] = (counts[key] ?? 0) + 1; return counts; }, {});
+  const resolutionCounts = candidates.reduce<Record<string, number>>((counts, candidate) => { const key = candidate.artifactResolution ?? "not_applicable"; counts[key] = (counts[key] ?? 0) + 1; return counts; }, {});
+  return { discovered: candidates.length, inserted: pending.length, existing: candidates.length - pending.length, linksInserted: linkRows.length, sourceCounts, resolutionCounts, bodiesCopiedToRegister: false, artifactBytesRetrieved: false };
+}
+
+export async function getHistoricalMasterEvidenceCoverage(ownerId: number, registerVersion = MASTER_EVIDENCE_REGISTER_VERSION) {
+  const db = await getDb();
+  if (!db) return { records: 0, sourceFamilies: {}, resolutionStates: {}, claimArtifactLinks: 0 };
+  const historicalFamilies = ["historical_agent_memory", "historical_boardroom_message", "historical_meeting_transcript", "historical_truth_tax_ledger", "historical_staging"];
+  const records = await db.select({ sourceFamily: masterEvidenceRegister.sourceFamily, artifactResolution: masterEvidenceRegister.artifactResolution, total: count() })
+    .from(masterEvidenceRegister).where(and(eq(masterEvidenceRegister.ownerId, ownerId), eq(masterEvidenceRegister.registerVersion, registerVersion), inArray(masterEvidenceRegister.sourceFamily, historicalFamilies)))
+    .groupBy(masterEvidenceRegister.sourceFamily, masterEvidenceRegister.artifactResolution);
+  const linkCount = (await db.select({ total: count() }).from(historicalEvidenceArtifactLinks).where(eq(historicalEvidenceArtifactLinks.ownerId, ownerId)))[0]?.total ?? 0;
+  const sourceFamilies: Record<string, number> = {}, resolutionStates: Record<string, number> = {};
+  for (const row of records) {
+    sourceFamilies[row.sourceFamily] = (sourceFamilies[row.sourceFamily] ?? 0) + Number(row.total);
+    resolutionStates[row.artifactResolution] = (resolutionStates[row.artifactResolution] ?? 0) + Number(row.total);
+  }
+  return { records: records.reduce((sum, row) => sum + Number(row.total), 0), sourceFamilies, resolutionStates, claimArtifactLinks: Number(linkCount), bodiesCopiedToRegister: false, artifactBytesRetrieved: false };
 }
 
 export async function updateMasterEvidenceRecordStatus(ownerId: number, recordId: number, recordStatus: MasterEvidenceRecordStatus) {

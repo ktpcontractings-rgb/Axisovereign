@@ -1,0 +1,36 @@
+{
+  "packageId": "AXI-LATTICE-MATERIALS-EVIDENCE-20261018-v2",
+  "observedAtUtc": "2026-10-18T04:35:25.038Z",
+  "sources": [
+    {
+      "sourcePath": "drizzle/schema.ts",
+      "bytes": 56959,
+      "sha256": "d9e3f553f558669de35753dfef19292b5c991e77827e646c4c6d5227e37041c4",
+      "hashScope": "Current local implementation source only; raw historical content is not included or hashed here.",
+      "bytesIncludedInPackage": false
+    },
+    {
+      "sourcePath": "server/db.ts",
+      "bytes": 111451,
+      "sha256": "d3da89935b5c22686d14dc2211f5b32a5e80ea54cfc4c7b28c949b7cfd33f91c",
+      "hashScope": "Current local implementation source only; raw historical content is not included or hashed here.",
+      "bytesIncludedInPackage": false
+    },
+    {
+      "sourcePath": "server/routers.ts",
+      "bytes": 158243,
+      "sha256": "39211620844452b1f903ac31eca6955856e1730a235a849ef40ef78a6c93e4f0",
+      "hashScope": "Current local implementation source only; raw historical content is not included or hashed here.",
+      "bytesIncludedInPackage": false
+    },
+    {
+      "sourcePath": "scripts/generate-expanded-validation-packages-20261018.ts",
+      "bytes": 11088,
+      "sha256": "c3b9e2ff59f016933d442d71fa5e6d0ee339d70fc1fc670529bd2ba9dfa32df3",
+      "hashScope": "Current local implementation source only; raw historical content is not included or hashed here.",
+      "bytesIncludedInPackage": false
+    }
+  ],
+  "sourcesExecuted": false,
+  "sourceBranchProvenanceIndependentlyVerified": false
+}

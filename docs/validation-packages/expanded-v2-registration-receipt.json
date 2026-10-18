@@ -1,0 +1,109 @@
+{
+  "registeredAtUtc": "2026-10-18T04:38:17.157Z",
+  "packages": [
+    {
+      "packageId": "AXI-PQC-VALIDATION-20261018-v2",
+      "kind": "experimental-pqc-v2",
+      "archivePath": "/home/ubuntu/exports/axi-validation-packages-2026-10-18/axi-experimental-pqc-validation-v2.zip",
+      "archiveBytes": 40749,
+      "archiveSha256": "a6cb3375881eadd6a3248021d8787dc42b98a64e3fcbf2b3848e938f48a0ae97",
+      "manifestSha256": "9180be36845705e94b194ee77afd49e5e56265ed9c53e757672e0bf0c47cbbfd",
+      "reportSha256": "8b012bc4d336a9bbd0e49881ffc4e9e0d6af7f0c94cf2c572a441883f5a44536",
+      "registerRecordCount": 459,
+      "sourceBodiesIncluded": false,
+      "artifactBytesRetrieved": false,
+      "independentApproval": false,
+      "ownerId": 1,
+      "sessionId": 390001,
+      "docs": [
+        {
+          "id": 3840001,
+          "role": "expanded_review_report",
+          "sha256": "8b012bc4d336a9bbd0e49881ffc4e9e0d6af7f0c94cf2c572a441883f5a44536",
+          "name": "AXI-PQC-VALIDATION-20261018-v2-expanded-review-packet.md"
+        },
+        {
+          "id": 3840002,
+          "role": "expanded_metadata_bundle",
+          "sha256": "a6cb3375881eadd6a3248021d8787dc42b98a64e3fcbf2b3848e938f48a0ae97",
+          "name": "axi-experimental-pqc-validation-v2.zip"
+        }
+      ],
+      "registerIds": [
+        90001,
+        90002
+      ],
+      "handoffs": [
+        {
+          "id": 3630001,
+          "recipient": "archimedes",
+          "status": "proposed",
+          "hash": "a83b3ce3f9b26373a40e4ad6f99dbc65e96a2839384d4ebff4c61372c853c3a1"
+        }
+      ],
+      "messageId": 7350001,
+      "ledgerId": 4830001,
+      "forensicId": 5280001,
+      "reusedNotice": false,
+      "generatedPackageByteHashVerified": true,
+      "sourceArtifactBytesRetrieved": false,
+      "crossOwnerDenied": true,
+      "externalRelease": false
+    },
+    {
+      "packageId": "AXI-LATTICE-MATERIALS-EVIDENCE-20261018-v2",
+      "kind": "lattice-materials-v2",
+      "archivePath": "/home/ubuntu/exports/axi-validation-packages-2026-10-18/axi-lattice-materials-evidence-v2.zip",
+      "archiveBytes": 99401,
+      "archiveSha256": "85aeadca9265c83c8b5f6db449afa37dd6165946d6d8519b782578af938c1ae5",
+      "manifestSha256": "de61d6f81b771a9ea80eaa7c6098a0741f7b647b682dfa208db816394f8f4b2b",
+      "reportSha256": "ae77dc1b095984b69d3234b3d3986800acba92f9a281a6bbd71ed56f07e22b33",
+      "registerRecordCount": 1242,
+      "sourceBodiesIncluded": false,
+      "artifactBytesRetrieved": false,
+      "independentApproval": false,
+      "ownerId": 1,
+      "sessionId": 390001,
+      "docs": [
+        {
+          "id": 3840003,
+          "role": "expanded_review_report",
+          "sha256": "ae77dc1b095984b69d3234b3d3986800acba92f9a281a6bbd71ed56f07e22b33",
+          "name": "AXI-LATTICE-MATERIALS-EVIDENCE-20261018-v2-expanded-review-packet.md"
+        },
+        {
+          "id": 3840004,
+          "role": "expanded_metadata_bundle",
+          "sha256": "85aeadca9265c83c8b5f6db449afa37dd6165946d6d8519b782578af938c1ae5",
+          "name": "axi-lattice-materials-evidence-v2.zip"
+        }
+      ],
+      "registerIds": [
+        90003,
+        90004
+      ],
+      "handoffs": [
+        {
+          "id": 3630002,
+          "recipient": "lattice-engineer",
+          "status": "proposed",
+          "hash": "bbfecb4ecf39a0da94f13de2d8e567d32e12ceef5ca877987597ce99e0fb9d86"
+        },
+        {
+          "id": 3630003,
+          "recipient": "archimedes",
+          "status": "proposed",
+          "hash": "d92b1a777e3060131a64bbc935515f00f4f81a2fc151da9b8db0baed133ad5ee"
+        }
+      ],
+      "messageId": 7350002,
+      "ledgerId": 4830002,
+      "forensicId": 5280002,
+      "reusedNotice": false,
+      "generatedPackageByteHashVerified": true,
+      "sourceArtifactBytesRetrieved": false,
+      "crossOwnerDenied": true,
+      "externalRelease": false
+    }
+  ]
+}

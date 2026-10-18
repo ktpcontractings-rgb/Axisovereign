@@ -169,6 +169,13 @@
       "when": 1792295877640,
       "tag": "0023_motionless_sir_ram",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "5",
+      "when": 1792297381043,
+      "tag": "0024_amusing_cloak",
+      "breakpoints": true
     }
   ]
 }

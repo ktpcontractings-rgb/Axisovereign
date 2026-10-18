@@ -1,0 +1,53 @@
+{
+  "registeredAtUtc": "2026-10-18T04:41:15.662Z",
+  "vaultId": 3870001,
+  "reportSha256": "21ba38078efc9913592cc8d93c4a11cb2cf0687729c4dc96f148f614d8b15b17",
+  "bytes": 2167,
+  "byteIntegrity": "match",
+  "computedSha256": "21ba38078efc9913592cc8d93c4a11cb2cf0687729c4dc96f148f614d8b15b17",
+  "coverage": {
+    "records": 15393,
+    "sourceFamilies": {
+      "historical_boardroom_message": 11507,
+      "historical_staging": 2079,
+      "historical_agent_memory": 1280,
+      "historical_truth_tax_ledger": 502,
+      "historical_meeting_transcript": 25
+    },
+    "resolutionStates": {
+      "historical_text_preserved": 12787,
+      "metadata_only": 2606
+    },
+    "claimArtifactLinks": 15402,
+    "bodiesCopiedToRegister": false,
+    "artifactBytesRetrieved": false
+  },
+  "counts": {
+    "historicalAgentMemory": 1280,
+    "historicalBoardroomMessages": 11507,
+    "meetingTranscripts": 38,
+    "historicalTruthTax": 502,
+    "historicalStaging": 2079,
+    "registerTotal": 15676
+  },
+  "countOnly": {
+    "research_sprints": 156,
+    "research_tasks": 52,
+    "research_hypotheses": 52,
+    "research_handoffs": 52,
+    "agent_conversations": 0,
+    "action_items": 55,
+    "session_context": 0,
+    "task_progress_updates": 0,
+    "quantum_simulations": 0,
+    "quantum_verification_results": 0
+  },
+  "messageId": 7380001,
+  "auditId": 2250002,
+  "ledgerId": 4860001,
+  "forensicId": 5310001,
+  "reusedNotice": false,
+  "sourceBodiesCopied": false,
+  "sourceArtifactBytesRetrieved": false,
+  "externalRelease": false
+}

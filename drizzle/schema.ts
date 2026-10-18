@@ -367,6 +367,9 @@ export const masterEvidenceRegister = mysqlTable("master_evidence_register", {
   sourceKind: varchar("sourceKind", { length: 64 }).notNull(),
   sourceId: int("sourceId").notNull(),
   sourceKey: varchar("sourceKey", { length: 160 }).notNull(),
+  sourceOriginalRecordId: varchar("sourceOriginalRecordId", { length: 128 }),
+  sourceOccurredAt: timestamp("sourceOccurredAt"),
+  artifactResolution: mysqlEnum("artifactResolution", ["managed_bytes_available", "authorization_required_metadata", "historical_text_preserved", "metadata_only", "duplicate_identity", "unresolved_source", "not_applicable"]).default("not_applicable").notNull(),
   title: varchar("title", { length: 512 }).notNull(),
   sourceFamily: varchar("sourceFamily", { length: 64 }).default("vault_document").notNull(),
   productLine: mysqlEnum("productLine", ["lattice", "materials", "cryptographic", "medical", "inspection", "secure_documents"]).default("secure_documents").notNull(),
@@ -391,9 +394,29 @@ export const masterEvidenceRegister = mysqlTable("master_evidence_register", {
   masterEvidenceOwnerVersion: index("master_evidence_owner_version").on(table.ownerId, table.registerVersion),
   masterEvidenceOwnerLabel: index("master_evidence_owner_label").on(table.ownerId, table.evidenceLabel),
   masterEvidenceOwnerTrack: index("master_evidence_owner_track").on(table.ownerId, table.productTrack),
+  masterEvidenceOwnerHistoricalDate: index("master_evidence_owner_historical_date").on(table.ownerId, table.sourceOccurredAt),
   masterEvidenceOwnerProductLine: index("master_evidence_owner_product_line").on(table.ownerId, table.productLine),
   masterEvidenceOwnerSourceFamily: index("master_evidence_owner_source_family").on(table.ownerId, table.sourceFamily),
   masterEvidenceOwnerStatus: index("master_evidence_owner_status").on(table.ownerId, table.recordStatus),
+}));
+
+/** One bounded provenance link per historical claim; never grants artifact-byte access. */
+export const historicalEvidenceArtifactLinks = mysqlTable("historical_evidence_artifact_links", {
+  id: int("id").autoincrement().primaryKey(),
+  ownerId: int("ownerId").notNull(),
+  registerRecordId: int("registerRecordId").notNull(),
+  historicalSourceKey: varchar("historicalSourceKey", { length: 160 }).notNull(),
+  historicalOriginalRecordId: varchar("historicalOriginalRecordId", { length: 128 }),
+  artifactVaultDocumentId: int("artifactVaultDocumentId"),
+  artifactReference: varchar("artifactReference", { length: 512 }),
+  relationType: mysqlEnum("relationType", ["attached_artifact", "source_reference", "digest_reference", "duplicate_identity", "no_artifact_link"]).notNull(),
+  resolution: mysqlEnum("resolution", ["managed_bytes_available", "authorization_required_metadata", "historical_text_preserved", "metadata_only", "duplicate_identity", "unresolved_source", "not_applicable"]).notNull(),
+  linkHash: varchar("linkHash", { length: 64 }).notNull(),
+  createdBy: int("createdBy").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, table => ({
+  historicalEvidenceClaimLink: uniqueIndex("historical_evidence_claim_link").on(table.ownerId, table.registerRecordId),
+  historicalEvidenceArtifactLookup: index("historical_evidence_artifact_lookup").on(table.ownerId, table.artifactVaultDocumentId),
 }));
 
 /** Durable owner-scoped register exports and human acknowledgment receipts. */

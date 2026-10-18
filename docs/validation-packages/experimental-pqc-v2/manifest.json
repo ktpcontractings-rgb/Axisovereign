@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 2,
+  "packageId": "AXI-PQC-VALIDATION-20261018-v2",
+  "version": "2.0.0",
+  "packageKind": "experimental-pqc-v2",
+  "previousPackage": "AXI-PQC-VALIDATION-20261018-v1",
+  "ownerId": 1,
+  "snapshotAtUtc": "2026-10-18T04:35:25.038Z",
+  "registerVersion": "MER-2026-10-17-v1",
+  "classification": "internal-only",
+  "status": "pending_independent_review",
+  "author": "Manus AI",
+  "contents": "Filtered register metadata, coverage report, proposed review request and integrity metadata only.",
+  "sourceBodiesIncluded": false,
+  "sourceArtifactBytesRetrieved": false,
+  "historicalDigestsRecomputed": false,
+  "privateKeysIncluded": false,
+  "engineeringOrPqcQualification": false,
+  "externalReleaseAuthorized": false,
+  "routingStatus": "keyword/product-line routing is non-authoritative and requires reviewer validation",
+  "signatureStatus": "unsigned_sha256_integrity_manifest_not_reviewer_signature",
+  "members": [
+    {
+      "path": "README.md",
+      "bytes": 3739,
+      "sha256": "8b012bc4d336a9bbd0e49881ffc4e9e0d6af7f0c94cf2c572a441883f5a44536"
+    },
+    {
+      "path": "expanded-validation-gaps.json",
+      "bytes": 1701,
+      "sha256": "fec8540cd50a3d7bc994f78b56d9c1da5a6835c83a73ca20decc183601a58e14"
+    },
+    {
+      "path": "expanded-register-inventory.json",
+      "bytes": 385725,
+      "sha256": "713ad4dbef64e027ce90116909973e561e6654f12f97cb77516f8be319d87d58"
+    },
+    {
+      "path": "source-file-inventory.json",
+      "bytes": 1507,
+      "sha256": "8de77de076a009d14c7ed342f729dbb3cc29183881e38d97ab84456800f7c32c"
+    },
+    {
+      "path": "review-request.json",
+      "bytes": 535,
+      "sha256": "485501f028178cc283cfc59116eceaa0dec6773793f4a1999811fdd54447c269"
+    }
+  ]
+}

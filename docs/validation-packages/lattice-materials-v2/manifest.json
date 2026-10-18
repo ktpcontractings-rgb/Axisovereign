@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 2,
+  "packageId": "AXI-LATTICE-MATERIALS-EVIDENCE-20261018-v2",
+  "version": "2.0.0",
+  "packageKind": "lattice-materials-v2",
+  "previousPackage": "AXI-LATTICE-MATERIALS-EVIDENCE-20261018-v1",
+  "ownerId": 1,
+  "snapshotAtUtc": "2026-10-18T04:35:25.038Z",
+  "registerVersion": "MER-2026-10-17-v1",
+  "classification": "internal-only",
+  "status": "pending_independent_review",
+  "author": "Manus AI",
+  "contents": "Filtered register metadata, coverage report, proposed review request and integrity metadata only.",
+  "sourceBodiesIncluded": false,
+  "sourceArtifactBytesRetrieved": false,
+  "historicalDigestsRecomputed": false,
+  "privateKeysIncluded": false,
+  "engineeringOrPqcQualification": false,
+  "externalReleaseAuthorized": false,
+  "routingStatus": "keyword/product-line routing is non-authoritative and requires reviewer validation",
+  "signatureStatus": "unsigned_sha256_integrity_manifest_not_reviewer_signature",
+  "members": [
+    {
+      "path": "README.md",
+      "bytes": 3708,
+      "sha256": "ae77dc1b095984b69d3234b3d3986800acba92f9a281a6bbd71ed56f07e22b33"
+    },
+    {
+      "path": "expanded-qualification-gaps.json",
+      "bytes": 1710,
+      "sha256": "7f4f619b0c295d9730f0c8062c91851ec88f9e9782601227ed009ccaa3d7bd5d"
+    },
+    {
+      "path": "expanded-register-inventory.json",
+      "bytes": 1037946,
+      "sha256": "a8456e0967dbfa1b1fbdd280e0865747c3b9d53f77a6969f5eab998d32707855"
+    },
+    {
+      "path": "source-file-inventory.json",
+      "bytes": 1519,
+      "sha256": "c4ee7b8b15cec6f069eb12c20682189f2ac5ca018005c2e68eea11636e67c4c6"
+    },
+    {
+      "path": "review-request.json",
+      "bytes": 571,
+      "sha256": "2aea3e923f5248faa555cb0375e012539e069ed13d816d41b030712441c55c35"
+    }
+  ]
+}
