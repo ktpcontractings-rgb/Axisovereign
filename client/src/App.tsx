@@ -9,7 +9,7 @@ import InvestorPreview from "./pages/InvestorPreview";
 import Login from "./pages/Login";
 import PlasmaFacingDivertor from "./pages/PlasmaFacingDivertor";
 import Technology from "./pages/Technology";
-import { AdminPage, AgentsPage, BoardroomPage, CryptologyValidationPage, LatticePage, LedgerPage, ProposalsPage, RecoveryPage, VaultPage } from "./pages/AxiWorkspace";
+import { AdminPage, AgentsPage, BoardroomPage, CryptologyValidationPage, LatticePage, LedgerPage, MasterEvidenceRegisterPage, ProposalsPage, RecoveryPage, VaultPage } from "./pages/AxiWorkspace";
 import LicensingWorkspace from "./pages/LicensingWorkspace";
 import ProvenanceWorkspace from "./pages/ProvenanceWorkspace";
 import EngineeringWorkspace from "./pages/EngineeringWorkspace";
@@ -60,6 +60,7 @@ function Router() {
     <Route path="/lattice" component={LatticePage}/>
     <Route path="/vault" component={VaultPage}/>
     <Route path="/ledger" component={RestoredOriginalLedger}/>
+    <Route path="/master-evidence" component={MasterEvidenceRegisterPage}/>
     <Route path="/settings" component={SettingsPage}/>
     <Route path="/recovery" component={RecoveryPage}/>
     <Route path="/admin" component={AdminPage}/>

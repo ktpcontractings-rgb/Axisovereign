@@ -26,6 +26,7 @@ import {
   licensePackageDeliveries,
   licensePackageWorkItems,
   licensePackages,
+  masterEvidenceRegister,
   machineSpecificGcodeReviews,
   meetingTranscripts,
   prototypeEngagements,
@@ -588,6 +589,68 @@ export async function appendLedgerEntry(input: typeof truthLedgerEntries.$inferI
   if (!db) throw new Error("Database unavailable");
   const result = await db.insert(truthLedgerEntries).values(input);
   return Number(result[0].insertId);
+}
+
+export type MasterEvidenceLabel = typeof masterEvidenceRegister.$inferInsert["evidenceLabel"];
+export const MASTER_EVIDENCE_REGISTER_VERSION = "MER-2026-10-17-v1";
+
+function masterEvidenceEntryHash(entry: Omit<typeof masterEvidenceRegister.$inferInsert, "entryHash">) {
+  return createHash("sha256").update(JSON.stringify(entry)).digest("hex");
+}
+
+export async function listMasterEvidenceRegister(ownerId: number, registerVersion?: string) {
+  const db = await getDb();
+  if (!db) return [];
+  const predicate = registerVersion
+    ? and(eq(masterEvidenceRegister.ownerId, ownerId), eq(masterEvidenceRegister.registerVersion, registerVersion))
+    : eq(masterEvidenceRegister.ownerId, ownerId);
+  return db.select().from(masterEvidenceRegister).where(predicate).orderBy(desc(masterEvidenceRegister.id));
+}
+
+export async function populateMasterEvidenceRegister(ownerId: number, registerVersion = "MER-2026-10-17-v1") {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const [vaultRows, ipRows, prototypeRows, receiptRows, jobRows, simulationRows, outputRows, artifactRows] = await Promise.all([
+    db.select().from(vaultDocuments).where(eq(vaultDocuments.uploadedBy, ownerId)),
+    db.select().from(ipEvidenceRecords).where(eq(ipEvidenceRecords.recordedBy, ownerId)),
+    db.select().from(prototypeEvidence).where(eq(prototypeEvidence.submittedBy, ownerId)),
+    db.select().from(externalToolReceipts).where(eq(externalToolReceipts.recordedBy, ownerId)),
+    db.select().from(engineeringJobContracts).where(eq(engineeringJobContracts.createdBy, ownerId)),
+    db.select().from(simulationRecords).where(eq(simulationRecords.recordedBy, ownerId)),
+    db.select().from(engineeringOutputReviews).where(eq(engineeringOutputReviews.recordedBy, ownerId)),
+    db.select().from(licensePackageArtifacts).where(eq(licensePackageArtifacts.addedBy, ownerId)),
+  ]);
+  const vaultById = new Map(vaultRows.map(row => [row.id, row]));
+  const candidates: Array<Omit<typeof masterEvidenceRegister.$inferInsert, "id" | "entryHash" | "createdAt">> = [];
+  const add = (candidate: Omit<typeof masterEvidenceRegister.$inferInsert, "id" | "entryHash" | "createdAt">) => candidates.push(candidate);
+  const labelForVault = (documentId: number | null | undefined): MasterEvidenceLabel => {
+    const document = documentId ? vaultById.get(documentId) : undefined;
+    return document?.status === "verified" && document.objectAvailability === "managed" && Boolean(document.sha256Hash)
+      ? "byte_integrity_verified_claim_unvalidated"
+      : "open_evidence_gap";
+  };
+  for (const document of vaultRows) {
+    const historical = document.originalVaultDocumentId !== null || (document.metadata && typeof document.metadata === "object" && (document.metadata as Record<string, unknown>).historyImported === true);
+    add({ ownerId, registerVersion, sourceKind: "vault_document", sourceId: document.id, sourceKey: `vault_document:${document.id}`, title: document.fileName, evidenceLabel: document.status === "verified" && document.objectAvailability === "managed" ? "byte_integrity_verified_claim_unvalidated" : historical ? "previously_reviewed_byte_check_pending" : "open_evidence_gap", artifactVaultDocumentId: document.id, sha256Hash: document.sha256Hash, sourceRef: document.sourceRef, classification: document.classification, notes: document.status === "verified" ? "Vault intake hash is recorded; technical, legal, safety, performance, and commercial claims remain unvalidated." : "Vault record is not currently verified; byte-level and/or review evidence remains open.", createdBy: ownerId });
+  }
+  for (const record of ipRows) add({ ownerId, registerVersion, sourceKind: "ip_evidence", sourceId: record.id, sourceKey: `ip_evidence:${record.id}`, title: record.title, evidenceLabel: "source_provided_claim", artifactVaultDocumentId: record.vaultDocumentId, sha256Hash: record.sha256Hash, sourceRef: record.opaqueReference, classification: record.classification, notes: `Source-provided IP evidence claim; status=${record.status}. No patent, ownership, enforceability, trade-secret, or technical conclusion is established.`, createdBy: ownerId });
+  for (const record of prototypeRows) add({ ownerId, registerVersion, sourceKind: "prototype_evidence", sourceId: record.id, sourceKey: `prototype_evidence:${record.id}`, title: record.fileName ?? `Prototype evidence ${record.id}`, evidenceLabel: record.vaultDocumentId ? labelForVault(record.vaultDocumentId) : "source_provided_claim", artifactVaultDocumentId: record.vaultDocumentId, sha256Hash: record.sha256Hash, sourceRef: record.originatorOrganization, classification: "internal", notes: `Received prototype evidence from ${record.originatorOrganization}; status=${record.status}; receipt does not establish validation or manufacturing qualification.`, createdBy: ownerId });
+  for (const record of receiptRows) { const linked = record.resultVaultDocumentId ?? record.sourceVaultDocumentId; add({ ownerId, registerVersion, sourceKind: "external_tool_receipt", sourceId: record.id, sourceKey: `external_tool_receipt:${record.id}`, title: `${record.toolName} receipt ${record.id}`, evidenceLabel: record.status === "completed" ? labelForVault(linked) : "open_evidence_gap", artifactVaultDocumentId: linked, sha256Hash: record.resultSha256Hash ?? record.sourceSha256Hash, sourceRef: record.logReference, classification: "internal", notes: `External-tool receipt is metadata only; status=${record.status}, result=${record.resultClassification}. The managed application did not execute or independently validate the tool result.`, createdBy: ownerId }); }
+  for (const record of jobRows) add({ ownerId, registerVersion, sourceKind: "engineering_job_contract", sourceId: record.id, sourceKey: `engineering_job_contract:${record.id}`, title: `${record.jobType} contract ${record.id}`, evidenceLabel: "open_evidence_gap", artifactVaultDocumentId: record.sourceVaultDocumentId, sha256Hash: record.sourceSha256Hash, sourceRef: record.externalToolReceiptId ? `external_tool_receipt:${record.externalToolReceiptId}` : undefined, classification: "internal", notes: `Planned external engineering work only; status=${record.status}. No execution, physical validation, or manufacturing qualification is represented.`, createdBy: ownerId });
+  for (const record of simulationRows) add({ ownerId, registerVersion, sourceKind: "simulation_record", sourceId: record.id, sourceKey: `simulation_record:${record.id}`, title: `${record.modelName} simulation ${record.id}`, evidenceLabel: labelForVault(record.outputVaultDocumentId), artifactVaultDocumentId: record.outputVaultDocumentId ?? record.geometryVaultDocumentId, sha256Hash: record.outputSha256Hash ?? record.geometrySha256Hash, sourceRef: `external_tool_receipt:${record.externalToolReceiptId}`, classification: "internal", notes: `Reproducibility metadata only; validationStatus=${record.validationStatus}. A simulation record is not a physical-test result or performance validation.`, createdBy: ownerId });
+  for (const record of outputRows) add({ ownerId, registerVersion, sourceKind: "engineering_output_review", sourceId: record.id, sourceKey: `engineering_output_review:${record.id}`, title: `Engineering output review ${record.id}`, evidenceLabel: labelForVault(record.outputVaultDocumentId), artifactVaultDocumentId: record.outputVaultDocumentId, sha256Hash: record.outputSha256Hash, sourceRef: record.receiptLogReference, classification: "internal", notes: `Human review disposition=${record.disposition}; technicalApprovalGranted=${record.technicalApprovalGranted}. Receipt does not establish independent technical approval.`, createdBy: ownerId });
+  for (const record of artifactRows) add({ ownerId, registerVersion, sourceKind: "license_package_artifact", sourceId: record.id, sourceKey: `license_package_artifact:${record.id}`, title: record.fileName, evidenceLabel: labelForVault(record.vaultDocumentId), artifactVaultDocumentId: record.vaultDocumentId, sha256Hash: record.sha256Hash, sourceRef: `license_package:${record.packageId}`, classification: "internal", notes: `Package artifact role=${record.artifactRole}, releaseStatus=${record.releaseStatus}; package linkage does not establish technical or legal approval.`, createdBy: ownerId });
+
+  const existing = new Set((await db.select({ sourceKey: masterEvidenceRegister.sourceKey }).from(masterEvidenceRegister).where(and(eq(masterEvidenceRegister.ownerId, ownerId), eq(masterEvidenceRegister.registerVersion, registerVersion)))).map(row => row.sourceKey));
+  let inserted = 0;
+  for (const candidate of candidates) {
+    if (existing.has(candidate.sourceKey)) continue;
+    await db.insert(masterEvidenceRegister).values({ ...candidate, entryHash: masterEvidenceEntryHash(candidate) });
+    existing.add(candidate.sourceKey);
+    inserted += 1;
+  }
+  const rows = await listMasterEvidenceRegister(ownerId, registerVersion);
+  return { registerVersion, discovered: candidates.length, inserted, existing: candidates.length - inserted, labels: rows.reduce<Record<string, number>>((counts, row) => { counts[row.evidenceLabel] = (counts[row.evidenceLabel] ?? 0) + 1; return counts; }, {}) };
 }
 
 export async function listHistoricalTruthTaxEntries(userId: number) {

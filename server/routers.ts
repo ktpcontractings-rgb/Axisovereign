@@ -78,6 +78,7 @@ import {
   listLicensePackageDeliveries,
   listLicensePackageWorkItems,
   listMachineSpecificGcodeReviews,
+  listMasterEvidenceRegister,
   listBoardroomProposals,
   listEngineeringJobContracts,
   listEngineeringOutputReviews,
@@ -118,6 +119,8 @@ import {
   ensureLicensePackageWorkItems,
   updateLicensePackageWorkItem,
   setAgentContinuitySetting,
+  populateMasterEvidenceRegister,
+  MASTER_EVIDENCE_REGISTER_VERSION,
 } from "./db";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { invokeLLM } from "./_core/llm";
@@ -797,6 +800,15 @@ const filesRouter = router({
     const removalHash = sha256(`${previousHash ?? "GENESIS"}:BOARDROOM_FILE_REMOVED:${document.id}:${document.sha256Hash}`);
     await appendForensicEvent({ action: "BOARDROOM_FILE_REMOVED", entityType: "vault_document", entityId: document.id, hash: removalHash, previousHash, performedBy: ctx.user.id, details: { reversibleMetadataRemoval: true, objectBytesDeleted: false } });
     return { success: true as const };
+  }),
+});
+
+const masterEvidenceRouter = router({
+  list: adminProcedure.input(z.object({ registerVersion: z.string().trim().max(32).optional() }).optional()).query(async ({ ctx, input }) => {
+    return listMasterEvidenceRegister(ctx.user.id, input?.registerVersion ?? MASTER_EVIDENCE_REGISTER_VERSION);
+  }),
+  populate: adminProcedure.mutation(async ({ ctx }) => {
+    return populateMasterEvidenceRegister(ctx.user.id, MASTER_EVIDENCE_REGISTER_VERSION);
   }),
 });
 
@@ -1666,6 +1678,7 @@ export const appRouter = router({
   session: sessionRouter,
   continuity: continuityRouter,
   vault: vaultRouter,
+  masterEvidence: masterEvidenceRouter,
   files: filesRouter,
   clientIntake: clientIntakeRouter,
   licensing: licensingRouter,

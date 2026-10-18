@@ -356,6 +356,38 @@ export const truthLedgerEntries = mysqlTable("truth_ledger_entries", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
+/**
+ * Authoritative owner-scoped evidence index. Entries are append-only by register version;
+ * labels describe evidence posture and never certify technical, legal, or commercial claims.
+ */
+export const masterEvidenceRegister = mysqlTable("master_evidence_register", {
+  id: int("id").autoincrement().primaryKey(),
+  ownerId: int("ownerId").notNull(),
+  registerVersion: varchar("registerVersion", { length: 32 }).notNull(),
+  sourceKind: varchar("sourceKind", { length: 64 }).notNull(),
+  sourceId: int("sourceId").notNull(),
+  sourceKey: varchar("sourceKey", { length: 160 }).notNull(),
+  title: varchar("title", { length: 512 }).notNull(),
+  evidenceLabel: mysqlEnum("evidenceLabel", [
+    "byte_integrity_verified_claim_unvalidated",
+    "previously_reviewed_byte_check_pending",
+    "source_provided_claim",
+    "open_evidence_gap",
+  ]).notNull(),
+  artifactVaultDocumentId: int("artifactVaultDocumentId"),
+  sha256Hash: varchar("sha256Hash", { length: 64 }),
+  sourceRef: varchar("sourceRef", { length: 512 }),
+  classification: varchar("classification", { length: 64 }).notNull(),
+  notes: text("notes").notNull(),
+  entryHash: varchar("entryHash", { length: 64 }).notNull(),
+  createdBy: int("createdBy").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, table => ({
+  masterEvidenceSourceVersion: uniqueIndex("master_evidence_source_version").on(table.ownerId, table.registerVersion, table.sourceKey),
+  masterEvidenceOwnerVersion: index("master_evidence_owner_version").on(table.ownerId, table.registerVersion),
+  masterEvidenceOwnerLabel: index("master_evidence_owner_label").on(table.ownerId, table.evidenceLabel),
+}));
+
 /** Append-only audit trail for bounded read-only Ledger capability requests. */
 export const ledgerAccessAudit = mysqlTable("ledger_access_audit", {
   id: int("id").autoincrement().primaryKey(),

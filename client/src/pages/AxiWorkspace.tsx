@@ -2,7 +2,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { startLogin } from "@/const";
 import { trpc } from "@/lib/trpc";
 import { COMPANY_NAME, RECOVERY_BOUNDARIES } from "@shared/recovery";
-import { Archive, ArrowUpRight, Atom, BookOpenCheck, FileKey2, Fingerprint, Landmark, LayoutDashboard, LockKeyhole, MessageSquareText, ShieldCheck, Sigma, Upload, UsersRound } from "lucide-react";
+import { Archive, ArrowUpRight, Atom, BookOpenCheck, ClipboardList, FileKey2, Fingerprint, Landmark, LayoutDashboard, LockKeyhole, MessageSquareText, ShieldCheck, Sigma, Upload, UsersRound } from "lucide-react";
 import { ChangeEvent, FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useBoardroomSSE } from "@/hooks/useBoardroomSSE";
@@ -16,6 +16,7 @@ const workspaceLinks = [
   { href: "/provenance", label: "External provenance", icon: Fingerprint },
   { href: "/engineering", label: "Engineering controls", icon: Atom },
   { href: "/ip-evidence", label: "IP evidence", icon: BookOpenCheck },
+  { href: "/master-evidence", label: "Master evidence register", icon: ClipboardList },
   { href: "/architecture", label: "Platform architecture", icon: Landmark },
   { href: "/research-sprints", label: "Research sprints", icon: BookOpenCheck },
   { href: "/agent-evaluations", label: "Agent evaluations", icon: ShieldCheck },
@@ -244,6 +245,28 @@ export function LedgerPage() {
   const ledger = trpc.ledger.list.useQuery(undefined, { enabled: isAdmin });
   if (!isAdmin) return <AxiWorkspace eyebrow="Access boundary" title="Truth ledger"><section className="axi-frame max-w-2xl p-7"><p className="axi-kicker">Administrator access required</p><h2 className="axi-serif mt-3 text-xl">Custody and integrity records are restricted.</h2><p className="mt-4 text-sm leading-7 text-[var(--axi-muted)]">The ledger may reveal confidential artifact and activity metadata. It is limited to the workspace administrator.</p></section></AxiWorkspace>;
   return <AxiWorkspace eyebrow="Cryptographic record" title="Truth ledger"><section className="axi-frame overflow-hidden"><div className="flex items-center justify-between border-b border-[var(--axi-line)] px-6 py-5"><div><p className="axi-kicker">Fresh genesis chain</p><p className="mt-2 text-sm text-[var(--axi-muted)]">Ledger entries begin with the clean recovery environment.</p></div><Fingerprint className="text-[var(--axi-gold)]"/></div><div className="overflow-x-auto"><table className="axi-table"><thead><tr><th>Event</th><th>Description</th><th>Proof hash</th><th>Created</th></tr></thead><tbody>{ledger.data?.length ? ledger.data.map(entry => <tr key={entry.id}><td><span className="axi-chip">{entry.eventType.replaceAll("_", " ")}</span></td><td className="max-w-lg text-sm text-[var(--axi-cream)]">{entry.description}</td><td><code className="axi-mono text-[.65rem] text-[var(--axi-gold)]">{entry.proofHash.slice(0, 18)}…</code></td><td className="text-xs text-[var(--axi-muted)]">{new Date(entry.createdAt).toLocaleString()}</td></tr>) : <tr><td colSpan={4} className="py-16 text-center text-sm text-[var(--axi-muted)]">No entries yet. Vault ingestion and session archiving will create new evidence records.</td></tr>}</tbody></table></div></section></AxiWorkspace>;
+}
+
+const masterEvidenceLabelText: Record<string, string> = {
+  byte_integrity_verified_claim_unvalidated: "Byte-integrity verified; technical claim unvalidated",
+  previously_reviewed_byte_check_pending: "Previously reviewed; current byte check pending",
+  source_provided_claim: "Source-provided claim",
+  open_evidence_gap: "Open evidence gap",
+};
+
+export function MasterEvidenceRegisterPage() {
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
+  const register = trpc.masterEvidence.list.useQuery({}, { enabled: isAdmin });
+  const populate = trpc.masterEvidence.populate.useMutation({ onSuccess: () => register.refetch() });
+  if (!isAdmin) return <AxiWorkspace eyebrow="Access boundary" title="Master evidence register"><section className="axi-frame max-w-2xl p-7"><p className="axi-kicker">Administrator access required</p><h2 className="axi-serif mt-3 text-xl">The evidence register is restricted.</h2><p className="mt-4 text-sm leading-7 text-[var(--axi-muted)]">The register exposes confidential artifact names, provenance references, and integrity metadata. It is limited to the workspace administrator.</p></section></AxiWorkspace>;
+  const records = register.data ?? [];
+  const counts = records.reduce<Record<string, number>>((result, record) => { result[record.evidenceLabel] = (result[record.evidenceLabel] ?? 0) + 1; return result; }, {});
+  return <AxiWorkspace eyebrow="Evidence control" title="Master evidence register">
+    <section className="axi-frame p-6 md:p-8"><div className="flex flex-wrap items-start justify-between gap-5"><div><p className="axi-kicker">MER-2026-10-17-v1</p><h2 className="axi-serif mt-2 text-xl">One authoritative evidence index</h2><p className="mt-3 max-w-4xl text-sm leading-7 text-[var(--axi-muted)]">This register indexes owner-attributed Vault documents, IP evidence, prototype evidence, engineering records, simulation metadata, external receipts, and package artifacts. Labels describe evidence posture only; they do not certify technical, legal, safety, performance, or commercial claims.</p></div><button className="axi-button" type="button" disabled={populate.isPending} onClick={() => populate.mutate()}>{populate.isPending ? "Indexing records…" : "Populate / reconcile register"}</button></div>{populate.data ? <p className="mt-4 text-xs text-[var(--axi-green)]">Discovered {populate.data.discovered}; inserted {populate.data.inserted}; already indexed {populate.data.existing}.</p> : null}{populate.error ? <p className="mt-4 text-xs text-red-300">{populate.error.message}</p> : null}</section>
+    <div className="mt-6 grid gap-px bg-[var(--axi-line)] sm:grid-cols-2 xl:grid-cols-4">{Object.entries(masterEvidenceLabelText).map(([label, text]) => <article className="bg-[var(--axi-panel)] p-5" key={label}><p className="axi-kicker">{text}</p><p className="axi-serif mt-3 text-3xl text-[var(--axi-gold-bright)]">{counts[label] ?? 0}</p></article>)}</div>
+    <section className="axi-frame mt-6 overflow-hidden"><div className="border-b border-[var(--axi-line)] px-6 py-5"><p className="axi-kicker">Indexed records · {records.length}</p><p className="mt-2 text-xs text-[var(--axi-muted)]">Source content remains in its governed store. This table exposes bounded metadata and hashes only.</p></div><div className="overflow-x-auto"><table className="axi-table"><thead><tr><th>Source</th><th>Evidence label</th><th>Artifact / SHA-256</th><th>Classification</th><th>Entry hash</th></tr></thead><tbody>{register.isLoading ? <tr><td colSpan={5} className="py-16 text-center text-sm text-[var(--axi-muted)]">Loading register…</td></tr> : records.length ? records.map(record => <tr key={record.id}><td><p className="text-sm text-[var(--axi-cream)]">{record.title}</p><p className="axi-mono mt-1 text-[.62rem] text-[var(--axi-muted)]">{record.sourceKind} · #{record.sourceId}</p><p className="mt-2 max-w-xl text-xs leading-5 text-[var(--axi-muted)]">{record.notes}</p></td><td><span className="axi-chip">{masterEvidenceLabelText[record.evidenceLabel] ?? record.evidenceLabel}</span></td><td><p className="axi-mono text-[.62rem] text-[var(--axi-muted)]">Vault #{record.artifactVaultDocumentId ?? "none"}</p><code className="axi-mono text-[.62rem] text-[var(--axi-gold)]">{record.sha256Hash ? `${record.sha256Hash.slice(0, 18)}…` : "No hash recorded"}</code></td><td className="text-xs text-[var(--axi-muted)]">{record.classification}</td><td><code className="axi-mono text-[.62rem] text-[var(--axi-gold)]">{record.entryHash.slice(0, 18)}…</code></td></tr>) : <tr><td colSpan={5} className="py-16 text-center text-sm text-[var(--axi-muted)]">No register entries yet. Use “Populate / reconcile register” to index current owner-attributed records.</td></tr>}</tbody></table></div></section>
+  </AxiWorkspace>;
 }
 
 export function RecoveryPage() {
