@@ -30,6 +30,7 @@ import {
   licensePackages,
   masterEvidenceExports,
   masterEvidenceRegister,
+  masterEvidenceResolutionQueue,
   machineSpecificGcodeReviews,
   meetingTranscripts,
   prototypeEngagements,
@@ -603,14 +604,24 @@ export const MASTER_EVIDENCE_REGISTER_VERSION = "MER-2026-10-17-v1";
 const MASTER_EVIDENCE_PRODUCT_TRACKS = ["lattice", "materials", "cryptographic", "medical", "inspection", "secure_documents"] as const;
 const MASTER_EVIDENCE_RECORD_STATUSES = ["active", "superseded", "duplicate", "withdrawn", "pending_review"] as const;
 
-function inferMasterEvidenceProductTrack(sourceKind: string, title: string, notes: string): MasterEvidenceProductTrack {
-  const text = `${sourceKind} ${title} ${notes}`.toLowerCase();
-  if (/medical|clinical|health|patient|hipaa|diagnos|laboratory|\blab\b/.test(text)) return "medical";
-  if (/inspection|inspect|weld|bridge|lidar|rtk|drone|ultrasonic|acoustic|ndt|nde|thermal capture/.test(text)) return "inspection";
-  if (/crypt|pqc|lwe|bkz|lll|kannan|cipher|private key|entropy|post.?quantum/.test(text)) return "cryptographic";
-  if (/material|tungsten|alloy|metall|powder|additive manufactur|stealth/.test(text)) return "materials";
-  if (/lattice|gyroid|stl|mesh|geometry|femap|simcenter|fea|finite element|amil|qrls|ipdl/.test(text)) return "lattice";
-  return "secure_documents";
+function masterEvidenceStrongTrackMatches(value: string): MasterEvidenceProductTrack[] {
+  const text = value.toLowerCase().replace(/\s+/g, " ").trim();
+  const matches: MasterEvidenceProductTrack[] = [];
+  if (/\b(?:medical|clinical|patient|hipaa|diagnos\w*|laboratory|healthcare|biomedical|in[ -]?vitro)\b/.test(text)) matches.push("medical");
+  if (/\b(?:inspection|inspect(?:ion|ing|ed)?|lidar|rtk|ndt|nde|ultrasonic|thermal[ -](?:capture|imag(?:e|ing)))\b/.test(text) || /\b(?:weld(?:ing)?|bridge|drone)\b.{0,32}\b(?:inspect|defect|scan|assess)/.test(text) || /\b(?:inspect|defect|scan|assess)\w*\b.{0,32}\b(?:weld(?:ing)?|bridge|drone)\b/.test(text)) matches.push("inspection");
+  if (/\b(?:crypt\w*|pqc|lwe|bkz|lll|kannan|cipher|private[ -]key|post[ -]?quantum)\b/.test(text) || /\bentropy\b.{0,32}\b(?:key|cipher|crypt\w*|random)/.test(text)) matches.push("cryptographic");
+  if (/\b(?:tungsten|alloy|metall\w*|powder|additive manufactur\w*)\b/.test(text) || /\bmaterial(?:s)?\b.{0,32}\b(?:science|characteriz\w*|test\w*|propert\w*|system|formulation|composite|process\w*)\b/.test(text) || /\bstealth[ -]materials?\b/.test(text)) matches.push("materials");
+  if (/\b(?:lattice|gyroid|tpms|femap|simcenter|finite element|amil|qrls|ipdl)\b/.test(text) || /\b(?:stl|mesh|geometry|fea)\b.{0,32}\b(?:lattice|gyroid|tpms|topolog\w*|cad|finite element|structural)\b/.test(text)) matches.push("lattice");
+  return matches;
+}
+
+function inferMasterEvidenceProductTrack(_sourceKind: string, title: string, notes: string): MasterEvidenceProductTrack {
+  // Titles/attachment names are more attributable than mixed-domain conversation notes. Ambiguity is intentionally routed to secure documents rather than silently assigned by a priority order.
+  const titleMatches = masterEvidenceStrongTrackMatches(title);
+  const noteMatches = masterEvidenceStrongTrackMatches(notes);
+  if (titleMatches.length === 1) return noteMatches.length === 0 || (noteMatches.length === 1 && noteMatches[0] === titleMatches[0]) ? titleMatches[0] : "secure_documents";
+  if (titleMatches.length > 1 || noteMatches.length !== 1) return "secure_documents";
+  return noteMatches[0];
 }
 
 function inferMasterEvidenceSourceFamily(sourceKind: string): string {
@@ -724,8 +735,9 @@ export async function populateMasterEvidenceRegister(ownerId: number, registerVe
   }
   const historicalVaultLinks = await reconcileHistoricalVaultArtifactLinks(ownerId, registerVersion);
   const historical = await populateHistoricalMasterEvidenceRegister(ownerId, registerVersion);
+  const resolutionQueue = await reconcileMasterEvidenceResolutionQueue(ownerId, registerVersion);
   const rows = await listMasterEvidenceRegister(ownerId, { registerVersion });
-  return { registerVersion, discovered: candidates.length + historical.discovered, inserted: inserted + historical.inserted, existing: candidates.length - inserted + historical.existing, historical, historicalVaultLinks, labels: rows.reduce<Record<string, number>>((counts, row) => { counts[row.evidenceLabel] = (counts[row.evidenceLabel] ?? 0) + 1; return counts; }, {}) };
+  return { registerVersion, discovered: candidates.length + historical.discovered, inserted: inserted + historical.inserted, existing: candidates.length - inserted + historical.existing, historical, historicalVaultLinks, resolutionQueue, labels: rows.reduce<Record<string, number>>((counts, row) => { counts[row.evidenceLabel] = (counts[row.evidenceLabel] ?? 0) + 1; return counts; }, {}) };
 }
 
 async function reconcileHistoricalVaultArtifactLinks(ownerId: number, registerVersion: string) {
@@ -837,7 +849,7 @@ export async function populateHistoricalMasterEvidenceRegister(ownerId: number, 
       artifactResolution: "metadata_only", title: `Historical ${staged.sourceTable} record ${staged.sourceRowId ?? staged.id}`, sourceFamily: "historical_staging", productTrack: inferMasterEvidenceProductTrack("historical_staged_record", staged.sourceTable, notes), productLine: inferMasterEvidenceProductTrack("historical_staged_record", staged.sourceTable, notes), recordStatus: "pending_review", evidenceLabel: "open_evidence_gap", artifactVaultDocumentId: null, sha256Hash: staged.recordHash, sourceRef: staged.sourceRef, classification: "internal", notes, createdBy: ownerId, historicalSourceKey: sourceKey, historicalOriginalRecordId: staged.sourceRowId ?? null, artifactReference: `historical_import:${staged.sourceKey}`, relationType: "no_artifact_link" });
   }
   if (candidates.length > 25_000) throw new Error("Historical metadata index exceeds the 25,000-record safety bound; narrow or batch the import.");
-  const existingRows = await db.select({ id: masterEvidenceRegister.id, sourceKey: masterEvidenceRegister.sourceKey }).from(masterEvidenceRegister).where(and(eq(masterEvidenceRegister.ownerId, ownerId), eq(masterEvidenceRegister.registerVersion, registerVersion)));
+  const existingRows = await db.select({ id: masterEvidenceRegister.id, sourceKey: masterEvidenceRegister.sourceKey, recordStatus: masterEvidenceRegister.recordStatus, productTrack: masterEvidenceRegister.productTrack, productLine: masterEvidenceRegister.productLine }).from(masterEvidenceRegister).where(and(eq(masterEvidenceRegister.ownerId, ownerId), eq(masterEvidenceRegister.registerVersion, registerVersion)));
   const existingByKey = new Map(existingRows.map(row => [row.sourceKey, row.id]));
   const pending = candidates.filter(candidate => !existingByKey.has(candidate.sourceKey));
   for (let index = 0; index < pending.length; index += 100) {
@@ -846,6 +858,16 @@ export async function populateHistoricalMasterEvidenceRegister(ownerId: number, 
       return { ...entry, entryHash: masterEvidenceEntryHash(entry) };
     });
     if (batch.length) await db.insert(masterEvidenceRegister).values(batch);
+  }
+  let reclassified = 0;
+  const currentByKey = new Map(existingRows.map(row => [row.sourceKey, row]));
+  for (const candidate of candidates) {
+    const current = currentByKey.get(candidate.sourceKey);
+    if (!current || (current.productTrack === candidate.productTrack && current.productLine === candidate.productLine)) continue;
+    const { historicalSourceKey: _historicalSourceKey, historicalOriginalRecordId: _originalRecordId, artifactReference: _artifactReference, relationType: _relationType, ...entry } = candidate;
+    const next = { ...entry, recordStatus: current.recordStatus };
+    await db.update(masterEvidenceRegister).set({ productTrack: next.productTrack, productLine: next.productLine, entryHash: masterEvidenceEntryHash(next) }).where(and(eq(masterEvidenceRegister.id, current.id), eq(masterEvidenceRegister.ownerId, ownerId)));
+    reclassified += 1;
   }
   const indexedRows = await db.select({ id: masterEvidenceRegister.id, sourceKey: masterEvidenceRegister.sourceKey }).from(masterEvidenceRegister).where(and(eq(masterEvidenceRegister.ownerId, ownerId), eq(masterEvidenceRegister.registerVersion, registerVersion)));
   const indexedByKey = new Map(indexedRows.map(row => [row.sourceKey, row.id]));
@@ -859,7 +881,7 @@ export async function populateHistoricalMasterEvidenceRegister(ownerId: number, 
   for (let index = 0; index < linkRows.length; index += 100) if (linkRows.slice(index, index + 100).length) await db.insert(historicalEvidenceArtifactLinks).values(linkRows.slice(index, index + 100));
   const sourceCounts = candidates.reduce<Record<string, number>>((counts, candidate) => { const key = candidate.sourceFamily ?? "historical_unknown"; counts[key] = (counts[key] ?? 0) + 1; return counts; }, {});
   const resolutionCounts = candidates.reduce<Record<string, number>>((counts, candidate) => { const key = candidate.artifactResolution ?? "not_applicable"; counts[key] = (counts[key] ?? 0) + 1; return counts; }, {});
-  return { discovered: candidates.length, inserted: pending.length, existing: candidates.length - pending.length, linksInserted: linkRows.length, sourceCounts, resolutionCounts, bodiesCopiedToRegister: false, artifactBytesRetrieved: false };
+  return { discovered: candidates.length, inserted: pending.length, existing: candidates.length - pending.length, reclassified, linksInserted: linkRows.length, sourceCounts, resolutionCounts, bodiesCopiedToRegister: false, artifactBytesRetrieved: false };
 }
 
 export async function getHistoricalMasterEvidenceCoverage(ownerId: number, registerVersion = MASTER_EVIDENCE_REGISTER_VERSION) {
@@ -876,6 +898,50 @@ export async function getHistoricalMasterEvidenceCoverage(ownerId: number, regis
     resolutionStates[row.artifactResolution] = (resolutionStates[row.artifactResolution] ?? 0) + Number(row.total);
   }
   return { records: records.reduce((sum, row) => sum + Number(row.total), 0), sourceFamilies, resolutionStates, claimArtifactLinks: Number(linkCount), bodiesCopiedToRegister: false, artifactBytesRetrieved: false };
+}
+
+export type MasterEvidenceResolutionQueueStatus = "queued" | "in_progress" | "resolved" | "blocked";
+export type MasterEvidenceResolutionQueueReason = "metadata_only" | "authorization_required";
+
+/** Reconciles navigation-only queue metadata. It never opens a Vault object, grants access, or changes a register record. */
+export async function reconcileMasterEvidenceResolutionQueue(ownerId: number, registerVersion = MASTER_EVIDENCE_REGISTER_VERSION) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const candidates = await db.select({ id: masterEvidenceRegister.id, sourceKey: masterEvidenceRegister.sourceKey, title: masterEvidenceRegister.title, productLine: masterEvidenceRegister.productLine, artifactVaultDocumentId: masterEvidenceRegister.artifactVaultDocumentId, artifactResolution: masterEvidenceRegister.artifactResolution })
+    .from(masterEvidenceRegister)
+    .where(and(eq(masterEvidenceRegister.ownerId, ownerId), eq(masterEvidenceRegister.registerVersion, registerVersion), inArray(masterEvidenceRegister.artifactResolution, ["metadata_only", "authorization_required_metadata"])));
+  const existing = new Map((await db.select().from(masterEvidenceResolutionQueue).where(eq(masterEvidenceResolutionQueue.ownerId, ownerId))).map(row => [row.registerRecordId, row]));
+  let inserted = 0;
+  for (const candidate of candidates) {
+    const queueReason: MasterEvidenceResolutionQueueReason = candidate.artifactResolution === "authorization_required_metadata" ? "authorization_required" : "metadata_only";
+    const artifactResolution = candidate.artifactResolution as "metadata_only" | "authorization_required_metadata";
+    const entry = { ownerId, registerRecordId: candidate.id, sourceKey: candidate.sourceKey, title: candidate.title, productLine: candidate.productLine, queueReason, artifactVaultDocumentId: candidate.artifactVaultDocumentId ?? null, artifactResolution };
+    const basis = { ...entry, byteAccessGranted: false, artifactBytesRetrieved: false };
+    const queueHash = createHash("sha256").update(JSON.stringify(basis)).digest("hex");
+    const row = existing.get(candidate.id);
+    if (!row) {
+      await db.insert(masterEvidenceResolutionQueue).values({ ...entry, queueHash, createdBy: ownerId, status: "queued" });
+      inserted += 1;
+    } else if (row.status !== "resolved") {
+      await db.update(masterEvidenceResolutionQueue).set({ sourceKey: candidate.sourceKey, title: candidate.title, productLine: candidate.productLine, queueReason, artifactVaultDocumentId: candidate.artifactVaultDocumentId ?? null, artifactResolution, queueHash }).where(and(eq(masterEvidenceResolutionQueue.id, row.id), eq(masterEvidenceResolutionQueue.ownerId, ownerId)));
+    }
+  }
+  return { discovered: candidates.length, inserted, preservedResolved: [...existing.values()].filter(row => row.status === "resolved").length, artifactBytesRetrieved: false, byteAccessGranted: false };
+}
+
+export async function listMasterEvidenceResolutionQueue(ownerId: number, filters?: { status?: MasterEvidenceResolutionQueueStatus; queueReason?: MasterEvidenceResolutionQueueReason; productLine?: MasterEvidenceProductTrack }) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(masterEvidenceResolutionQueue).where(and(eq(masterEvidenceResolutionQueue.ownerId, ownerId), filters?.status ? eq(masterEvidenceResolutionQueue.status, filters.status) : undefined, filters?.queueReason ? eq(masterEvidenceResolutionQueue.queueReason, filters.queueReason) : undefined, filters?.productLine ? eq(masterEvidenceResolutionQueue.productLine, filters.productLine) : undefined)).orderBy(desc(masterEvidenceResolutionQueue.updatedAt));
+}
+
+export async function updateMasterEvidenceResolutionQueueStatus(ownerId: number, queueId: number, status: MasterEvidenceResolutionQueueStatus) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const row = (await db.select().from(masterEvidenceResolutionQueue).where(and(eq(masterEvidenceResolutionQueue.id, queueId), eq(masterEvidenceResolutionQueue.ownerId, ownerId))).limit(1))[0];
+  if (!row) return undefined;
+  await db.update(masterEvidenceResolutionQueue).set({ status }).where(and(eq(masterEvidenceResolutionQueue.id, queueId), eq(masterEvidenceResolutionQueue.ownerId, ownerId)));
+  return { ...row, previousStatus: row.status, status };
 }
 
 export async function updateMasterEvidenceRecordStatus(ownerId: number, recordId: number, recordStatus: MasterEvidenceRecordStatus) {

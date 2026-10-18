@@ -419,6 +419,28 @@ export const historicalEvidenceArtifactLinks = mysqlTable("historical_evidence_a
   historicalEvidenceArtifactLookup: index("historical_evidence_artifact_lookup").on(table.ownerId, table.artifactVaultDocumentId),
 }));
 
+/** Owner-scoped navigation queue for evidence links that still need authorization or source resolution. It never retrieves bytes or changes evidence posture by itself. */
+export const masterEvidenceResolutionQueue = mysqlTable("master_evidence_resolution_queue", {
+  id: int("id").autoincrement().primaryKey(),
+  ownerId: int("ownerId").notNull(),
+  registerRecordId: int("registerRecordId").notNull(),
+  sourceKey: varchar("sourceKey", { length: 160 }).notNull(),
+  title: varchar("title", { length: 512 }).notNull(),
+  productLine: mysqlEnum("productLine", ["lattice", "materials", "cryptographic", "medical", "inspection", "secure_documents"]).notNull(),
+  queueReason: mysqlEnum("queueReason", ["metadata_only", "authorization_required"]).notNull(),
+  artifactVaultDocumentId: int("artifactVaultDocumentId"),
+  artifactResolution: mysqlEnum("artifactResolution", ["metadata_only", "authorization_required_metadata"]).notNull(),
+  status: mysqlEnum("resolutionQueueStatus", ["queued", "in_progress", "resolved", "blocked"]).default("queued").notNull(),
+  queueHash: varchar("queueHash", { length: 64 }).notNull(),
+  createdBy: int("createdBy").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, table => ({
+  masterEvidenceResolutionOwnerRecord: uniqueIndex("master_evidence_resolution_owner_record").on(table.ownerId, table.registerRecordId),
+  masterEvidenceResolutionOwnerStatus: index("master_evidence_resolution_owner_status").on(table.ownerId, table.status),
+  masterEvidenceResolutionOwnerReason: index("master_evidence_resolution_owner_reason").on(table.ownerId, table.queueReason),
+}));
+
 /** Durable owner-scoped register exports and human acknowledgment receipts. */
 export const masterEvidenceExports = mysqlTable("master_evidence_exports", {
   id: int("id").autoincrement().primaryKey(),

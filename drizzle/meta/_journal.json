@@ -176,6 +176,13 @@
       "when": 1792297381043,
       "tag": "0024_amusing_cloak",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "5",
+      "when": 1792299994581,
+      "tag": "0025_green_starjammers",
+      "breakpoints": true
     }
   ]
 }

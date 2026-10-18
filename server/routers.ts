@@ -82,6 +82,8 @@ import {
   listMasterEvidenceRegisterPage,
   getMasterEvidenceRegisterSummary,
   getHistoricalMasterEvidenceCoverage,
+  listMasterEvidenceResolutionQueue,
+  updateMasterEvidenceResolutionQueueStatus,
   listBoardroomProposals,
   listEngineeringJobContracts,
   listEngineeringOutputReviews,
@@ -130,6 +132,7 @@ import {
   listMasterEvidenceExports,
   acknowledgeMasterEvidenceExport,
   populateMasterEvidenceRegister,
+  reconcileMasterEvidenceResolutionQueue,
   MASTER_EVIDENCE_REGISTER_VERSION,
 } from "./db";
 import { getSessionCookieOptions } from "./_core/cookies";
@@ -838,6 +841,20 @@ const masterEvidenceRouter = router({
     return populateMasterEvidenceRegister(ctx.user.id, MASTER_EVIDENCE_REGISTER_VERSION);
   }),
   historicalCoverage: adminProcedure.query(async ({ ctx }) => getHistoricalMasterEvidenceCoverage(ctx.user.id, MASTER_EVIDENCE_REGISTER_VERSION)),
+  resolutionQueue: adminProcedure.input(z.object({
+    status: z.enum(["queued", "in_progress", "resolved", "blocked"]).optional(),
+    queueReason: z.enum(["metadata_only", "authorization_required"]).optional(),
+    productLine: z.enum(["lattice", "materials", "cryptographic", "medical", "inspection", "secure_documents"]).optional(),
+  }).optional()).query(async ({ ctx, input }) => listMasterEvidenceResolutionQueue(ctx.user.id, input)),
+  reconcileResolutionQueue: adminProcedure.mutation(async ({ ctx }) => reconcileMasterEvidenceResolutionQueue(ctx.user.id, MASTER_EVIDENCE_REGISTER_VERSION)),
+  updateResolutionQueueStatus: adminProcedure.input(z.object({ queueId: z.number().int().positive(), status: z.enum(["queued", "in_progress", "resolved", "blocked"]) })).mutation(async ({ ctx, input }) => {
+    const updated = await updateMasterEvidenceResolutionQueueStatus(ctx.user.id, input.queueId, input.status);
+    if (!updated) throw new TRPCError({ code: "NOT_FOUND", message: "Resolution queue item not found in the owner scope." });
+    const previousHash = await latestForensicHash();
+    const auditHash = sha256(`${previousHash ?? "GENESIS"}:MASTER_EVIDENCE_RESOLUTION_QUEUE:${updated.id}:${updated.previousStatus}:${input.status}:${updated.queueHash}`);
+    await appendForensicEvent({ action: "MASTER_EVIDENCE_RESOLUTION_QUEUE_STATUS_CHANGED", entityType: "master_evidence_resolution_queue", entityId: updated.id, hash: auditHash, previousHash, performedBy: ctx.user.id, details: { queueId: updated.id, registerRecordId: updated.registerRecordId, sourceKey: updated.sourceKey, queueReason: updated.queueReason, from: updated.previousStatus, to: input.status, artifactResolution: updated.artifactResolution, byteAccessGranted: false, artifactBytesRetrieved: false } });
+    return { ...updated, auditHash, byteAccessGranted: false as const, artifactBytesRetrieved: false as const };
+  }),
   updateStatus: adminProcedure.input(z.object({ recordId: z.number().int().positive(), recordStatus: z.enum(["active", "superseded", "duplicate", "withdrawn", "pending_review"]), note: z.string().trim().max(1000).optional() })).mutation(async ({ ctx, input }) => {
     const updated = await updateMasterEvidenceRecordStatus(ctx.user.id, input.recordId, input.recordStatus);
     if (!updated) throw new TRPCError({ code: "NOT_FOUND", message: "Register record not found in the owner scope." });
