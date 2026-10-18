@@ -1,0 +1,195 @@
+{
+  "package": {
+    "name": "lattice-materials-v1",
+    "date": "2026-10-18",
+    "classification": "internal-only",
+    "disposition": "REVISE",
+    "qualificationStatus": "not-qualified-not-releasable",
+    "scope": "Passive local report packaging of dated evidence references and gaps. Not a manufacturing, material, FEA, physical-performance, legal, or release decision."
+  },
+  "separatePackages": {
+    "pqc": {
+      "included": false,
+      "artifacts": [],
+      "keys": [],
+      "assertion": "No PQC evidence, keys, qualification artifacts, or claims are included."
+    },
+    "physicalEngineering": {
+      "included": true,
+      "contents": [
+        "dated geometry measurements",
+        "source and output-lineage gap record",
+        "materials/process evidence gaps",
+        "FEA and physical-test evidence gaps",
+        "acceptance gates and reviewer routing"
+      ]
+    }
+  },
+  "executionBoundary": {
+    "currentAction": "report-packaging-only",
+    "appOrDatabaseChanged": false,
+    "rawVaultBytesRetrieved": false,
+    "sourceOrMeshExecuted": false,
+    "geometryRepaired": false,
+    "feaRun": false,
+    "manufacturingExecuted": false,
+    "physicalTestsExecuted": false,
+    "privateConnectorsUsed": false,
+    "sourceGeometryOrManufacturingFilesCopied": false,
+    "externalRelease": false,
+    "reviewerAcknowledgementCreated": false,
+    "localReportBytesMayBeHashedAsMetadata": true,
+    "reportByteHashMeaning": "A hash of a current report file is not a new retrieval, hash verification, parse, or validation of the STL or other underlying artifact."
+  },
+  "currentRegisterSnapshot": {
+    "file": "register-inventory.json",
+    "createdAtUtc": "2026-10-18T04:12:25.553Z",
+    "registerVersion": "MER-2026-10-17-v1",
+    "scope": "Owner-scoped current register metadata only; not an exhaustive historical artifact inventory.",
+    "routingBasis": "Current productLine classification; filename classification is not domain or technical acceptance.",
+    "candidateCount": 42,
+    "recordCount": 42,
+    "productLineCounts": {"lattice": 42, "materials": 0},
+    "omittedCount": 0,
+    "evidenceLabel": "open_evidence_gap for all routed records",
+    "sourceBytesRetrieved": false,
+    "artifactsExecuted": false,
+    "historicalIntegrityClaimsRevalidated": false,
+    "interpretation": "The zero materials routing count is not evidence that material files or material evidence do not exist. Separate material-source evidence remains unresolved."
+  },
+  "priorMeasuredGeometry": {
+    "artifact": "lattice_gyroid_2mm_1785903150830.stl",
+    "vaultId": 2730001,
+    "sha256": "5c0d2f6ed6746e8a9f0842ff33a372336ca6d9b8e316326a16c843a6f299dec1",
+    "measurementDateUtc": "2026-10-13",
+    "measurementStatus": "prior-dated-measurement-only",
+    "parser": "axi-bounded-stl-review/1.0.0",
+    "priorAuditIds": [930001, 960001],
+    "geometryReport": {"vaultId": 3060001, "sha256": "1c54f1ef9c4e7f8d90a6b1d3472c1cdbe0b2c29ba0ba3f2b409274838e3d6e76", "ledgerId": 3660001, "auditEventId": 3900001},
+    "facts": {
+      "encoding": "binary-little-endian",
+      "parse": "success",
+      "triangleCount": 6480,
+      "exactUniqueVertexCount": 3636,
+      "rawCoordinateExtents": [10.4330123513937, 10.5, 10.5],
+      "units": "unresolved",
+      "boundaryEdgeCount": 1476,
+      "nonManifoldVertexCount": 360,
+      "edgeConnectedComponents": 108,
+      "vertexConnectedComponents": 42,
+      "combinatoriallyWatertight": false,
+      "enclosedSolidVolume": "not-certified-not-reported"
+    },
+    "notEstablished": [
+      "gyroid or TPMS topology from filename or appearance",
+      "authoritative units or scale",
+      "controlling revision",
+      "minimum wall or strut dimension",
+      "relative density",
+      "printability or physical validity",
+      "15,000-PSI performance"
+    ]
+  },
+  "lineageGaps": [
+    {
+      "id": "LIN-001",
+      "gap": "No controlling CAD/generator revision directly produces the binary STL.",
+      "requiredEvidence": "Exact CAD/model/source revision, execution environment, exporter/conversion path, and receipt binding inputs to the STL SHA-256.",
+      "status": "blocked"
+    },
+    {
+      "id": "LIN-002",
+      "gap": "No complete parameter manifest.",
+      "requiredEvidence": "Units, coordinate convention, envelope, topology construction, cell definition, wall/strut definition, density, resolution, trimming, closure, and tessellation settings.",
+      "status": "blocked"
+    },
+    {
+      "id": "LIN-003",
+      "gap": "Recovered generator candidate is a placeholder, not a direct producer.",
+      "evidence": "artifactGeneration.ts SHA-256 24471cda2560e11ce65cfa2af1371b0cb136e527a9a198d0c74dcf1c57d5b9d6; static evidence: ASCII grid patches, no gyroid/TPMS solid construction, unused wallThickness, no integer grid gives 6480 triangles.",
+      "status": "excluded-as-direct-producer-as-written"
+    },
+    {
+      "id": "LIN-004",
+      "gap": "Original document objects and contemporaneous generator receipt are unavailable.",
+      "evidence": "Original documents 194 and 674 were HTTP 403; Ledger 210001 dated 2026-09-03T17:40:37Z is an ingest continuity record, not an August generation/output receipt.",
+      "status": "blocked"
+    }
+  ],
+  "materialsAndProcessGaps": [
+    "Authoritative alloy grade/specification, condition, and approved material profile",
+    "Powder or feedstock supplier, lot, certificates, chemistry, particle-size, handling, reuse, and build-to-lot traceability",
+    "Qualified machine, configuration, build recipe, atmosphere, orientation, supports, layer data, and in-process records",
+    "Post-process, heat treatment/HIP, inspection, and disposition records tied to the selected design revision"
+  ],
+  "analysisAndPhysicalTestGaps": [
+    "Approved loads, boundary conditions, contact assumptions, and numerical acceptance criteria",
+    "FEA solver/version, material model, mesh, convergence, inputs, result files, and independent review",
+    "Authorized build/test plan, specimen definition, calibrated fixtures/metrology, density/porosity and mechanical/pressure results",
+    "Statistical acceptance plan, test report, and recorded disposition"
+  ],
+  "historicalSourceClaimsNotMeasurements": {
+    "claims": [
+      "Ti-6Al-4V Grade 5 and SLM intent",
+      "2-mm cell, 0.5-mm strut, and nominal 10-mm envelope in historical generation discussion",
+      "0.25-mm wall and 25% relative density in June draft",
+      "15,000-PSI target and proposed safety factor"
+    ],
+    "rule": "These claims do not establish topology, units, revision control, material/process qualification, FEA, acceptance criteria, or physical performance."
+  },
+  "priorReviewEvidence": {
+    "liveGeometryReview": {
+      "reviewer": "Dr. Kael Struthers, @lattice-engineer",
+      "requestHandoffId": 2430001,
+      "responseHandoffId": 2490007,
+      "messageId": 5970001,
+      "responseSha256": "bc9aee92ea7a431036ca4d330fd5713f133c35870beb5cf363b2595b3ca5063d",
+      "respondedAtUtc": "2026-10-13T02:06:23.077Z",
+      "disposition": "REVISE"
+    },
+    "sourceBaselineReviews": [
+      {
+        "reviewer": "Dr. Kael Struthers, @lattice-engineer",
+        "requestHandoffId": 2520001,
+        "responseHandoffId": 2760013,
+        "messageId": 6330001,
+        "responseSha256": "cfd756889fe85d5523652f2dd3598181918bc165e93090554ff49889410cf9db",
+        "respondedAtUtc": "2026-10-13T16:04:47.295Z",
+        "auditEventId": 4350001,
+        "ledgerId": 4110001,
+        "disposition": "REVISE"
+      },
+      {
+        "reviewer": "Archimedes, @archimedes",
+        "requestHandoffId": 2520002,
+        "responseHandoffId": 2760026,
+        "messageId": 6330002,
+        "responseSha256": "d0c0ec197dc9cdfa2d9d1f38307d12afa3d802046dbc319be9920743316362bb",
+        "respondedAtUtc": "2026-10-13T16:05:03.675Z",
+        "auditEventId": 4350002,
+        "ledgerId": 4110002,
+        "disposition": "REVISE"
+      }
+    ],
+    "caveat": "These are prior dated review records, not acknowledgements, signatures, or approvals created by this package."
+  },
+  "acceptanceGates": [
+    {"id": "G1", "name": "Design lineage", "state": "blocked", "reviewer": "Dr. Kael Struthers, @lattice-engineer"},
+    {"id": "G2", "name": "Geometry baseline and any new repair/re-export", "state": "blocked", "reviewer": "Dr. Kael Struthers, @lattice-engineer"},
+    {"id": "G3", "name": "Material and process traceability/qualification", "state": "blocked", "reviewer": "authorized materials/process authority"},
+    {"id": "G4", "name": "FEA and acceptance basis", "state": "blocked", "reviewer": "authorized engineering analysis authority"},
+    {"id": "G5", "name": "Physical build and test", "state": "blocked", "reviewer": "authorized test/quality authority"},
+    {"id": "G6", "name": "Provenance, IP/rights, and export-control review", "state": "blocked", "reviewer": "Archimedes for provenance; authorized legal/IP and export-control counsel"}
+  ],
+  "sources": [
+    "vault-2730001-geometry-identification.md/.json",
+    "lattice-source-recovery-specification-comparison.md",
+    "companion-live-review-lattice-engineer.md and receipt",
+    "source-baseline-review-lattice-engineer.md and receipt",
+    "source-baseline-review-archimedes.md and receipt",
+    "recovered-source-findings.md",
+    "generator-provenance.json",
+    "original-generator-targeted-search.md",
+    "register-inventory.json"
+  ]
+}

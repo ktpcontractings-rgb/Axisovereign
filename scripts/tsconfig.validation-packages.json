@@ -1,0 +1,5 @@
+{
+  "extends": "../tsconfig.json",
+  "include": ["snapshot-validation-package-inventories-20261018.ts", "register-validation-packages-20261018.ts"],
+  "exclude": ["../node_modules", "../dist"]
+}

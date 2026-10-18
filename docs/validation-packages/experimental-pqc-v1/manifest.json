@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "packageId": "AXI-PQC-VALIDATION-20261018-v1",
+  "version": "1.0.0",
+  "packageKind": "experimental-pqc-v1",
+  "ownerId": 1,
+  "snapshotAtUtc": "2026-10-18T04:12:25.553Z",
+  "registerVersion": "MER-2026-10-17-v1",
+  "classification": "internal-only",
+  "status": "pending_independent_review",
+  "author": "Manus AI",
+  "contents": "Reports, metadata inventories, and proposed review request only.",
+  "sourceBytesIncluded": false,
+  "privateKeysIncluded": false,
+  "engineeringOrPqcQualification": false,
+  "externalReleaseAuthorized": false,
+  "signatureStatus": "unsigned_sha256_integrity_manifest_not_reviewer_signature",
+  "members": [
+    {
+      "path": "README.md",
+      "bytes": 8849,
+      "sha256": "b02a9a84fd1376e9b3171cac74b292f98a932ab2e41485a6966b8a06223266cc"
+    },
+    {
+      "path": "validation-gaps.json",
+      "bytes": 13508,
+      "sha256": "a9eca72f880af9c265544948168028648b38526bffa0fbaf5f4f1798ef81ab8a"
+    },
+    {
+      "path": "register-inventory.json",
+      "bytes": 2296,
+      "sha256": "6cd1ea689ae8a54d15a73f7ce0cebb1c804e9d6cb5cc87590c1fc42c5f725ac5"
+    },
+    {
+      "path": "source-file-inventory.json",
+      "bytes": 1777,
+      "sha256": "5812e719dc757306501383b60e4fe30771572d718c36a5ae95ce19f9528f279f"
+    },
+    {
+      "path": "review-request.json",
+      "bytes": 600,
+      "sha256": "76d16de201aa23fd2ed37648e00fa55a344e6bf21002b9971584128da81f3d54"
+    }
+  ]
+}

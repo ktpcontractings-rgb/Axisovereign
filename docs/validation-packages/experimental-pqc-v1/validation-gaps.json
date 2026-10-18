@@ -1,0 +1,252 @@
+{
+  "package": {
+    "id": "experimental-pqc-v1",
+    "version": "1.0.0",
+    "classification": "INTERNAL-ONLY",
+    "createdAtUtc": "2026-10-18",
+    "purpose": "Static-evidence validation and independent-acceptance checklist for an experimental deterministic source and toy LWE/Kannan audit harness.",
+    "executionPerformedByThisPackage": false,
+    "sourceOrKeysIncluded": false,
+    "securityApprovalRepresented": false
+  },
+  "evidencePartition": {
+    "pqcPackage": {
+      "included": true,
+      "scope": [
+        "Static balanced-phi projection claims",
+        "HKDF implementation-review targets",
+        "Toy LWE/Kannan embedding review targets",
+        "PQC boundary against FIPS 203 ML-KEM"
+      ],
+      "status": "open"
+    },
+    "latticeMaterialsPackage": {
+      "included": false,
+      "status": "separate-package-required",
+      "reason": "No lattice-materials, geometry, manufacturing, Dynamic Root, flight, or physical-validation evidence was read or copied into this PQC package. Such evidence must be reviewed and accepted independently and cannot establish PQC validity."
+    }
+  },
+  "staticEvidence": {
+    "balancedPhiProjection": {
+      "sourceMode": "balanced_phi_source",
+      "phase": 0.175,
+      "bucketMapping": [2, 3, 6, 4],
+      "sampleSymbolsClaimed": 100000,
+      "symbolCountsClaimed": {"2": 24999, "3": 25000, "4": 25000, "6": 25001},
+      "primeDensityPercentClaimed": 49.999,
+      "shannonEntropyBitsPerSymbolClaimed": 1.999999999422922,
+      "theoreticalEntropyCeilingBitsPerSymbolClaimed": 2,
+      "status": "static-code-projection-only",
+      "interpretation": "These are constants and test expectations inspected in source. They are not a new measurement, a cryptographic qualification, or an independent reproduction."
+    },
+    "sourceRevision": {
+      "ownerAgentClaimed": "archimedes",
+      "sourceBranchClaimed": "experimental-crypto-pqc",
+      "sourceCommitClaimed": "ba072e69901b59a9f2c6e51dd132f09044354502",
+      "provenanceStatus": "source-provided-not-newly-verified",
+      "requiredCaveat": "This package does not establish that the claimed branch resolves to the claimed commit, authenticate its signer or remote, or establish the tree used for any future reproduction."
+    },
+    "harness": {
+      "purpose": "Educational toy LWE/Kannan-embedding audit, not a PQC implementation or security proof.",
+      "defaultParameters": {"n": 64, "m": 128, "q": 3329, "embeddingScale": 1, "embeddingDimension": 193},
+      "hkdf": {"hash": "SHA-256", "reference": "RFC 5869", "domainSeparated": true},
+      "defaultSeed": "public-test-vector-not-included",
+      "freshSeedPath": "runtime option exists but was not exercised",
+      "sampler": "Rejection-sampled matrix modulo q; mapped centered-binomial-style secret and error sampler with support [-1, 0, 1].",
+      "reduction": "LLL only",
+      "bkzEvidence": "absent",
+      "runResults": "none"
+    }
+  },
+  "claimDisposition": [
+    {
+      "claim": "49.999% prime density and approximately 2 bits per symbol",
+      "disposition": "static-projection-only",
+      "basis": "The inspected projection states these values for the listed four-symbol counts; no measurement was run for this package."
+    },
+    {
+      "claim": "95.11% prime density",
+      "disposition": "not-accepted",
+      "basis": "For the stated four-symbol equi-bucket mapping [2,3,6,4], only two symbols are prime. The project schedule and tests reject 95.11% as a validation result."
+    },
+    {
+      "claim": "2.3964 bits per symbol",
+      "disposition": "not-accepted",
+      "basis": "A four-symbol alphabet has a Shannon ceiling of log2(4) = 2 bits per symbol; the project test specifically rejects 2.3964."
+    },
+    {
+      "claim": "PQC, quantum security, private-key, maximum-entropy, impenetrable, or qualified LWE construction",
+      "disposition": "prohibited-pending-independent-review",
+      "basis": "No FIPS 203 ML-KEM conformance, security reduction, implementation validation, or independent approval is present."
+    },
+    {
+      "claim": "Kannan attack success or failure",
+      "disposition": "not-established",
+      "basis": "The harness was not executed. Source defines exact planted-secret plus bounded-residual recovery, but no result is supplied."
+    },
+    {
+      "claim": "BKZ evidence",
+      "disposition": "absent",
+      "basis": "The inspected harness imports and invokes LLL only."
+    }
+  ],
+  "registerRoutingSnapshot": {
+    "source": "register-inventory.json",
+    "snapshotAtUtc": "2026-10-18T04:12:25.553Z",
+    "scope": "Owner-scoped current register metadata only; not an exhaustive historical artifact inventory.",
+    "candidateCount": 3,
+    "includedRecordCount": 2,
+    "omittedCount": 1,
+    "includedRecordStatus": "pending_review",
+    "includedEvidenceLabel": "open_evidence_gap",
+    "sourceBytesIncluded": false,
+    "artifactsExecuted": false,
+    "historicalIntegrityClaimsRevalidated": false,
+    "interpretation": "This is routing metadata, not proof that three candidates were accepted, that records are exhaustive, or that vault bytes match the local working copy."
+  },
+  "sourceMetadata": [
+    {
+      "path": "server/cryptologyValidation.ts",
+      "sha256LocallyComputed": "74121d874353e5aa926f2db36bf24e69854b549da1660a24505f9b685a88338d"
+    },
+    {
+      "path": "server/cryptologyValidation.test.ts",
+      "sha256LocallyComputed": "11cc308962b25e46a5c48670dff3d73af840d2402418ab54c0df1e9d0d5a2edb"
+    },
+    {
+      "path": "scripts/kannan_lwe_audit.py",
+      "sha256LocallyComputed": "3180ea68ea5d5e9b0df825127d8d76897dcafa1bb5ffb1a335f9151f849910d7",
+      "registerRecordedHashMatch": "The same hash string appears on both included pending-review records; vault-source bytes were not retrieved or recomputed."
+    },
+    {
+      "path": "scripts/requirements-kannan-audit.txt",
+      "sha256LocallyComputed": "c49a6e3168ea5164f5949a8e04b01e81544847d1ebc719de7e5991875ddb8757"
+    },
+    {
+      "path": "docs/schedule-split-validation-gates.md",
+      "sha256LocallyComputed": "50732789a09dd1a658f63e98b9c3266c2e6c7d6cb912fe8ce9236b51408548c0"
+    }
+  ],
+  "acceptanceChecklist": [
+    {
+      "id": "PRV-01",
+      "area": "Revision provenance",
+      "status": "open",
+      "primaryReviewerTarget": "infrastructure",
+      "acceptanceEvidence": [
+        "Independently resolve the claimed branch to a signed or otherwise authenticated commit and immutable tree.",
+        "Record clone remote identity, ref-resolution command output, tree hash, source-file hashes, reviewer date, and reproducible build environment.",
+        "Confirm protected-review, CI, dependency-lock, secret-scanning, and artifact-retention controls."
+      ],
+      "notSatisfiedBy": "A source constant, filename, local object presence, or register routing record alone."
+    },
+    {
+      "id": "PHI-01",
+      "area": "Deterministic phi source",
+      "status": "open",
+      "primaryReviewerTarget": "@archimedes",
+      "acceptanceEvidence": [
+        "Independently reproduce the stated phase, bucket mapping, symbol counts, and sequence from an authenticated revision in a clean environment.",
+        "Document input domain, initialization, rounding, bucket-boundary, prime-classification, and state-recovery assumptions.",
+        "Establish whether the deterministic source has any permitted role beyond research measurement and load testing."
+      ],
+      "notSatisfiedBy": "The static projection or its unit-test expectations."
+    },
+    {
+      "id": "ENT-01",
+      "area": "Entropy and prime-density measurement",
+      "status": "open",
+      "primaryReviewerTarget": "@archimedes",
+      "acceptanceEvidence": [
+        "Independently calculate symbol frequencies, Shannon entropy, confidence method, and prime-density definition from reproduced outputs.",
+        "Retain a signed measurement log and hashed input/output artifacts without exposing any secret material.",
+        "For an exactly four-symbol output alphabet, reject any entropy result above 2 bits per symbol and reject the 95.11% prime-density claim unless a separately defined, independently measured population is identified."
+      ],
+      "notSatisfiedBy": "The invalid 2.3964-bit or 95.11% claims."
+    },
+    {
+      "id": "HKDF-01",
+      "area": "HKDF conformance",
+      "status": "open",
+      "primaryReviewerTarget": "@archimedes",
+      "acceptanceEvidence": [
+        "Test Extract and Expand against RFC 5869 Appendix A SHA-256 vectors, including the published PRK and OKM values.",
+        "Test empty-salt handling, domain-separation labels, output lengths at the RFC limit of 255 times HashLen, and rejection beyond that limit.",
+        "Review all test artifacts as conformance evidence only, not evidence that the input source is unpredictable."
+      ],
+      "notSatisfiedBy": "Static similarity to the RFC construction."
+    },
+    {
+      "id": "SEED-01",
+      "area": "Public test vector versus secure seeding",
+      "status": "open",
+      "primaryReviewerTarget": "infrastructure",
+      "acceptanceEvidence": [
+        "Keep the default deterministic seed limited to reproducible public testing and never label derived output as private-key material.",
+        "For any approved fresh-seed audit, establish OS CSPRNG provenance, 32-byte generation, access control, command-history handling, encrypted retention or approved destruction, and an audit identifier that does not disclose the seed.",
+        "Perform a separate review of runtime, host, and operator controls; do not infer them from the existence of a fresh-seed option."
+      ],
+      "notSatisfiedBy": "A default public vector, source inspection, or an unhashed seed record."
+    },
+    {
+      "id": "SMP-01",
+      "area": "Sampler distribution",
+      "status": "open",
+      "primaryReviewerTarget": "@archimedes",
+      "acceptanceEvidence": [
+        "Verify matrix rejection sampling modulo q and quantify rejection behavior in independently logged trials.",
+        "Verify the mapped two-bit sampler has the documented support and probabilities, then predeclare statistical tests, sample sizes, and pass/fail thresholds for secret and error draws.",
+        "Compare the sampler and parameterization to the intended protocol; if ML-KEM is claimed, use FIPS 203 requirements rather than treating this toy sampler as interchangeable."
+      ],
+      "notSatisfiedBy": "The label centered-binomial-style or bounded residuals alone."
+    },
+    {
+      "id": "KAN-01",
+      "area": "Kannan embedding and secret recovery",
+      "status": "open",
+      "primaryReviewerTarget": "@archimedes",
+      "acceptanceEvidence": [
+        "Independently review basis construction, centering convention, embedding scale, and the exact planted-secret plus bounded-residual recovery predicate.",
+        "Run an approved parameter-and-seed matrix under isolated controls and preserve environment/dependency hashes, timing, candidate counts, and recovery outcomes without raw secret disclosure.",
+        "State results as bounded toy-instance observations only; do not extrapolate them to ML-KEM or general LWE security."
+      ],
+      "notSatisfiedBy": "A single run, any timing number, or code that can emit recovered=true."
+    },
+    {
+      "id": "RED-01",
+      "area": "LLL versus BKZ evidence",
+      "status": "open",
+      "primaryReviewerTarget": "@archimedes",
+      "acceptanceEvidence": [
+        "Label all current evidence LLL-only.",
+        "If BKZ is proposed, add separately reviewed code, explicit block sizes and stopping rules, dependency/version records, seed policy, and independent reproducible logs before any BKZ claim.",
+        "Keep LLL and BKZ outcomes disaggregated; neither is a security proof."
+      ],
+      "notSatisfiedBy": "The present harness, which contains no BKZ invocation or result."
+    },
+    {
+      "id": "PQC-01",
+      "area": "PQC designation and FIPS 203 boundary",
+      "status": "open",
+      "primaryReviewerTarget": "independent cryptography reviewer",
+      "acceptanceEvidence": [
+        "Demonstrate the actual ML-KEM algorithms, parameter-set behavior, test vectors, interfaces, and validation scope required for any FIPS 203 conformance statement.",
+        "Obtain an independent written security assessment that addresses the exact implemented system, assumptions, side channels, and deployment context.",
+        "Until then, retain research-input-only labeling and the project's prohibition on quantum-secure, private-key, maximum-entropy, impenetrable, or qualified-LWE claims."
+      ],
+      "notSatisfiedBy": "Use of q=3329, HKDF, a lattice embedding, a deterministic generator, or a toy LWE harness."
+    },
+    {
+      "id": "SEP-01",
+      "area": "PQC versus lattice/materials separation",
+      "status": "open",
+      "primaryReviewerTarget": "infrastructure",
+      "acceptanceEvidence": [
+        "Maintain a separately scoped lattice/materials package with independent provenance, access controls, reviewer targets, and acceptance record if such evidence is needed.",
+        "Do not merge or cross-credit physical, geometry, manufacturing, Dynamic Root, or other restricted evidence into PQC acceptance."
+      ],
+      "notSatisfiedBy": "This PQC package."
+    }
+  ],
+  "acceptanceRule": "Every item remains open until its stated evidence is independently reviewed and a dated written approval is added by the named reviewer target. This JSON itself grants no approval."
+}

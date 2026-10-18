@@ -1,0 +1,50 @@
+{
+  "packageId": "AXI-LATTICE-MATERIALS-EVIDENCE-20261018-v1",
+  "observedAtUtc": "2026-10-18T04:12:25.553Z",
+  "sources": [
+    {
+      "sourcePath": "docs/vault-2730001-geometry-identification.md",
+      "fileBytes": 12429,
+      "sha256": "1c54f1ef9c4e7f8d90a6b1d3472c1cdbe0b2c29ba0ba3f2b409274838e3d6e76",
+      "hashScope": "Current local source/report file only; not underlying Vault artifact bytes.",
+      "bytesIncludedInPackage": false
+    },
+    {
+      "sourcePath": "docs/vault-2730001-geometry-identification.json",
+      "fileBytes": 44602,
+      "sha256": "a40d5932f2079c4ba3c50a966405b8999e781fef918032216309f7c959fd1027",
+      "hashScope": "Current local source/report file only; not underlying Vault artifact bytes.",
+      "bytesIncludedInPackage": false
+    },
+    {
+      "sourcePath": "docs/lattice-source-recovery-specification-comparison.md",
+      "fileBytes": 14062,
+      "sha256": "d601f25a7f9efb49119eff2b22f500738ff7aaafff4f823e9bc19ae49573d413",
+      "hashScope": "Current local source/report file only; not underlying Vault artifact bytes.",
+      "bytesIncludedInPackage": false
+    },
+    {
+      "sourcePath": "docs/companion-live-review-lattice-engineer.md",
+      "fileBytes": 5918,
+      "sha256": "c439d9e80af3a9d88e0565ed72d001f7091e2899a6aff2e846a08795dc97154c",
+      "hashScope": "Current local source/report file only; not underlying Vault artifact bytes.",
+      "bytesIncludedInPackage": false
+    },
+    {
+      "sourcePath": "docs/source-baseline-review-lattice-engineer.md",
+      "fileBytes": 5344,
+      "sha256": "48066240b4389c9b5250a407152abd952cd17ef137ac1c4a8823584210bd2f1b",
+      "hashScope": "Current local source/report file only; not underlying Vault artifact bytes.",
+      "bytesIncludedInPackage": false
+    },
+    {
+      "sourcePath": "docs/source-baseline-review-archimedes.md",
+      "fileBytes": 5031,
+      "sha256": "6aef0f4ca538656305eaa8de0cb5c5cef02f4f5924f82f659cf4469f25a92d72",
+      "hashScope": "Current local source/report file only; not underlying Vault artifact bytes.",
+      "bytesIncludedInPackage": false
+    }
+  ],
+  "sourcesExecuted": false,
+  "sourceBranchProvenanceIndependentlyVerified": false
+}

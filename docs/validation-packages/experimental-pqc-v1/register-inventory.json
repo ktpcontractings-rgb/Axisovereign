@@ -1,0 +1,59 @@
+{
+  "packageKind": "experimental-pqc-v1",
+  "version": "1.0.0",
+  "createdAtUtc": "2026-10-18T04:12:25.553Z",
+  "ownerId": 1,
+  "registerVersion": "MER-2026-10-17-v1",
+  "inventoryScope": "Owner-scoped current register metadata only; not an exhaustive historical artifact inventory.",
+  "routingBasis": "Current productLine classification; filename classification is not domain or technical acceptance.",
+  "includedProductLines": [
+    "cryptographic"
+  ],
+  "candidateCount": 3,
+  "recordCount": 2,
+  "omittedCount": 1,
+  "originalBytesRetrieved": false,
+  "artifactsExecuted": false,
+  "historicalIntegrityClaimsRevalidated": false,
+  "externalRelease": false,
+  "records": [
+    {
+      "registerRecordId": 169,
+      "sourceKey": "vault_document:1980001",
+      "sourceKind": "vault_document",
+      "sourceId": 1980001,
+      "sourceFamily": "vault_document",
+      "productLine": "cryptographic",
+      "title": "kannan_lwe_audit__1_.py",
+      "recordStatus": "pending_review",
+      "evidenceLabel": "open_evidence_gap",
+      "artifactVaultDocumentId": 1980001,
+      "classification": "internal",
+      "recordedArtifactSha256": "3180ea68ea5d5e9b0df825127d8d76897dcafa1bb5ffb1a335f9151f849910d7",
+      "recordedEntryHash": "bd0d167c7a4136bb5e4f0043118182615865f2ce50b60e8347dc2e1f66181477",
+      "managedAvailabilityAtSnapshot": "managed",
+      "vaultStatusAtSnapshot": "pending",
+      "sourceBytesIncluded": false,
+      "currentArtifactByteHashRecomputed": false
+    },
+    {
+      "registerRecordId": 163,
+      "sourceKey": "vault_document:1890001",
+      "sourceKind": "vault_document",
+      "sourceId": 1890001,
+      "sourceFamily": "vault_document",
+      "productLine": "cryptographic",
+      "title": "kannan_lwe_audit.py",
+      "recordStatus": "pending_review",
+      "evidenceLabel": "open_evidence_gap",
+      "artifactVaultDocumentId": 1890001,
+      "classification": "internal",
+      "recordedArtifactSha256": "3180ea68ea5d5e9b0df825127d8d76897dcafa1bb5ffb1a335f9151f849910d7",
+      "recordedEntryHash": "4c61a839ce53642274957392b4c4dfd7de2d9b497c05f8c778d1ba0deb8b7587",
+      "managedAvailabilityAtSnapshot": "managed",
+      "vaultStatusAtSnapshot": "pending",
+      "sourceBytesIncluded": false,
+      "currentArtifactByteHashRecomputed": false
+    }
+  ]
+}

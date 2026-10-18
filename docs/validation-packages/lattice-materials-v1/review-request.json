@@ -1,0 +1,12 @@
+{
+  "packageId": "AXI-LATTICE-MATERIALS-EVIDENCE-20261018-v1",
+  "status": "proposed",
+  "requestedReviewerSlugs": [
+    "lattice-engineer",
+    "archimedes"
+  ],
+  "actualAcknowledgmentRecorded": false,
+  "approvalGranted": false,
+  "requestedAction": "Review package completeness, provenance and domain-specific acceptance gaps; record a separate actual response bound to the package and manifest hashes. Do not treat this request as an acknowledgment or approval.",
+  "reviewBoundary": "Internal-only evidence packaging; no external release, source execution, geometry repair, fabrication, licensing, legal or technical approval."
+}

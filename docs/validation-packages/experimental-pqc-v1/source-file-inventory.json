@@ -1,0 +1,43 @@
+{
+  "packageId": "AXI-PQC-VALIDATION-20261018-v1",
+  "observedAtUtc": "2026-10-18T04:12:25.553Z",
+  "sources": [
+    {
+      "sourcePath": "server/cryptologyValidation.ts",
+      "fileBytes": 998,
+      "sha256": "74121d874353e5aa926f2db36bf24e69854b549da1660a24505f9b685a88338d",
+      "hashScope": "Current local source/report file only; not underlying Vault artifact bytes.",
+      "bytesIncludedInPackage": false
+    },
+    {
+      "sourcePath": "server/cryptologyValidation.test.ts",
+      "fileBytes": 1609,
+      "sha256": "11cc308962b25e46a5c48670dff3d73af840d2402418ab54c0df1e9d0d5a2edb",
+      "hashScope": "Current local source/report file only; not underlying Vault artifact bytes.",
+      "bytesIncludedInPackage": false
+    },
+    {
+      "sourcePath": "scripts/kannan_lwe_audit.py",
+      "fileBytes": 9563,
+      "sha256": "3180ea68ea5d5e9b0df825127d8d76897dcafa1bb5ffb1a335f9151f849910d7",
+      "hashScope": "Current local source/report file only; not underlying Vault artifact bytes.",
+      "bytesIncludedInPackage": false
+    },
+    {
+      "sourcePath": "scripts/requirements-kannan-audit.txt",
+      "fileBytes": 47,
+      "sha256": "c49a6e3168ea5164f5949a8e04b01e81544847d1ebc719de7e5991875ddb8757",
+      "hashScope": "Current local source/report file only; not underlying Vault artifact bytes.",
+      "bytesIncludedInPackage": false
+    },
+    {
+      "sourcePath": "docs/schedule-split-validation-gates.md",
+      "fileBytes": 3844,
+      "sha256": "50732789a09dd1a658f63e98b9c3266c2e6c7d6cb912fe8ce9236b51408548c0",
+      "hashScope": "Current local source/report file only; not underlying Vault artifact bytes.",
+      "bytesIncludedInPackage": false
+    }
+  ],
+  "sourcesExecuted": false,
+  "sourceBranchProvenanceIndependentlyVerified": false
+}
