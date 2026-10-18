@@ -631,6 +631,29 @@ export async function listMasterEvidenceRegister(ownerId: number, filters?: { re
   return db.select().from(masterEvidenceRegister).where(masterEvidencePredicate(ownerId, filters)).orderBy(desc(masterEvidenceRegister.id));
 }
 
+export async function listMasterEvidenceRegisterPage(ownerId: number, filters: { registerVersion?: string; productTrack?: MasterEvidenceProductTrack; recordStatus?: MasterEvidenceRecordStatus; evidenceLabel?: MasterEvidenceLabel }, page: number, pageSize: number) {
+  const db = await getDb();
+  const safePageSize = Math.min(100, Math.max(10, pageSize));
+  const safePage = Math.max(1, page);
+  if (!db) return { records: [], page: safePage, pageSize: safePageSize, total: 0, totalPages: 0 };
+  const predicate = masterEvidencePredicate(ownerId, filters);
+  const [records, totalRows] = await Promise.all([
+    db.select().from(masterEvidenceRegister).where(predicate).orderBy(desc(masterEvidenceRegister.id)).limit(safePageSize).offset((safePage - 1) * safePageSize),
+    db.select({ total: count() }).from(masterEvidenceRegister).where(predicate),
+  ]);
+  const total = Number(totalRows[0]?.total ?? 0);
+  return { records, page: safePage, pageSize: safePageSize, total, totalPages: Math.ceil(total / safePageSize) };
+}
+
+export async function getMasterEvidenceRegisterSummary(ownerId: number, filters: { registerVersion?: string; productTrack?: MasterEvidenceProductTrack; recordStatus?: MasterEvidenceRecordStatus; evidenceLabel?: MasterEvidenceLabel }) {
+  const rows = await listMasterEvidenceRegister(ownerId, filters);
+  return {
+    total: rows.length,
+    labelCounts: rows.reduce<Record<string, number>>((counts, row) => { counts[row.evidenceLabel] = (counts[row.evidenceLabel] ?? 0) + 1; return counts; }, {}),
+    trackStatusCounts: rows.reduce<Record<string, number>>((counts, row) => { const key = `${row.productTrack}:${row.recordStatus}`; counts[key] = (counts[key] ?? 0) + 1; return counts; }, {}),
+  };
+}
+
 export async function populateMasterEvidenceRegister(ownerId: number, registerVersion = "MER-2026-10-17-v1") {
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");

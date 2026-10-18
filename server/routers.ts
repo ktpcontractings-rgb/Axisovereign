@@ -79,6 +79,8 @@ import {
   listLicensePackageWorkItems,
   listMachineSpecificGcodeReviews,
   listMasterEvidenceRegister,
+  listMasterEvidenceRegisterPage,
+  getMasterEvidenceRegisterSummary,
   listBoardroomProposals,
   listEngineeringJobContracts,
   listEngineeringOutputReviews,
@@ -815,9 +817,17 @@ const masterEvidenceRouter = router({
     productTrack: z.enum(["lattice", "materials", "cryptographic", "medical", "inspection", "secure_documents"]).optional(),
     recordStatus: z.enum(["active", "superseded", "duplicate", "withdrawn", "pending_review"]).optional(),
     evidenceLabel: z.enum(["byte_integrity_verified_claim_unvalidated", "previously_reviewed_byte_check_pending", "source_provided_claim", "open_evidence_gap"]).optional(),
+    page: z.number().int().min(1).optional(),
+    pageSize: z.number().int().min(10).max(100).optional(),
   }).optional()).query(async ({ ctx, input }) => {
-    return listMasterEvidenceRegister(ctx.user.id, { registerVersion: input?.registerVersion ?? MASTER_EVIDENCE_REGISTER_VERSION, productTrack: input?.productTrack, recordStatus: input?.recordStatus, evidenceLabel: input?.evidenceLabel });
+    return listMasterEvidenceRegisterPage(ctx.user.id, { registerVersion: input?.registerVersion ?? MASTER_EVIDENCE_REGISTER_VERSION, productTrack: input?.productTrack, recordStatus: input?.recordStatus, evidenceLabel: input?.evidenceLabel }, input?.page ?? 1, input?.pageSize ?? 25);
   }),
+  summary: adminProcedure.input(z.object({
+    registerVersion: z.string().trim().max(32).optional(),
+    productTrack: z.enum(["lattice", "materials", "cryptographic", "medical", "inspection", "secure_documents"]).optional(),
+    recordStatus: z.enum(["active", "superseded", "duplicate", "withdrawn", "pending_review"]).optional(),
+    evidenceLabel: z.enum(["byte_integrity_verified_claim_unvalidated", "previously_reviewed_byte_check_pending", "source_provided_claim", "open_evidence_gap"]).optional(),
+  }).optional()).query(async ({ ctx, input }) => getMasterEvidenceRegisterSummary(ctx.user.id, { registerVersion: input?.registerVersion ?? MASTER_EVIDENCE_REGISTER_VERSION, productTrack: input?.productTrack, recordStatus: input?.recordStatus, evidenceLabel: input?.evidenceLabel })),
   populate: adminProcedure.mutation(async ({ ctx }) => {
     return populateMasterEvidenceRegister(ctx.user.id, MASTER_EVIDENCE_REGISTER_VERSION);
   }),
