@@ -21,6 +21,17 @@ The system must not describe an unsimulated or untested geometry as certified, p
 - CalculiX 2.21: optional study-deck execution only; execution is opt-in and does not create acceptance evidence by itself.
 - SHA-256: deterministic provenance for every input and generated output.
 
+## Controlled study controls
+
+The pipeline now loads four hashed, revision-controlled control files before it can generate a CalculiX deck or run CalculiX:
+
+- `engineering/ti-6al-4v-study-card-v1.json` — linear-elastic internal study input: 113.8 GPa midpoint modulus, Poisson ratio 0.31, density 4.42 g/cm³. Yield and ultimate strength remain unset because lot, process, orientation, and heat-treatment data are not established.
+- `engineering/mesh-acceptance-v1.json` — hard gates: at least 100 tetrahedra, zero zero-volume or negative-volume elements, minimum scaled Jacobian 0.20, maximum edge aspect ratio 8.0, and zero boundary edges for a volume-ready surface.
+- `engineering/compression-boundary-conditions-v1.json` — bottom face fully fixed; top face laterally restrained and driven by -0.10 mm global-Z displacement; friction and platen contact are explicitly not modeled in this screening study.
+- `engineering/mesh-convergence-plan-v1.json` — three runs at 2.0, 1.5, and 1.0 mm target size using identical material, boundary, solver, and output settings. Successive changes in reaction force, peak von Mises stress, displacement, and strain energy must each be at most 5%.
+
+These controls are approved for an internal screening study only. A failed mesh gate blocks deck generation and solver execution. A passing study still does not establish material qualification, physical correlation, manufacturing readiness, or a 15,000 PSI result.
+
 ## Current controlled record
 
 Archie’s initial manifest contains five local engineering/document files totaling 17,109,368 bytes. Five corresponding hash records were inserted into the owner-scoped Master Evidence Register under IDs 150001–150005. They remain `pending_review`, internal-only, and non-qualifying.

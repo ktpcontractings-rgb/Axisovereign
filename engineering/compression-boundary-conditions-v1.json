@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "boundaryConditionId": "AXI-COMPRESSION-BC-V1",
+  "revision": "v1.0",
+  "status": "approved_for_internal_study",
+  "units": "N-mm-MPa-tonne",
+  "analysis": "quasi-static linear-elastic compression screening",
+  "fixtureModel": "rigid parallel platens represented by top/bottom node sets; platen friction is not modeled in v1",
+  "bottomFace": {
+    "selection": "nodes at global minimum Z within geometric tolerance",
+    "constraints": ["Ux=0", "Uy=0", "Uz=0"]
+  },
+  "topFace": {
+    "selection": "nodes at global maximum Z within geometric tolerance",
+    "constraints": ["Ux=0", "Uy=0"],
+    "loadControl": "prescribed Uz displacement, negative global Z",
+    "displacementMm": 0.10
+  },
+  "rigidBodyControl": "bottom and top face constraints remove rigid-body translation; no rotational constraint beyond face-node coupling is assumed",
+  "contact": "not modeled; this is a screening deck, not a fixture-correlated test model",
+  "loadCases": ["elastic-screening-0.10mm"],
+  "prohibitedClaims": ["compressive strength", "buckling load", "15,000 PSI capacity", "physical test correlation"],
+  "mandatoryBoundary": "Byte-integrity verified; technical claim unvalidated — pending FEA correlation and physical test data."
+}

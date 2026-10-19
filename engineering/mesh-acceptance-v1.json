@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "acceptanceId": "TETRA-MESH-COMPRESSION-V1",
+  "revision": "v1.0",
+  "status": "approved_for_internal_study",
+  "units": "mm",
+  "elementType": "C3D4",
+  "hardGates": {
+    "volumeElementsMinimum": 100,
+    "zeroVolumeElementsMaximum": 0,
+    "negativeVolumeElementsMaximum": 0,
+    "duplicateElementIdsMaximum": 0,
+    "orphanNodesMaximum": 0,
+    "minScaledJacobianMinimum": 0.20,
+    "maxAspectRatioMaximum": 8.0,
+    "surfaceBoundaryEdgesMaximum": 0
+  },
+  "reviewMetrics": ["element-count", "element-volume", "scaled-jacobian", "aspect-ratio", "free-edges", "duplicate-elements", "orphan-nodes"],
+  "failureAction": "block_calculix_and_return_mesh_review_required",
+  "notEvidenceOf": ["mesh convergence", "physical validity", "manufacturing quality", "strength qualification"],
+  "mandatoryBoundary": "Byte-integrity verified; technical claim unvalidated — pending FEA correlation and physical test data."
+}

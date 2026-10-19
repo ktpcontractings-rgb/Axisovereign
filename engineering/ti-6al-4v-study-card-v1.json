@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "materialId": "TI-6AL-4V-GRADE-5-ELASTIC-STUDY",
+  "revision": "v1.0",
+  "status": "controlled_internal_study_input",
+  "classification": "internal-only",
+  "units": "N-mm-MPa-tonne",
+  "temperatureC": 20,
+  "formAndCondition": "Generic Ti-6Al-4V baseline; product form, heat treatment, texture, build orientation, and lot are unspecified.",
+  "elastic": {
+    "youngsModulusMPa": 113800,
+    "youngsModulusRangeMPa": [107000, 122000],
+    "poissonsRatio": 0.31,
+    "shearModulusMPa": 43000,
+    "densityTonnesPerMm3": 4.42e-9
+  },
+  "strength": {
+    "yieldStrengthMPa": null,
+    "ultimateStrengthMPa": null,
+    "status": "not_assigned_without_lot_process_and_condition_data"
+  },
+  "solverUse": {
+    "allowed": true,
+    "purpose": "linear-elastic internal study deck only",
+    "plasticity": false,
+    "temperatureDependence": false,
+    "anisotropy": false,
+    "fatigue": false,
+    "notEvidenceOf": ["material qualification", "strength certification", "15,000 PSI validation", "production release"]
+  },
+  "provenance": {
+    "primarySource": "TIMETAL 6-4, TIMET technical datasheet, physical properties table",
+    "sourceUrls": [
+      "https://www.timet.com/documents/datasheets/alpha-and-beta-alloys/timetal-6-4.pdf",
+      "https://www.timet.com/assets/local/documents/technicalmanuals/TIMETAL_6-4_Properties.pdf",
+      "https://ntrs.nasa.gov/api/citations/19720022814/downloads/19720022814.pdf"
+    ],
+    "sourceNotes": "TIMET reports room-temperature Young's modulus 107–122 GPa, Poisson ratio 0.31, and density 4.42 g/cm3. The selected 113.8 GPa value is an internal midpoint study input, not a design allowable. NASA technical data reports a design E value of 112 GPa and density 4.424 g/cm3."
+  },
+  "mandatoryBoundary": "Byte-integrity verified; technical claim unvalidated — pending FEA correlation and physical test data."
+}

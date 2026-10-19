@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "planId": "AXI-MESH-CONVERGENCE-V1",
+  "revision": "v1.0",
+  "status": "approved_for_internal_study",
+  "studyType": "three-level global tetrahedral refinement",
+  "targetMeshSizesMm": [2.0, 1.5, 1.0],
+  "requiredRuns": 3,
+  "comparisonQuantities": ["reaction-force-total", "maximum-von-mises-stress", "maximum-displacement", "total-strain-energy"],
+  "acceptanceRules": {
+    "successiveQuantityChangeMaximumPercent": 5.0,
+    "sameMaterialCardAndBoundaryConditions": true,
+    "sameSolverSettings": true,
+    "sameOutputRequest": true,
+    "allMeshAcceptanceGatesMustPass": true
+  },
+  "runOrder": ["coarse", "medium", "fine"],
+  "stopConditions": ["any mesh hard gate fails", "solver nonconvergence", "material or boundary input changes", "geometry changes"],
+  "requiredRecord": "Each run must retain input hashes, pipeline receipt, solver return code, output hashes, and reviewer disposition.",
+  "notEvidenceOf": ["physical correlation", "material qualification", "production readiness", "15,000 PSI validation"],
+  "mandatoryBoundary": "Byte-integrity verified; technical claim unvalidated — pending FEA correlation and physical test data."
+}
