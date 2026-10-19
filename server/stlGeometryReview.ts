@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 
 export const STL_REVIEW_VERSION = "axi-bounded-stl-review/1.0.0";
-const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_BYTES = 25 * 1024 * 1024;
 const MAX_FACETS = 100_000;
 type Vec3 = [number, number, number];
 type Facet = { normal: Vec3; vertices: [Vec3, Vec3, Vec3] };
@@ -12,7 +12,7 @@ const cross = (a: Vec3, b: Vec3): Vec3 => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b
 const dot = (a: Vec3, b: Vec3) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const key = (v: Vec3) => v.map(n => Object.is(n,-0) ? 0 : n).join(",");
 function parse(bytes: Buffer): {encoding: "binary-little-endian" | "ascii"; facets: Facet[]; binaryAttributeNonzeroCount: number} {
-  if (bytes.length < 1 || bytes.length > MAX_BYTES) throw new StlGeometryError("STL exceeds the 5-MB bound or is empty.");
+  if (bytes.length < 1 || bytes.length > MAX_BYTES) throw new StlGeometryError("STL exceeds the 25-MB engineering bound or is empty.");
   if (bytes.length >= 84) {
     const count = bytes.readUInt32LE(80);
     if (84 + 50 * count === bytes.length) {

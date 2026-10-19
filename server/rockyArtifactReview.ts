@@ -8,7 +8,7 @@ import { storageGet } from "./storage";
 import { analyzeStlGeometry, StlGeometryError } from "./stlGeometryReview";
 import { readBoundedZip, ZIP_REVIEW_VERSION } from "./boundedZipReview";
 
-const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_BYTES = 25 * 1024 * 1024;
 const MAX_EXCERPT = 4_000;
 const MAX_PDF_PAGES = 1000;
 const TEXT_EXT = new Set(["txt", "md", "csv", "tsv", "json", "xml", "html", "py", "ts", "tsx", "js", "log", "yaml", "yml"]);
@@ -33,7 +33,7 @@ export function verifiedArtifactBytes(buffer: Buffer, expectedHash: string, decl
 }
 
 export async function getBoundedBytes(key: string, declaredSize: number) {
-  if (!key || declaredSize < 1 || declaredSize > MAX_BYTES) throw new RockyArtifactError("unavailable", "Artifact cannot be opened within the 5-MB inspection limit.");
+  if (!key || declaredSize < 1 || declaredSize > MAX_BYTES) throw new RockyArtifactError("unavailable", "Artifact cannot be opened within the 25-MB engineering inspection limit.");
   const { url } = await storageGet(key);
   const response = await fetch(url, { signal: AbortSignal.timeout(15_000) });
   if (!response.ok || !response.body) throw new RockyArtifactError("unavailable", "Managed object could not be retrieved.");
@@ -110,7 +110,7 @@ export async function extractArtifactText(buffer: Buffer, fileName: string, file
     return { extractionStatus: "zip-bounded-member-review" as const, excerpt: null, pages: 1, page,
       archive: { parserVersion: ZIP_REVIEW_VERSION, entryCount: entries.length, reviewedMemberCount: reviewed,
         expandedByteSize: entries.reduce((sum, entry) => sum + entry.byteSize, 0), crc32Verified: true, members,
-        boundary: "At most 100 entries, 5 MB total expanded bytes, 12 reviewed members, first PDF page only, 8000 excerpt characters. No filesystem extraction, member execution, nested archive expansion, repair or engineering qualification." } };
+        boundary: "At most 100 entries, 25 MB total expanded bytes, 12 reviewed members, first PDF page only, 8000 excerpt characters. No filesystem extraction, member execution, nested archive expansion, repair or engineering qualification." } };
   }
   if (ext === "stl" || ["model/stl", "application/sla"].includes(mime)) {
     try {

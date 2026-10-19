@@ -1,5 +1,5 @@
 {
   "extends": "../tsconfig.json",
-  "include": ["snapshot-validation-package-inventories-20261018.ts", "register-validation-packages-20261018.ts", "generate-expanded-validation-packages-20261018.ts", "register-expanded-validation-packages-20261018.ts", "register-historical-evidence-index-20261018.ts", "route-verified-lattice-package-20261018.ts"],
+  "include": ["snapshot-validation-package-inventories-20261018.ts", "register-validation-packages-20261018.ts", "generate-expanded-validation-packages-20261018.ts", "register-expanded-validation-packages-20261018.ts", "register-historical-evidence-index-20261018.ts", "route-verified-lattice-package-20261018.ts", "register-kael-managed-engineering-package-20261019.ts"],
   "exclude": ["../node_modules", "../dist"]
 }

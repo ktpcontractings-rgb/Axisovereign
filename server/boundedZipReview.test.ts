@@ -17,8 +17,8 @@ describe("bounded local ZIP member review",()=>{
   const corrupt=await fixture("a.txt","payload","STORE");const start=30+corrupt.readUInt16LE(26)+corrupt.readUInt16LE(28);corrupt[start]^=1;expect(()=>readBoundedZip(corrupt)).toThrow("CRC");
   expect(()=>readBoundedZip(corrupt.subarray(0,30))).toThrow();
  });
- it("rejects decompression bombs and declared size inconsistencies before releasing members",async()=>{
-  const bomb=await fixture("bomb.txt","x".repeat(5*1024*1024+1));expect(()=>readBoundedZip(bomb)).toThrow("expanded-byte budget");
+   it("rejects decompression bombs and declared size inconsistencies before releasing members",async()=>{
+  const bomb=await fixture("bomb.txt","x".repeat(25*1024*1024+1));expect(()=>readBoundedZip(bomb)).toThrow("expanded-byte budget");
   const mismatch=await fixture();const central=mismatch.indexOf(Buffer.from([0x50,0x4b,0x01,0x02]));mismatch.writeUInt32LE(1,central+24);expect(()=>readBoundedZip(mismatch)).toThrow();
  });
  it("returns bounded member metadata, hashes and local geometry with no raw mesh or nested expansion",async()=>{

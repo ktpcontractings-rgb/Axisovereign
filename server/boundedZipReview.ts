@@ -1,7 +1,7 @@
 import { inflateRawSync } from "node:zlib";
 
 export const ZIP_REVIEW_VERSION = "axi-bounded-zip-review/1.0.0";
-const MAX_BYTES = 5 * 1024 * 1024;
+const MAX_BYTES = 25 * 1024 * 1024;
 const MAX_ENTRIES = 100;
 export class ZipReviewError extends Error {}
 export function zipCrc32(bytes: Buffer) {
