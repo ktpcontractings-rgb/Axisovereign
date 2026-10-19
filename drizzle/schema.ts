@@ -136,6 +136,23 @@ export const boardroomMessages = mysqlTable("boardroom_messages", {
   originalCreatedAt: timestamp("originalCreatedAt"),
 });
 
+/** Durable, bounded Boardroom transport history; token chunks are intentionally not stored. */
+export const boardroomSocketEvents = mysqlTable("boardroom_socket_events", {
+  id: int("id").autoincrement().primaryKey(),
+  ownerId: int("ownerId").notNull(),
+  sessionId: int("sessionId").notNull(),
+  eventType: varchar("eventType", { length: 64 }).notNull(),
+  label: varchar("label", { length: 128 }).notNull(),
+  detail: text("detail").notNull(),
+  agentSlug: varchar("agentSlug", { length: 64 }),
+  relatedHandoffId: int("relatedHandoffId"),
+  evidenceRef: varchar("evidenceRef", { length: 512 }),
+  eventHash: varchar("eventHash", { length: 64 }).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, table => ({
+  boardroomSocketEventsOwnerSessionCreated: index("boardroom_socket_events_owner_session_created").on(table.ownerId, table.sessionId, table.createdAt),
+}));
+
 /** Human-authored working record; never an autonomous or authoritative decision. */
 export const boardroomProposals = mysqlTable("boardroom_proposals", {
   id: int("id").autoincrement().primaryKey(),

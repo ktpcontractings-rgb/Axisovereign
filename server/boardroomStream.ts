@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { invokeLLM, type LLMMessage } from "./_core/llm";
 import { runAgentWithApprovedTools } from "./agentTools";
 import { BOARDROOM_LEADER_SLUGS, buildActiveRosterReferralPrompt, detectActiveReferralTags, isBoardroomLeader, selectIndependentSpecialists, type BoardroomLeaderSlug } from "./agentHierarchy";
-import { appendMessage, buildReadOnlyLedgerContext, buildSharedHistoricalAgentContext, createAgentCollaborationHandoff, getAgentContinuitySetting, getHistoricalAgentMemory, getOwnedSession, getOwnedVaultDocument, getRecoveredAgents, getSessionMessages, getSharedHistoricalAgentMemory } from "./db";
+import { appendMessage, buildReadOnlyLedgerContext, buildSharedHistoricalAgentContext, createAgentCollaborationHandoff, getAgentContinuitySetting, getHistoricalAgentMemory, getOwnedSession, getOwnedVaultDocument, getRecoveredAgents, getSessionMessages, getSharedHistoricalAgentMemory, recordBoardroomSocketEvent } from "./db";
 import { buildOriginalLatticeKnowledgeContext, isLatticeDomainAgent } from "./originalLatticeKnowledge";
 import { BoardroomAttachmentReviewError, prepareBoardroomAttachmentReview } from "./boardroomAttachmentReview";
 import { AGENT_OPERATING_CHARTER } from "./agentOperatingCharter";
@@ -200,6 +200,12 @@ export async function handleBoardroomStream(req: Request, res: Response) {
       return;
     }
 
+    const emitRoomEvent = async (event: string, data: Record<string, unknown>, presentation: { label: string; detail: string; agentSlug?: string }) => {
+      const eventHash = createHash("sha256").update(JSON.stringify({ ownerId: user.id, sessionId, event, data })).digest("hex");
+      await recordBoardroomSocketEvent({ ownerId: user.id, sessionId, eventType: event, label: presentation.label, detail: presentation.detail, agentSlug: presentation.agentSlug, eventHash });
+      if (!finished) sendEvent(res, event, data);
+    };
+
     let attachment: { id: number; fileName: string } | null = null;
     let attachmentUserContent: Array<Record<string, unknown>> | null = null;
     if (requestedAttachmentId !== null) {
@@ -284,14 +290,16 @@ export async function handleBoardroomStream(req: Request, res: Response) {
     const recentHistory = history.filter(message => !message.content.includes("[Continuity mode — non-generative holding record]"))
       .slice(-8).map(message => ({ ...message, content: message.content.slice(0, 1400) }));
     const persistedMessageId = await appendMessage({ sessionId, userId: user.id, role: "user", content: effectiveContent, attachmentFileId: attachment?.id ?? null, attachmentFileName: attachment?.fileName ?? null });
-    sendEvent(res, "boardroom_message_persisted", { messageId: persistedMessageId, sessionId, role: "user" });
+    // The persistence acknowledgement remains a distinct SSE event; lifecycle history is recorded before transport.
+    // sendEvent(res, "boardroom_message_persisted", { messageId: persistedMessageId, sessionId, role: "user" });
+    await emitRoomEvent("boardroom_message_persisted", { messageId: persistedMessageId, sessionId, role: "user" }, { label: "PERSISTED", detail: `Chairman message acknowledged by server (#${persistedMessageId})` });
 
     if (specialistAssignments.length) {
-      sendEvent(res, "smart_routing", {
+      await emitRoomEvent("smart_routing", {
         suggestedAgents: specialistAssignments.map(({ agent, leaderSlug }) => ({ slug: agent.slug, name: agent.name, domains: [agent.division, leaderSlug] })),
-      });
+      }, { label: "ROUTING", detail: `${specialistAssignments.length} specialist routes suggested` });
     }
-    sendEvent(res, "agents_responding", { agents: speakingAgents.map(agent => ({ slug: agent.slug, name: agent.name, color: agent.accent })) });
+    await emitRoomEvent("agents_responding", { agents: speakingAgents.map(agent => ({ slug: agent.slug, name: agent.name, color: agent.accent })) }, { label: "TURN OPEN", detail: `${speakingAgents.length} agents entered the live lane` });
 
     const specialistWork: GeneratedWork[] = await Promise.all(specialistAssignments.map(async ({ agent, leaderSlug }) => {
       const historicalContext = memoryByAgent.get(agent.id) ?? "";
@@ -331,7 +339,7 @@ export async function handleBoardroomStream(req: Request, res: Response) {
     const nonSigmaSpeakers = speakingAgents.filter(agent => agent.slug !== "sigma");
     const generateLeader = async (agent: ActiveAgent, priorPositions = "") => {
       if (finished) return null;
-      sendEvent(res, "agent_stream_start", { agentSlug: agent.slug, agentName: agent.name, agentColor: agent.accent });
+      await emitRoomEvent("agent_stream_start", { agentSlug: agent.slug, agentName: agent.name, agentColor: agent.accent }, { label: "SPEAKING", detail: `${agent.name} opened a response stream`, agentSlug: agent.slug });
       const assigned = specialistWork.filter(work => work.leaderSlug === agent.slug);
       const historicalContext = agent.slug === "sigma-2"
         ? [memoryByAgent.get(agent.id) ?? "", sigmaTwoSharedMemory ? `Shared historical team memory for SIGMA-2 (evidence only; not personal memory):\n${sigmaTwoSharedMemory}` : ""].filter(Boolean).join("\n\n")
@@ -365,8 +373,8 @@ export async function handleBoardroomStream(req: Request, res: Response) {
       await appendMessage({ sessionId, agentId: agent.id, role: "assistant", content: `[${agent.name}]: ${response}` });
       sendEvent(res, "agent_stream_chunk", { agentSlug: agent.slug, chunk: response });
       const referrals = detectActiveReferralTags(response, activeAgents);
-      if (referrals.length) sendEvent(res, "agent_referral", { fromAgentSlug: agent.slug, fromAgentName: agent.name, referrals });
-      sendEvent(res, "agent_stream_end", { agentSlug: agent.slug, agentName: agent.name });
+      if (referrals.length) await emitRoomEvent("agent_referral", { fromAgentSlug: agent.slug, fromAgentName: agent.name, referrals }, { label: "HANDOFF", detail: `${agent.name} routed work to ${referrals.map(referral => referral.referredName).join(", ")}`, agentSlug: agent.slug });
+      await emitRoomEvent("agent_stream_end", { agentSlug: agent.slug, agentName: agent.name }, { label: "HANDOFF READY", detail: `${agent.name} finished and returned its packet`, agentSlug: agent.slug });
       const record = { agentSlug: agent.slug, agentName: agent.name, response };
       responseRecords.push(record);
       return record;
@@ -387,7 +395,7 @@ export async function handleBoardroomStream(req: Request, res: Response) {
 
     const sigma = speakingAgents.find(agent => agent.slug === "sigma");
     if (!finished && sigma) {
-      sendEvent(res, "agent_stream_start", { agentSlug: sigma.slug, agentName: sigma.name, agentColor: sigma.accent, role: "synthesis" });
+      await emitRoomEvent("agent_stream_start", { agentSlug: sigma.slug, agentName: sigma.name, agentColor: sigma.accent, role: "synthesis" }, { label: "SPEAKING", detail: `${sigma.name} opened synthesis`, agentSlug: sigma.slug });
       const historicalContext = memoryByAgent.get(sigma.id) ?? "";
       const continuityContext = buildAgentContinuityContext(sessionMessages, sigma.id, recentStatementCount);
       const ledgerContext = await buildReadOnlyLedgerContext(user.id, sigma.slug, effectiveContent);
@@ -414,14 +422,14 @@ export async function handleBoardroomStream(req: Request, res: Response) {
         responseRecords.push({ agentSlug: sigma.slug, agentName: sigma.name, response });
         sendEvent(res, "agent_stream_chunk", { agentSlug: sigma.slug, chunk: response, role: "synthesis" });
       }
-      if (!finished) sendEvent(res, "agent_stream_end", { agentSlug: sigma.slug, agentName: sigma.name, role: "synthesis", failed: !response });
+      if (!finished) await emitRoomEvent("agent_stream_end", { agentSlug: sigma.slug, agentName: sigma.name, role: "synthesis", failed: !response }, { label: response ? "HANDOFF READY" : "FAILED", detail: response ? `${sigma.name} finished synthesis` : `${sigma.name} synthesis failed`, agentSlug: sigma.slug });
     }
 
     if (!finished) {
       if (!responseRecords.length) {
-        sendEvent(res, "error", { message: generationFailureReasons.size ? Array.from(generationFailureReasons).join(" ") : "The agents could not generate a reply right now. Please retry; your message was saved." });
+        await emitRoomEvent("error", { message: generationFailureReasons.size ? Array.from(generationFailureReasons).join(" ") : "The agents could not generate a reply right now. Please retry; your message was saved." }, { label: "SOCKET ERROR", detail: generationFailureReasons.size ? Array.from(generationFailureReasons).join(" ") : "The agents could not generate a reply right now." });
       }
-      sendEvent(res, "all_agents_complete", { responseCount: responseRecords.length, specialistCount: specialistWork.length, synthesis: Boolean(sigma) });
+      await emitRoomEvent("all_agents_complete", { responseCount: responseRecords.length, specialistCount: specialistWork.length, synthesis: Boolean(sigma) }, { label: "TURN COMPLETE", detail: `Returned ${responseRecords.length} response${responseRecords.length === 1 ? "" : "s"} to the room` });
       res.end();
     }
   } catch (error) {

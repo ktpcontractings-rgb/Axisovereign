@@ -114,6 +114,17 @@ type TranscriptRecord = {
   archivedAt: Date;
 };
 
+type SocketEventRecord = {
+  id: number;
+  eventType: string;
+  label: string;
+  detail: string;
+  agentSlug: string | null;
+  relatedHandoffId: number | null;
+  evidenceRef: string | null;
+  createdAt: Date;
+};
+
 type AgentDirectoryEntry = {
   slug: string;
   name: string;
@@ -286,10 +297,12 @@ function CollaborationHandoffPanel({ handoffs, isLoading, onRetry, retryingId, r
       </div>
       <div className="space-y-1.5">
         {handoffs.slice(0, 4).map((handoff) => (
-          <div key={handoff.id} className="flex items-start gap-2 text-[10px] font-mono text-muted-foreground/80">
+          <div id={`handoff-${handoff.id}`} key={handoff.id} className="flex items-start gap-2 text-[10px] font-mono text-muted-foreground/80">
             <span className="text-cyan-300 shrink-0">{handoff.fromAgentSlug || "unknown"} → {handoff.toAgentSlug || "unknown"}</span>
             <span className="text-muted-foreground/50">[{handoff.collaborationType || "handoff"}/{handoff.status || "unknown"}]</span>
             <span className="min-w-0 flex-1 truncate">{handoff.objective || "No objective recorded"}</span>
+            <a href={`#handoff-${handoff.id}`} className="shrink-0 text-cyan-300/70 hover:text-cyan-200" title="Open review status">status</a>
+            <a href={`#evidence-${handoff.id}`} className="shrink-0 text-cyan-300/70 hover:text-cyan-200" title="Open linked evidence reference">evidence</a>
             {handoff.status === "blocked" && handoff.retry ? (() => {
               const retryAt = handoff.retry.nextRetryAt ? new Date(handoff.retry.nextRetryAt).getTime() : 0;
               const remainingSeconds = Math.max(0, Math.ceil((retryAt - Date.now()) / 1000));
@@ -307,6 +320,30 @@ function CollaborationHandoffPanel({ handoffs, isLoading, onRetry, retryingId, r
       <p className="mt-2 text-[9px] font-mono text-muted-foreground/40">Packet contents and Dynamic Root material remain withheld.</p>
     </div>
   );
+}
+
+function AgentPresencePanel({ agents, selectedAgents, streamingAgents, connected }: { agents: AgentDirectoryEntry[]; selectedAgents: string[]; streamingAgents: Map<string, StreamingAgent>; connected: boolean }) {
+  if (agents.length === 0) return null;
+  return <section className="mx-2 rounded-lg border border-border/30 bg-card/20 px-3 py-2" aria-label="Agent presence">
+    <div className="mb-2 flex items-center gap-2 text-[10px] font-mono font-bold tracking-wider text-muted-foreground"><Users className="h-3 w-3" /> AGENT PRESENCE <span className="ml-auto text-[9px] font-normal text-muted-foreground/50">{connected ? "room connected" : "room disconnected"}</span></div>
+    <div className="flex flex-wrap gap-1.5">
+      {agents.map((agent) => {
+        const status = streamingAgents.has(agent.slug) ? "busy" : selectedAgents.includes(agent.slug) ? "waiting" : connected ? "idle" : "offline";
+        const color = status === "busy" ? "bg-amber-400" : status === "waiting" ? "bg-cyan-400" : status === "idle" ? "bg-emerald-400" : "bg-zinc-500";
+        return <span key={agent.slug} className="inline-flex items-center gap-1 rounded border border-border/30 px-1.5 py-0.5 text-[9px] font-mono text-muted-foreground" title={`${agent.name}: ${status}`}><span className={`h-1.5 w-1.5 rounded-full ${color} ${status === "busy" ? "animate-pulse" : ""}`} />{agent.name.split(" ")[0]}<span className="text-muted-foreground/40">{status}</span></span>;
+      })}
+    </div>
+  </section>;
+}
+
+function SocketEventHistoryPanel({ events, isLoading }: { events: SocketEventRecord[]; isLoading: boolean }) {
+  if (isLoading || events.length === 0) return null;
+  return <section className="mx-2 rounded-lg border border-violet-500/20 bg-violet-500/[0.035] px-3 py-2" aria-label="Persistent Boardroom event history">
+    <div className="mb-2 flex items-center gap-2 text-[10px] font-mono font-bold tracking-wider text-violet-200"><Clock className="h-3 w-3" /> SOCKET EVENT HISTORY <span className="text-[9px] font-normal text-muted-foreground/50">persisted lifecycle events · newest first</span></div>
+    <div className="max-h-36 space-y-1 overflow-y-auto">
+      {events.slice(0, 12).map((event) => <div key={event.id} id={`evidence-${event.relatedHandoffId ?? event.id}`} className="flex items-start gap-2 text-[9px] font-mono"><span className="shrink-0 text-violet-300">{event.label}</span><span className="min-w-0 flex-1 truncate text-muted-foreground/75">{event.detail}</span><span className="shrink-0 text-muted-foreground/40">{new Date(event.createdAt).toLocaleTimeString()}</span></div>)}
+    </div>
+  </section>;
 }
 
 /* --- Streaming Agent Card ------------------------------------------------- */
@@ -859,6 +896,10 @@ export default function Boardroom() {
   );
   const handoffsQuery = trpc.boardroom.handoffs.useQuery(
     { sessionId: sessionId! },
+    { enabled: !!sessionId, refetchInterval: isStreaming ? false : 10000 }
+  );
+  const socketEventsQuery = trpc.boardroom.socketEvents.useQuery(
+    { sessionId: sessionId!, limit: 200 },
     { enabled: !!sessionId, refetchInterval: isStreaming ? false : 10000 }
   );
   const retryBlockedHandoff = useCallback((handoffId: number) => {
@@ -1858,6 +1899,8 @@ export default function Boardroom() {
 
           {/* Smart routing indicator */}
           {smartRouting && <SmartRoutingIndicator info={smartRouting} />}
+          <AgentPresencePanel agents={agentDefinitions} selectedAgents={selectedAgents} streamingAgents={streamingAgents} connected={connectionState === "connected" || connectionState === "streaming"} />
+          <SocketEventHistoryPanel events={(socketEventsQuery.data ?? []) as SocketEventRecord[]} isLoading={socketEventsQuery.isLoading} />
           <CollaborationHandoffPanel handoffs={(handoffsQuery.data ?? []) as HandoffSummary[]} isLoading={handoffsQuery.isLoading} onRetry={retryBlockedHandoff} retryingId={retryingHandoffId} retryError={handoffRetryError} />
 
           <LiveTranscriptPanel

@@ -12,6 +12,7 @@ import {
   historicalImportRecords,
   historicalTruthTaxLedger,
   boardroomMessages,
+  boardroomSocketEvents,
   boardroomProposals,
   boardroomSessions,
   contactRequests,
@@ -313,6 +314,48 @@ export async function getOwnedSession(sessionId: number, userId: number) {
 export async function getSessionMessages(sessionId: number) {
   const db = await getDb();
   return db ? db.select().from(boardroomMessages).where(eq(boardroomMessages.sessionId, sessionId)).orderBy(boardroomMessages.createdAt) : [];
+}
+
+export async function recordBoardroomSocketEvent(input: {
+  ownerId: number;
+  sessionId: number;
+  eventType: string;
+  label: string;
+  detail: string;
+  agentSlug?: string | null;
+  relatedHandoffId?: number | null;
+  evidenceRef?: string | null;
+  eventHash: string;
+}) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const existing = await db.select({ id: boardroomSocketEvents.id })
+    .from(boardroomSocketEvents)
+    .where(and(eq(boardroomSocketEvents.ownerId, input.ownerId), eq(boardroomSocketEvents.eventHash, input.eventHash)))
+    .limit(1);
+  if (existing[0]) return existing[0].id;
+  const result = await db.insert(boardroomSocketEvents).values({
+    ownerId: input.ownerId,
+    sessionId: input.sessionId,
+    eventType: input.eventType.slice(0, 64),
+    label: input.label.slice(0, 128),
+    detail: input.detail.slice(0, 2000),
+    agentSlug: input.agentSlug ?? null,
+    relatedHandoffId: input.relatedHandoffId ?? null,
+    evidenceRef: input.evidenceRef?.slice(0, 512) ?? null,
+    eventHash: input.eventHash,
+  });
+  return Number(result[0].insertId);
+}
+
+export async function listBoardroomSocketEvents(ownerId: number, sessionId: number, limit = 200) {
+  const db = await getDb();
+  if (!db) return [];
+  const boundedLimit = Math.max(1, Math.min(500, Math.trunc(limit)));
+  return db.select().from(boardroomSocketEvents)
+    .where(and(eq(boardroomSocketEvents.ownerId, ownerId), eq(boardroomSocketEvents.sessionId, sessionId)))
+    .orderBy(desc(boardroomSocketEvents.id))
+    .limit(boundedLimit);
 }
 
 export async function searchOwnedBoardroomMessages(userId: number, input: { keyword?: string; sessionId?: number; limit: number }) {

@@ -98,6 +98,7 @@ import {
   listUserBoardroomSessions,
   listUserMeetingTranscripts,
   listAgentCollaborationHandoffs,
+  listBoardroomSocketEvents,
   MAX_AGENT_CONTINUITY_STATEMENTS,
   MIN_AGENT_CONTINUITY_STATEMENTS,
   createResearchSprint,
@@ -238,6 +239,10 @@ const boardroomRouter = router({
   messages: protectedProcedure.input(z.object({ sessionId: z.number().int().positive() })).query(async ({ ctx, input }) => {
     requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
     return getSessionMessages(input.sessionId);
+  }),
+  socketEvents: protectedProcedure.input(z.object({ sessionId: z.number().int().positive(), limit: z.number().int().min(1).max(500).optional() })).query(async ({ ctx, input }) => {
+    requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
+    return listBoardroomSocketEvents(ctx.user.id, input.sessionId, input.limit ?? 200);
   }),
   handoffs: protectedProcedure.input(z.object({ sessionId: z.number().int().positive() })).query(async ({ ctx, input }) => {
     requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));

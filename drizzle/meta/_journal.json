@@ -197,6 +197,13 @@
       "when": 1792358738261,
       "tag": "0027_gigantic_norrin_radd",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "5",
+      "when": 1792392953614,
+      "tag": "0028_petite_millenium_guard",
+      "breakpoints": true
     }
   ]
 }
