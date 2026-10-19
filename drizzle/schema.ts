@@ -153,6 +153,20 @@ export const boardroomSocketEvents = mysqlTable("boardroom_socket_events", {
   boardroomSocketEventsOwnerSessionCreated: index("boardroom_socket_events_owner_session_created").on(table.ownerId, table.sessionId, table.createdAt),
 }));
 
+/** Short-lived room presence heartbeats; this is operational presence, not proof of agent work completion. */
+export const boardroomAgentPresence = mysqlTable("boardroom_agent_presence", {
+  id: int("id").autoincrement().primaryKey(),
+  ownerId: int("ownerId").notNull(),
+  sessionId: int("sessionId").notNull(),
+  agentSlug: varchar("agentSlug", { length: 64 }).notNull(),
+  status: mysqlEnum("presenceStatus", ["online", "busy", "idle", "waiting", "offline"]).notNull(),
+  detail: varchar("detail", { length: 256 }),
+  lastSeenAt: timestamp("lastSeenAt").defaultNow().onUpdateNow().notNull(),
+}, table => ({
+  boardroomAgentPresenceOwnerSessionAgent: uniqueIndex("boardroom_agent_presence_owner_session_agent").on(table.ownerId, table.sessionId, table.agentSlug),
+  boardroomAgentPresenceOwnerSessionSeen: index("boardroom_agent_presence_owner_session_seen").on(table.ownerId, table.sessionId, table.lastSeenAt),
+}));
+
 /** Human-authored working record; never an autonomous or authoritative decision. */
 export const boardroomProposals = mysqlTable("boardroom_proposals", {
   id: int("id").autoincrement().primaryKey(),

@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, isNotNull, isNull, like, notInArray, or } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, isNotNull, isNull, like, lte, notInArray, or } from "drizzle-orm";
 import { createHash, createHmac } from "node:crypto";
 import { drizzle } from "drizzle-orm/mysql2";
 import {
@@ -12,6 +12,7 @@ import {
   historicalImportRecords,
   historicalTruthTaxLedger,
   boardroomMessages,
+  boardroomAgentPresence,
   boardroomSocketEvents,
   boardroomProposals,
   boardroomSessions,
@@ -348,14 +349,57 @@ export async function recordBoardroomSocketEvent(input: {
   return Number(result[0].insertId);
 }
 
-export async function listBoardroomSocketEvents(ownerId: number, sessionId: number, limit = 200) {
+export async function listBoardroomSocketEvents(ownerId: number, sessionId: number, input: { limit?: number; agentSlug?: string; eventType?: string; from?: Date; to?: Date } = {}) {
   const db = await getDb();
   if (!db) return [];
-  const boundedLimit = Math.max(1, Math.min(500, Math.trunc(limit)));
+  const boundedLimit = Math.max(1, Math.min(500, Math.trunc(input.limit ?? 200)));
+  const filters = [eq(boardroomSocketEvents.ownerId, ownerId), eq(boardroomSocketEvents.sessionId, sessionId)];
+  if (input.agentSlug) filters.push(eq(boardroomSocketEvents.agentSlug, input.agentSlug));
+  if (input.eventType) filters.push(eq(boardroomSocketEvents.eventType, input.eventType));
+  if (input.from) filters.push(gte(boardroomSocketEvents.createdAt, input.from));
+  if (input.to) filters.push(lte(boardroomSocketEvents.createdAt, input.to));
   return db.select().from(boardroomSocketEvents)
-    .where(and(eq(boardroomSocketEvents.ownerId, ownerId), eq(boardroomSocketEvents.sessionId, sessionId)))
+    .where(and(...filters))
     .orderBy(desc(boardroomSocketEvents.id))
     .limit(boundedLimit);
+}
+
+export async function getOwnedHandoffDetail(ownerId: number, sessionId: number, handoffId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const handoff = (await db.select().from(agentCollaborationHandoffs).where(and(
+    eq(agentCollaborationHandoffs.id, handoffId), eq(agentCollaborationHandoffs.ownerId, ownerId), eq(agentCollaborationHandoffs.sessionId, sessionId),
+  )).limit(1))[0];
+  if (!handoff) return undefined;
+  const relatedEvents = await db.select().from(boardroomSocketEvents).where(and(
+    eq(boardroomSocketEvents.ownerId, ownerId), eq(boardroomSocketEvents.sessionId, sessionId), eq(boardroomSocketEvents.relatedHandoffId, handoffId),
+  )).orderBy(desc(boardroomSocketEvents.id)).limit(100);
+  const reviewHistory = await db.select({
+    id: agentCollaborationHandoffs.id,
+    fromAgentSlug: agentCollaborationHandoffs.fromAgentSlug,
+    toAgentSlug: agentCollaborationHandoffs.toAgentSlug,
+    status: agentCollaborationHandoffs.status,
+    handoffHash: agentCollaborationHandoffs.handoffHash,
+    sourceRef: agentCollaborationHandoffs.sourceRef,
+    createdAt: agentCollaborationHandoffs.createdAt,
+    updatedAt: agentCollaborationHandoffs.updatedAt,
+  }).from(agentCollaborationHandoffs).where(and(
+    eq(agentCollaborationHandoffs.ownerId, ownerId), eq(agentCollaborationHandoffs.sessionId, sessionId),
+    or(eq(agentCollaborationHandoffs.id, handoffId), like(agentCollaborationHandoffs.sourceRef, `%${handoffId}%`)),
+  )).orderBy(desc(agentCollaborationHandoffs.id)).limit(50);
+  return { handoff: { id: handoff.id, fromAgentSlug: handoff.fromAgentSlug, toAgentSlug: handoff.toAgentSlug, collaborationType: handoff.collaborationType, objective: handoff.objective, status: handoff.status, handoffHash: handoff.handoffHash, sourceRef: handoff.sourceRef, createdAt: handoff.createdAt, updatedAt: handoff.updatedAt }, relatedEvents, reviewHistory };
+}
+
+export async function upsertBoardroomAgentPresence(input: { ownerId: number; sessionId: number; agentSlug: string; status: "online" | "busy" | "idle" | "waiting" | "offline"; detail?: string | null }) {
+  const db = await getDb();
+  if (!db) return;
+  await db.insert(boardroomAgentPresence).values({ ...input, detail: input.detail?.slice(0, 256) ?? null, lastSeenAt: new Date() }).onDuplicateKeyUpdate({ set: { status: input.status, detail: input.detail?.slice(0, 256) ?? null, lastSeenAt: new Date() } });
+}
+
+export async function listBoardroomAgentPresence(ownerId: number, sessionId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(boardroomAgentPresence).where(and(eq(boardroomAgentPresence.ownerId, ownerId), eq(boardroomAgentPresence.sessionId, sessionId))).orderBy(boardroomAgentPresence.agentSlug);
 }
 
 export async function searchOwnedBoardroomMessages(userId: number, input: { keyword?: string; sessionId?: number; limit: number }) {

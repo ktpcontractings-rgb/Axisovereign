@@ -99,6 +99,9 @@ import {
   listUserMeetingTranscripts,
   listAgentCollaborationHandoffs,
   listBoardroomSocketEvents,
+  getOwnedHandoffDetail,
+  listBoardroomAgentPresence,
+  upsertBoardroomAgentPresence,
   MAX_AGENT_CONTINUITY_STATEMENTS,
   MIN_AGENT_CONTINUITY_STATEMENTS,
   createResearchSprint,
@@ -240,9 +243,26 @@ const boardroomRouter = router({
     requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
     return getSessionMessages(input.sessionId);
   }),
-  socketEvents: protectedProcedure.input(z.object({ sessionId: z.number().int().positive(), limit: z.number().int().min(1).max(500).optional() })).query(async ({ ctx, input }) => {
+  socketEvents: protectedProcedure.input(z.object({ sessionId: z.number().int().positive(), limit: z.number().int().min(1).max(500).optional(), agentSlug: z.string().trim().min(1).max(64).optional(), eventType: z.string().trim().min(1).max(64).optional(), from: z.coerce.date().optional(), to: z.coerce.date().optional() })).query(async ({ ctx, input }) => {
     requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
-    return listBoardroomSocketEvents(ctx.user.id, input.sessionId, input.limit ?? 200);
+    return listBoardroomSocketEvents(ctx.user.id, input.sessionId, input);
+  }),
+  handoffDetail: protectedProcedure.input(z.object({ sessionId: z.number().int().positive(), handoffId: z.number().int().positive() })).query(async ({ ctx, input }) => {
+    requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
+    const detail = await getOwnedHandoffDetail(ctx.user.id, input.sessionId, input.handoffId);
+    if (!detail) throw new TRPCError({ code: "NOT_FOUND", message: "Handoff not found in this owner-scoped session." });
+    return detail;
+  }),
+  presence: protectedProcedure.input(z.object({ sessionId: z.number().int().positive() })).query(async ({ ctx, input }) => {
+    requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
+    return listBoardroomAgentPresence(ctx.user.id, input.sessionId);
+  }),
+  presenceHeartbeat: protectedProcedure.input(z.object({ sessionId: z.number().int().positive(), agentSlug: z.string().trim().min(1).max(64), status: z.enum(["online", "busy", "idle", "waiting", "offline"]), detail: z.string().max(256).optional() })).mutation(async ({ ctx, input }) => {
+    requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
+    const agent = (await getRecoveredAgents()).find(candidate => candidate.slug === input.agentSlug && candidate.status === "active");
+    if (!agent) throw new TRPCError({ code: "NOT_FOUND", message: "Agent is not active in the recovered roster." });
+    await upsertBoardroomAgentPresence({ ownerId: ctx.user.id, ...input });
+    return { ok: true, agentSlug: input.agentSlug, lastSeenAt: new Date() };
   }),
   handoffs: protectedProcedure.input(z.object({ sessionId: z.number().int().positive() })).query(async ({ ctx, input }) => {
     requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));

@@ -125,6 +125,12 @@ type SocketEventRecord = {
   createdAt: Date;
 };
 
+type HandoffDetail = {
+  handoff: Omit<HandoffSummary, "retry"> & { sourceRef: string | null };
+  relatedEvents: SocketEventRecord[];
+  reviewHistory: Array<{ id: number; fromAgentSlug: string; toAgentSlug: string; status: string; handoffHash: string; sourceRef: string | null; createdAt: Date; updatedAt: Date }>;
+};
+
 type AgentDirectoryEntry = {
   slug: string;
   name: string;
@@ -280,7 +286,7 @@ function SmartRoutingIndicator({ info }: { info: SmartRoutingInfo }) {
   );
 }
 
-function CollaborationHandoffPanel({ handoffs, isLoading, onRetry, retryingId, retryError }: { handoffs: HandoffSummary[]; isLoading: boolean; onRetry: (handoffId: number) => void; retryingId: number | null; retryError: string | null }) {
+function CollaborationHandoffPanel({ handoffs, isLoading, onRetry, onSelect, retryingId, retryError }: { handoffs: HandoffSummary[]; isLoading: boolean; onRetry: (handoffId: number) => void; onSelect: (handoffId: number) => void; retryingId: number | null; retryError: string | null }) {
   const [, setClock] = useState(() => Date.now());
   useEffect(() => {
     if (!handoffs.some((handoff) => handoff.retry?.nextRetryAt)) return;
@@ -301,7 +307,7 @@ function CollaborationHandoffPanel({ handoffs, isLoading, onRetry, retryingId, r
             <span className="text-cyan-300 shrink-0">{handoff.fromAgentSlug || "unknown"} → {handoff.toAgentSlug || "unknown"}</span>
             <span className="text-muted-foreground/50">[{handoff.collaborationType || "handoff"}/{handoff.status || "unknown"}]</span>
             <span className="min-w-0 flex-1 truncate">{handoff.objective || "No objective recorded"}</span>
-            <a href={`#handoff-${handoff.id}`} className="shrink-0 text-cyan-300/70 hover:text-cyan-200" title="Open review status">status</a>
+            <button type="button" onClick={() => onSelect(handoff.id)} className="shrink-0 text-cyan-300/70 hover:text-cyan-200" title="Open handoff detail">details</button>
             <a href={`#evidence-${handoff.id}`} className="shrink-0 text-cyan-300/70 hover:text-cyan-200" title="Open linked evidence reference">evidence</a>
             {handoff.status === "blocked" && handoff.retry ? (() => {
               const retryAt = handoff.retry.nextRetryAt ? new Date(handoff.retry.nextRetryAt).getTime() : 0;
@@ -322,13 +328,26 @@ function CollaborationHandoffPanel({ handoffs, isLoading, onRetry, retryingId, r
   );
 }
 
-function AgentPresencePanel({ agents, selectedAgents, streamingAgents, connected }: { agents: AgentDirectoryEntry[]; selectedAgents: string[]; streamingAgents: Map<string, StreamingAgent>; connected: boolean }) {
+function HandoffDetailDrawer({ detail, isLoading, error, onClose }: { detail?: HandoffDetail; isLoading: boolean; error?: string; onClose: () => void }) {
+  return <div className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-cyan-500/30 bg-background/95 shadow-2xl backdrop-blur-md" role="dialog" aria-label="Handoff detail" aria-modal="true">
+    <div className="flex items-center justify-between border-b border-border/40 px-4 py-3"><div><p className="text-[10px] font-mono font-bold tracking-wider text-cyan-200">HANDOFF DETAIL</p><p className="text-[9px] font-mono text-muted-foreground/60">Evidence metadata and review history</p></div><button type="button" onClick={onClose} className="rounded px-2 py-1 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Close handoff detail">✕</button></div>
+    {isLoading ? <div className="p-4 text-xs font-mono text-muted-foreground">Loading handoff record…</div> : error ? <div className="p-4 text-xs font-mono text-rose-300">{error}</div> : detail ? <div className="flex-1 space-y-4 overflow-y-auto p-4">
+      <div className="rounded border border-border/40 bg-card/30 p-3"><div className="flex items-center justify-between gap-2"><span className="text-sm font-semibold text-foreground">{detail.handoff.fromAgentSlug} → {detail.handoff.toAgentSlug}</span><Badge variant="outline" className="text-[9px]">{detail.handoff.status}</Badge></div><p className="mt-2 text-xs text-muted-foreground">{detail.handoff.objective}</p><dl className="mt-3 grid grid-cols-2 gap-2 text-[9px] font-mono"><div><dt className="text-muted-foreground/50">HANDOFF HASH</dt><dd className="break-all text-cyan-200">{detail.handoff.handoffHash}</dd></div><div><dt className="text-muted-foreground/50">TYPE</dt><dd>{detail.handoff.collaborationType}</dd></div><div><dt className="text-muted-foreground/50">CREATED</dt><dd>{new Date(detail.handoff.createdAt).toLocaleString()}</dd></div><div><dt className="text-muted-foreground/50">SOURCE REF</dt><dd className="break-all">{detail.handoff.sourceRef ?? "none"}</dd></div></dl></div>
+      <section><h3 className="mb-2 text-[10px] font-mono font-bold tracking-wider text-violet-200">LINKED EVIDENCE EVENTS</h3><div className="space-y-1">{detail.relatedEvents.length ? detail.relatedEvents.map(event => <div key={event.id} className="rounded border border-border/30 p-2 text-[10px] font-mono"><div className="flex justify-between gap-2"><span className="text-violet-200">{event.label}</span><span className="text-muted-foreground/50">{new Date(event.createdAt).toLocaleString()}</span></div><p className="mt-1 text-muted-foreground">{event.detail}</p>{event.evidenceRef ? <p className="mt-1 break-all text-cyan-300/70">ref: {event.evidenceRef}</p> : null}</div>) : <p className="text-xs text-muted-foreground/60">No linked lifecycle events recorded.</p>}</div></section>
+      <section><h3 className="mb-2 text-[10px] font-mono font-bold tracking-wider text-amber-200">REVIEW HISTORY</h3><div className="space-y-1">{detail.reviewHistory.map(review => <div key={review.id} className="flex items-center justify-between gap-2 rounded border border-border/30 p-2 text-[10px] font-mono"><span>{review.fromAgentSlug} → {review.toAgentSlug}</span><Badge variant="outline" className="text-[9px]">{review.status}</Badge><span className="text-muted-foreground/50">{new Date(review.updatedAt).toLocaleString()}</span></div>)}</div></section>
+    </div> : null}
+  </div>;
+}
+
+function AgentPresencePanel({ agents, presence, selectedAgents, streamingAgents, connected }: { agents: AgentDirectoryEntry[]; presence: Array<{ agentSlug: string; status: string; lastSeenAt: Date }>; selectedAgents: string[]; streamingAgents: Map<string, StreamingAgent>; connected: boolean }) {
   if (agents.length === 0) return null;
   return <section className="mx-2 rounded-lg border border-border/30 bg-card/20 px-3 py-2" aria-label="Agent presence">
     <div className="mb-2 flex items-center gap-2 text-[10px] font-mono font-bold tracking-wider text-muted-foreground"><Users className="h-3 w-3" /> AGENT PRESENCE <span className="ml-auto text-[9px] font-normal text-muted-foreground/50">{connected ? "room connected" : "room disconnected"}</span></div>
     <div className="flex flex-wrap gap-1.5">
       {agents.map((agent) => {
-        const status = streamingAgents.has(agent.slug) ? "busy" : selectedAgents.includes(agent.slug) ? "waiting" : connected ? "idle" : "offline";
+        const persisted = presence.find(item => item.agentSlug === agent.slug);
+        const fresh = persisted && Date.now() - new Date(persisted.lastSeenAt).getTime() < 30_000;
+        const status = streamingAgents.has(agent.slug) ? "busy" : fresh ? persisted.status : selectedAgents.includes(agent.slug) && connected ? "waiting" : "offline";
         const color = status === "busy" ? "bg-amber-400" : status === "waiting" ? "bg-cyan-400" : status === "idle" ? "bg-emerald-400" : "bg-zinc-500";
         return <span key={agent.slug} className="inline-flex items-center gap-1 rounded border border-border/30 px-1.5 py-0.5 text-[9px] font-mono text-muted-foreground" title={`${agent.name}: ${status}`}><span className={`h-1.5 w-1.5 rounded-full ${color} ${status === "busy" ? "animate-pulse" : ""}`} />{agent.name.split(" ")[0]}<span className="text-muted-foreground/40">{status}</span></span>;
       })}
@@ -336,12 +355,13 @@ function AgentPresencePanel({ agents, selectedAgents, streamingAgents, connected
   </section>;
 }
 
-function SocketEventHistoryPanel({ events, isLoading }: { events: SocketEventRecord[]; isLoading: boolean }) {
-  if (isLoading || events.length === 0) return null;
+function SocketEventHistoryPanel({ events, isLoading, agentFilter, eventTypeFilter, fromFilter, toFilter, onAgentFilter, onEventTypeFilter, onFromFilter, onToFilter, onClear }: { events: SocketEventRecord[]; isLoading: boolean; agentFilter: string; eventTypeFilter: string; fromFilter: string; toFilter: string; onAgentFilter: (value: string) => void; onEventTypeFilter: (value: string) => void; onFromFilter: (value: string) => void; onToFilter: (value: string) => void; onClear: () => void }) {
+  if (isLoading) return null;
   return <section className="mx-2 rounded-lg border border-violet-500/20 bg-violet-500/[0.035] px-3 py-2" aria-label="Persistent Boardroom event history">
     <div className="mb-2 flex items-center gap-2 text-[10px] font-mono font-bold tracking-wider text-violet-200"><Clock className="h-3 w-3" /> SOCKET EVENT HISTORY <span className="text-[9px] font-normal text-muted-foreground/50">persisted lifecycle events · newest first</span></div>
+    <div className="mb-2 flex flex-wrap gap-1.5"><input value={agentFilter} onChange={event => onAgentFilter(event.target.value)} placeholder="agent slug" className="h-6 w-28 rounded border border-border/40 bg-background/50 px-2 text-[9px] font-mono" /><input value={eventTypeFilter} onChange={event => onEventTypeFilter(event.target.value)} placeholder="event type" className="h-6 w-28 rounded border border-border/40 bg-background/50 px-2 text-[9px] font-mono" /><input type="date" value={fromFilter} onChange={event => onFromFilter(event.target.value)} className="h-6 rounded border border-border/40 bg-background/50 px-1 text-[9px] font-mono" /><input type="date" value={toFilter} onChange={event => onToFilter(event.target.value)} className="h-6 rounded border border-border/40 bg-background/50 px-1 text-[9px] font-mono" /><button type="button" onClick={onClear} className="h-6 rounded border border-border/40 px-2 text-[9px] font-mono text-muted-foreground hover:text-foreground">clear</button></div>
     <div className="max-h-36 space-y-1 overflow-y-auto">
-      {events.slice(0, 12).map((event) => <div key={event.id} id={`evidence-${event.relatedHandoffId ?? event.id}`} className="flex items-start gap-2 text-[9px] font-mono"><span className="shrink-0 text-violet-300">{event.label}</span><span className="min-w-0 flex-1 truncate text-muted-foreground/75">{event.detail}</span><span className="shrink-0 text-muted-foreground/40">{new Date(event.createdAt).toLocaleTimeString()}</span></div>)}
+      {events.length ? events.slice(0, 12).map((event) => <div key={event.id} id={`evidence-${event.relatedHandoffId ?? event.id}`} className="flex items-start gap-2 text-[9px] font-mono"><span className="shrink-0 text-violet-300">{event.label}</span><span className="min-w-0 flex-1 truncate text-muted-foreground/75">{event.detail}</span><span className="shrink-0 text-muted-foreground/40">{new Date(event.createdAt).toLocaleTimeString()}</span></div>) : <p className="text-[10px] font-mono text-muted-foreground/60">No persisted events match these filters.</p>}
     </div>
   </section>;
 }
@@ -812,6 +832,11 @@ export default function Boardroom() {
   const [hiveStatusError, setHiveStatusError] = useState<string | null>(null);
   const [handoffRetryError, setHandoffRetryError] = useState<string | null>(null);
   const [retryingHandoffId, setRetryingHandoffId] = useState<number | null>(null);
+  const [selectedHandoffId, setSelectedHandoffId] = useState<number | null>(null);
+  const [eventAgentFilter, setEventAgentFilter] = useState("");
+  const [eventTypeFilter, setEventTypeFilter] = useState("");
+  const [eventFromFilter, setEventFromFilter] = useState("");
+  const [eventToFilter, setEventToFilter] = useState("");
   const [pendingAttachment, setPendingAttachment] = useState<{ documentId: number; attachmentId: string; fileName: string; sha256Hash: string; processingStatus: "ready" | "failed"; extractionStatus: "pending" | "ready" } | null>(null);
   const [attachmentError, setAttachmentError] = useState<string | null>(null);
   const attachmentInputRef = useRef<HTMLInputElement>(null);
@@ -898,10 +923,24 @@ export default function Boardroom() {
     { sessionId: sessionId! },
     { enabled: !!sessionId, refetchInterval: isStreaming ? false : 10000 }
   );
+  const handoffDetailQuery = trpc.boardroom.handoffDetail.useQuery(
+    { sessionId: sessionId!, handoffId: selectedHandoffId! },
+    { enabled: !!sessionId && !!selectedHandoffId }
+  );
+  const eventFilterInput = useMemo(() => ({
+    sessionId: sessionId!,
+    limit: 200,
+    agentSlug: eventAgentFilter || undefined,
+    eventType: eventTypeFilter || undefined,
+    from: eventFromFilter ? new Date(`${eventFromFilter}T00:00:00`) : undefined,
+    to: eventToFilter ? new Date(`${eventToFilter}T23:59:59`) : undefined,
+  }), [eventAgentFilter, eventFromFilter, eventToFilter, eventTypeFilter, sessionId]);
   const socketEventsQuery = trpc.boardroom.socketEvents.useQuery(
-    { sessionId: sessionId!, limit: 200 },
+    eventFilterInput,
     { enabled: !!sessionId, refetchInterval: isStreaming ? false : 10000 }
   );
+  const presenceQuery = trpc.boardroom.presence.useQuery({ sessionId: sessionId! }, { enabled: !!sessionId, refetchInterval: 5000 });
+  const presenceHeartbeatMutation = trpc.boardroom.presenceHeartbeat.useMutation({ onSuccess: () => void presenceQuery.refetch() });
   const retryBlockedHandoff = useCallback((handoffId: number) => {
     if (!sessionId || retryBlockedHandoffMutation.isPending) return;
     setHandoffRetryError(null);
@@ -920,8 +959,19 @@ export default function Boardroom() {
       division: agent.division,
       specialty: agent.specialty,
       avatarColor: agent.accent,
-      sortOrder: agent.sortOrder,
-    })), [agents]);
+    sortOrder: agent.sortOrder,
+  })), [agents]);
+
+  useEffect(() => {
+    if (!sessionId || selectedAgents.length === 0) return;
+    const heartbeat = () => selectedAgents.slice(0, 50).forEach((agentSlug) => {
+      const status = streamingAgents.has(agentSlug) ? "busy" : isStreaming ? "waiting" : "online";
+      presenceHeartbeatMutation.mutate({ sessionId, agentSlug, status });
+    });
+    heartbeat();
+    const timer = window.setInterval(heartbeat, 10000);
+    return () => window.clearInterval(timer);
+  }, [isStreaming, presenceHeartbeatMutation, selectedAgents, sessionId, streamingAgents]);
 
   // All restored identities remain in one room. The five department leaders speak by
   // default while specialists work behind them or speak when directly summoned.
@@ -1899,9 +1949,9 @@ export default function Boardroom() {
 
           {/* Smart routing indicator */}
           {smartRouting && <SmartRoutingIndicator info={smartRouting} />}
-          <AgentPresencePanel agents={agentDefinitions} selectedAgents={selectedAgents} streamingAgents={streamingAgents} connected={connectionState === "connected" || connectionState === "streaming"} />
-          <SocketEventHistoryPanel events={(socketEventsQuery.data ?? []) as SocketEventRecord[]} isLoading={socketEventsQuery.isLoading} />
-          <CollaborationHandoffPanel handoffs={(handoffsQuery.data ?? []) as HandoffSummary[]} isLoading={handoffsQuery.isLoading} onRetry={retryBlockedHandoff} retryingId={retryingHandoffId} retryError={handoffRetryError} />
+          <AgentPresencePanel agents={agentDefinitions} presence={(presenceQuery.data ?? []) as Array<{ agentSlug: string; status: string; lastSeenAt: Date }>} selectedAgents={selectedAgents} streamingAgents={streamingAgents} connected={connectionState === "connected" || connectionState === "streaming"} />
+          <SocketEventHistoryPanel events={(socketEventsQuery.data ?? []) as SocketEventRecord[]} isLoading={socketEventsQuery.isLoading} agentFilter={eventAgentFilter} eventTypeFilter={eventTypeFilter} fromFilter={eventFromFilter} toFilter={eventToFilter} onAgentFilter={setEventAgentFilter} onEventTypeFilter={setEventTypeFilter} onFromFilter={setEventFromFilter} onToFilter={setEventToFilter} onClear={() => { setEventAgentFilter(""); setEventTypeFilter(""); setEventFromFilter(""); setEventToFilter(""); }} />
+          <CollaborationHandoffPanel handoffs={(handoffsQuery.data ?? []) as HandoffSummary[]} isLoading={handoffsQuery.isLoading} onRetry={retryBlockedHandoff} onSelect={setSelectedHandoffId} retryingId={retryingHandoffId} retryError={handoffRetryError} />
 
           <LiveTranscriptPanel
             entries={liveTranscriptEntries}
@@ -2273,6 +2323,7 @@ export default function Boardroom() {
         <p className="text-[9px] text-muted-foreground/40 font-mono mt-2 text-center">
           AXI-SOVEREIGN &middot; SIGMA Command Center &middot; Voice Synthesis &middot; Cross-Referral Routing &middot; &copy; 2025 Axi-Sovereign
         </p>
+        {selectedHandoffId ? <HandoffDetailDrawer detail={handoffDetailQuery.data as HandoffDetail | undefined} isLoading={handoffDetailQuery.isLoading} error={handoffDetailQuery.error?.message} onClose={() => setSelectedHandoffId(null)} /> : null}
       </div>
     </div>
   );
