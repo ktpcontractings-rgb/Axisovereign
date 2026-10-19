@@ -818,6 +818,7 @@ export default function Boardroom() {
   const liveSendPendingRef = useRef(false);
   const liveSessionIdRef = useRef<number | null>(null);
   const [selectedAgents, setSelectedAgents] = useState<string[]>([]);
+  const [agentPickerSearch, setAgentPickerSearch] = useState("");
   const initializedRosterRef = useRef(false);
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamingAgents, setStreamingAgents] = useState<Map<string, StreamingAgent>>(new Map());
@@ -1532,12 +1533,18 @@ export default function Boardroom() {
   // Group agents by division for the selector
   const agentsByDivision = useMemo(() => {
     const groups: Record<string, AgentDirectoryEntry[]> = {};
+    const query = agentPickerSearch.trim().toLowerCase();
     for (const def of agentDefinitions) {
+      if (query && ![def.name, def.slug, def.title, def.specialty, def.division].some((value) => value.toLowerCase().includes(query))) continue;
       if (!groups[def.division]) groups[def.division] = [];
       groups[def.division].push(def);
     }
     return groups;
-  }, [agentDefinitions]);
+  }, [agentDefinitions, agentPickerSearch]);
+
+  const prioritySpecialists = useMemo(() => ["fea-simulation-engineer", "molecular-engineer", "lattice-engineer"]
+    .map((slug) => agentDefinitions.find((def) => def.slug === slug))
+    .filter((def): def is AgentDirectoryEntry => Boolean(def)), [agentDefinitions]);
 
   const divisionLabels: Record<string, string> = {
     command: "CMD",
@@ -1750,6 +1757,24 @@ export default function Boardroom() {
             <Users className="h-3 w-3 inline mr-1" />
             SUMMON:
           </span>
+          <input
+            value={agentPickerSearch}
+            onChange={(event) => setAgentPickerSearch(event.target.value)}
+            placeholder="find agent: name / slug / specialty"
+            aria-label="Search agents by full name, slug, title, or specialty"
+            className="h-6 w-52 rounded border border-primary/25 bg-background/60 px-2 text-[10px] font-mono text-foreground placeholder:text-muted-foreground/50 focus:border-primary/60 focus:outline-none"
+          />
+          {prioritySpecialists.map((def) => (
+            <button
+              key={`priority-${def.slug}`}
+              type="button"
+              onClick={() => toggleAgent(def.slug)}
+              title={`${def.name} · ${def.slug} · ${def.title}`}
+              className={`rounded border px-2 py-0.5 text-[9px] font-mono transition-all ${selectedAgents.includes(def.slug) ? "border-primary/50 bg-primary/10 text-primary" : "border-amber-500/30 text-amber-300 hover:bg-amber-500/10"}`}
+            >
+              {def.slug === "fea-simulation-engineer" ? "TENSOR" : def.slug === "molecular-engineer" ? "KAELEN" : "KAEL"}
+            </button>
+          ))}
 
           {/* Division groups */}
           {Object.entries(agentsByDivision).map(([division, defs]) => (
@@ -1801,6 +1826,9 @@ export default function Boardroom() {
             )}
           </div>
         </div>
+        {agentPickerSearch && Object.values(agentsByDivision).flat().length === 0 && (
+          <p className="mt-2 text-[10px] font-mono text-amber-300">No active agent matches “{agentPickerSearch}”. Try “Tensor”, “Nakamura”, “Kaelen”, or “Morrow”.</p>
+        )}
       </div>
 
       {/* Unified socket lane: transport-level activity stays visible even when the transcript is scrolled. */}
