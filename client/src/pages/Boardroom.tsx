@@ -125,6 +125,21 @@ type SocketEventRecord = {
   createdAt: Date;
 };
 
+type GateProgress = {
+  id: "G0" | "G1" | "G2" | "G3" | "G4";
+  name: string;
+  status: "recorded" | "active" | "blocked" | "failed";
+  detail: string;
+};
+
+const CONTROLLED_LATTICE_GATES: GateProgress[] = [
+  { id: "G0", name: "Review decision", status: "recorded", detail: "Kael’s bounded decision is recorded; this is not professional sign-off." },
+  { id: "G1", name: "Authoritative source / v0.2", status: "active", detail: "Repair study required; no authoritative parametric source recovered." },
+  { id: "G2", name: "Independent topology QA", status: "failed", detail: "Okafor: FAIL — open, non-watertight surface; Tensor is not authorized to start FEA." },
+  { id: "G3", name: "Materials and solver inputs", status: "blocked", detail: "Blocked until G2 passes and the volume mesh is accepted." },
+  { id: "G4", name: "Three-level convergence", status: "blocked", detail: "Blocked until G3 produces a solver-ready deck and controlled outputs." },
+];
+
 type HandoffDetail = {
   handoff: Omit<HandoffSummary, "retry"> & { sourceRef: string | null };
   relatedEvents: SocketEventRecord[];
@@ -820,6 +835,7 @@ export default function Boardroom() {
   const [selectedAgents, setSelectedAgents] = useState<string[]>([]);
   const [agentPickerSearch, setAgentPickerSearch] = useState("");
   const initializedRosterRef = useRef(false);
+  const greetedSessionRef = useRef<number | null>(null);
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamingAgents, setStreamingAgents] = useState<Map<string, StreamingAgent>>(new Map());
   const [liveTranscriptEntries, setLiveTranscriptEntries] = useState<LiveTranscriptEntry[]>([]);
@@ -1092,6 +1108,21 @@ export default function Boardroom() {
   }, [keyboardDictationMode, liveMeetingState.isActive, liveMeetingActions]);
 
   const messages = (messagesQuery.data ?? []) as MessageItem[];
+
+  // A new/empty room opens with the lead speaking first. Existing sessions are
+  // never replayed, and the ref prevents React/query refreshes from duplicating it.
+  useEffect(() => {
+    if (!sessionId || !messagesQuery.isSuccess || messages.length > 0 || isStreaming || greetedSessionRef.current === sessionId) return;
+    greetedSessionRef.current = sessionId;
+    void send({
+      type: "boardroom_message",
+      sessionId,
+      content: "Good to see you, Chairman. SIGMA is online and coordinating the room. The current lattice work order is at G2 topology review: Okafor has blocked FEA until a watertight v0.2 revision passes. Kael’s next action is the controlled repair-study path. I’ll keep the team focused on that sequence.",
+      targetAgentSlugs: ["sigma"],
+      meetingMode: agentRoundtableMode ? "roundtable" : "standard",
+      userId: user?.id,
+    });
+  }, [agentRoundtableMode, isStreaming, messages.length, messagesQuery.isSuccess, send, sessionId, user?.id]);
 
   const agentMap = useMemo(() => {
     const map: Record<string, AgentDirectoryEntry> = {};
@@ -1830,6 +1861,29 @@ export default function Boardroom() {
           <p className="mt-2 text-[10px] font-mono text-amber-300">No active agent matches “{agentPickerSearch}”. Try “Tensor”, “Nakamura”, “Kaelen”, or “Morrow”.</p>
         )}
       </div>
+
+      {/* Controlled lattice work-order progress: review activity is distinct from qualification. */}
+      <section className="shrink-0 border-b border-amber-500/15 bg-amber-500/[0.025] px-2 py-2" aria-label="Controlled lattice gate progress">
+        <div className="flex items-center justify-between gap-2 mb-1.5">
+          <div className="flex items-center gap-1.5 text-[9px] font-mono uppercase tracking-wider text-amber-300">
+            <GitBranch className="h-3 w-3" />
+            <span>AXI-LATTICE-GEO-20261019-01</span>
+            <span className="text-muted-foreground/50 normal-case tracking-normal">G0–G4 gate tracker</span>
+          </div>
+          <Badge variant="outline" className="h-4 border-red-500/30 px-1.5 text-[8px] font-mono text-red-300">FEA BLOCKED</Badge>
+        </div>
+        <div className="grid grid-cols-2 gap-1.5 md:grid-cols-5" role="list">
+          {CONTROLLED_LATTICE_GATES.map((gate) => {
+            const tone = gate.status === "recorded" ? "border-emerald-500/30 bg-emerald-500/5 text-emerald-300" : gate.status === "failed" ? "border-red-500/35 bg-red-500/5 text-red-300" : gate.status === "active" ? "border-amber-500/35 bg-amber-500/5 text-amber-300" : "border-border/25 bg-background/30 text-muted-foreground";
+            const icon = gate.status === "recorded" ? <Check className="h-3 w-3" /> : gate.status === "failed" ? <AlertTriangle className="h-3 w-3" /> : gate.status === "active" ? <RotateCw className="h-3 w-3" /> : <Clock className="h-3 w-3" />;
+            return <div key={gate.id} role="listitem" className={`rounded border px-2 py-1.5 ${tone}`} title={gate.detail}>
+              <div className="flex items-center gap-1.5 text-[9px] font-mono font-semibold"><span>{icon}</span><span>{gate.id}</span><span className="truncate">{gate.name}</span></div>
+              <div className="mt-0.5 text-[8px] font-mono uppercase opacity-70">{gate.status}</div>
+            </div>;
+          })}
+        </div>
+        <p className="mt-1.5 text-[9px] font-mono text-muted-foreground/60">G1 repair study is active; G2 failed on the supplied topology receipt. Original Vault 3930003–3930009 remain preserved and internal-only.</p>
+      </section>
 
       {/* Unified socket lane: transport-level activity stays visible even when the transcript is scrolled. */}
       <div className="shrink-0 border-b border-primary/15 bg-primary/[0.025] px-2 py-2">
