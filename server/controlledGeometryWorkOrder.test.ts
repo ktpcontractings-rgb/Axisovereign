@@ -17,10 +17,10 @@ describe("controlled geometry work order", () => {
     expect(workOrder).toContain("No repair, cleanup, re-export, or normalization may be written over the baseline bytes.");
   });
 
-  it("blocks downstream FEA and correlation until qualified review selects a path", () => {
-    expect(manifest.status).toBe("PENDING_QUALIFIED_ENGINEERING_REVIEW");
-    expect(manifest.gates.find(gate => gate.id === "G0")?.status).toBe("pending");
-    expect(manifest.gates.find(gate => gate.id === "G1")?.status).toBe("blocked_until_G0");
+  it("blocks downstream FEA and correlation after the recorded G0 repair-study decision", () => {
+    expect(manifest.status).toBe("G1_BLOCKED_TOPOLOGY_GATE");
+    expect(manifest.gates.find(gate => gate.id === "G0")?.status).toBe("recorded_recommendation_not_professional_signoff");
+    expect(manifest.gates.find(gate => gate.id === "G1")?.status).toBe("candidate_created_but_blocked_by_topology");
     expect(manifest.gates.find(gate => gate.id === "G5")?.status).toBe("blocked_until_G4");
     expect(Object.values(manifest.releasePolicy).every(value => value === false)).toBe(true);
     expect(workOrder).toContain("No 15,000 PSI claim is supportable");
