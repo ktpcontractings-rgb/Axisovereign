@@ -503,6 +503,44 @@ export const masterEvidenceExports = mysqlTable("master_evidence_exports", {
   masterEvidenceExportOwner: index("master_evidence_export_owner").on(table.ownerId, table.createdAt),
 }));
 
+/** Governed internal evidence packages assembled from register records; package state never certifies the underlying claims. */
+export const evidencePackages = mysqlTable("evidence_packages", {
+  id: int("id").autoincrement().primaryKey(),
+  ownerId: int("ownerId").notNull(),
+  packageNumber: varchar("packageNumber", { length: 64 }).notNull().unique(),
+  packageType: mysqlEnum("packageType", ["secure_document_service", "pqc_validation", "lattice_materials"]).notNull(),
+  title: varchar("title", { length: 256 }).notNull(),
+  version: varchar("version", { length: 32 }).notNull(),
+  productLine: mysqlEnum("productLine", ["lattice", "materials", "cryptographic", "medical", "inspection", "secure_documents"]).notNull(),
+  workflowStage: mysqlEnum("workflowStage", ["intake", "hashing", "provenance_review", "technical_review", "legal_review", "acknowledgment", "delivery_ready"]).default("intake").notNull(),
+  status: mysqlEnum("status", ["draft", "review", "internal_ready", "blocked", "superseded"]).default("draft").notNull(),
+  purpose: text("purpose").notNull(),
+  evidenceGaps: json("evidenceGaps").notNull(),
+  manifest: json("manifest").notNull(),
+  packageHash: varchar("packageHash", { length: 64 }).notNull(),
+  createdBy: int("createdBy").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, table => ({
+  evidencePackagesOwnerType: index("evidence_packages_owner_type").on(table.ownerId, table.packageType),
+  evidencePackagesOwnerStatus: index("evidence_packages_owner_status").on(table.ownerId, table.status),
+}));
+
+/** Exact register-record membership for each governed package; this is a reference map, not a byte copy. */
+export const evidencePackageItems = mysqlTable("evidence_package_items", {
+  id: int("id").autoincrement().primaryKey(),
+  packageId: int("packageId").notNull(),
+  registerRecordId: int("registerRecordId").notNull(),
+  itemRole: varchar("itemRole", { length: 64 }).notNull(),
+  gapStatus: mysqlEnum("gapStatus", ["available", "metadata_only", "authorization_required", "unresolved"]).notNull(),
+  note: text("note").notNull(),
+  itemHash: varchar("itemHash", { length: 64 }).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, table => ({
+  evidencePackageItemUnique: uniqueIndex("evidence_package_item_unique").on(table.packageId, table.registerRecordId),
+  evidencePackageItemRegister: index("evidence_package_item_register").on(table.registerRecordId),
+}));
+
 /** Append-only audit trail for bounded read-only Ledger capability requests. */
 export const ledgerAccessAudit = mysqlTable("ledger_access_audit", {
   id: int("id").autoincrement().primaryKey(),

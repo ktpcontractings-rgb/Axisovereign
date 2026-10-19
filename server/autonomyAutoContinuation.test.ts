@@ -40,10 +40,11 @@ describe("Chief automatic continuation policy", () => {
     })).toMatchObject({ queue: true, reason: "transient-retry" });
   });
 
-  it("stops after three observed cycles rather than enqueueing a fourth retry", () => {
-    expect(CHIEF_AUTO_CONTINUATION_MAX_CYCLES).toBe(3);
+  it("continues below the durable safety ceiling and stops at the ceiling", () => {
+    expect(CHIEF_AUTO_CONTINUATION_MAX_CYCLES).toBe(100);
     expect(decide({ runCount: 1 })).toMatchObject({ queue: true, reason: "transient-retry" });
-    expect(decide({ runCount: 2 })).toEqual({ queue: false, reason: "retry-cap-reached" });
+    expect(decide({ runCount: 98 })).toMatchObject({ queue: true, reason: "transient-retry" });
+    expect(decide({ runCount: 99 })).toEqual({ queue: false, reason: "retry-cap-reached" });
   });
 
   it("does not use retry to create a no-progress or repeated-run loop", () => {
@@ -66,8 +67,8 @@ describe("Chief automatic continuation policy", () => {
     })).toEqual({ queue: false, reason: "repeated-run" });
   });
 
-  it("keeps missing evidence, external actions, and qualified review gates out of auto-continuation", () => {
-    expect(decide({ failure: new Error("Missing evidence artifact after a 503 service error") })).toEqual({ queue: false, reason: "protected-boundary" });
+  it("keeps external actions and qualified review gates out of auto-continuation while allowing internal evidence follow-up", () => {
+    expect(decide({ failure: new Error("Managed LLM request failed (503) while retrieving a missing evidence artifact") })).toMatchObject({ queue: true, reason: "transient-retry" });
     expect(decide({ nextAction: "Email the evidence package to a customer after service restoration" })).toEqual({ queue: false, reason: "protected-boundary" });
     expect(decide({ failure: new Error("External approval is required after a 503 service error") })).toEqual({ queue: false, reason: "protected-boundary" });
     expect(decide({

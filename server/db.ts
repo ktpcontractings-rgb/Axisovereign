@@ -32,6 +32,8 @@ import {
   licensePackages,
   masterEvidenceExports,
   masterEvidenceRegister,
+  evidencePackages,
+  evidencePackageItems,
   masterEvidenceResolutionQueue,
   machineSpecificGcodeReviews,
   meetingTranscripts,
@@ -825,6 +827,75 @@ export async function populateMasterEvidenceRegister(ownerId: number, registerVe
   const resolutionQueue = await reconcileMasterEvidenceResolutionQueue(ownerId, registerVersion);
   const rows = await listMasterEvidenceRegister(ownerId, { registerVersion });
   return { registerVersion, discovered: candidates.length + historical.discovered, inserted: inserted + historical.inserted, existing: candidates.length - inserted + historical.existing, historical, historicalVaultLinks, resolutionQueue, labels: rows.reduce<Record<string, number>>((counts, row) => { counts[row.evidenceLabel] = (counts[row.evidenceLabel] ?? 0) + 1; return counts; }, {}) };
+}
+
+type EvidencePackageType = "secure_document_service" | "pqc_validation" | "lattice_materials";
+type EvidencePackageProductLine = "lattice" | "materials" | "cryptographic" | "medical" | "inspection" | "secure_documents";
+
+export function classifyEvidencePackageGap(artifactResolution: string): "available" | "metadata_only" | "authorization_required" | "unresolved" {
+  if (artifactResolution === "managed_bytes_available") return "available";
+  if (artifactResolution === "authorization_required_metadata") return "authorization_required";
+  if (["metadata_only", "historical_text_preserved", "duplicate_identity"].includes(artifactResolution)) return "metadata_only";
+  return "unresolved";
+}
+
+export function classifyEvidencePackageItemRole(title: string, sourceKind: string) {
+  const text = `${title} ${sourceKind}`.toLowerCase();
+  if (/manifest|parameter|spec|requirements|intake/.test(text)) return "specification";
+  if (/stl|scad|cad|geometry|mesh|lattice/.test(text)) return "geometry";
+  if (/material|titanium|ti-6|powder/.test(text)) return "material";
+  if (/pqc|crypt|lwe|cipher|entropy|key/.test(text)) return "cryptographic_evidence";
+  if (/patent|ip|prior/.test(text)) return "ip_reference";
+  if (/test|fea|simulation|solver|convergence/.test(text)) return "test_or_simulation";
+  if (/inspection|lidar|rtk|weld|bridge/.test(text)) return "inspection_evidence";
+  return "document";
+}
+
+function packageGapStatus(row: typeof masterEvidenceRegister.$inferSelect) {
+  return classifyEvidencePackageGap(row.artifactResolution);
+}
+
+function packageItemRole(row: typeof masterEvidenceRegister.$inferSelect) {
+  return classifyEvidencePackageItemRole(row.title, row.sourceKind);
+}
+
+export async function listEvidencePackages(ownerId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(evidencePackages).where(eq(evidencePackages.ownerId, ownerId)).orderBy(desc(evidencePackages.id));
+}
+
+export async function finalizeMasterEvidenceRegister(ownerId: number, registerVersion = MASTER_EVIDENCE_REGISTER_VERSION) {
+  const population = await populateMasterEvidenceRegister(ownerId, registerVersion);
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const rows = await listMasterEvidenceRegister(ownerId, { registerVersion });
+  const definitions: Array<{ type: EvidencePackageType; number: string; title: string; productLine: EvidencePackageProductLine; purpose: string; selected: (row: typeof rows[number]) => boolean }> = [
+    { type: "secure_document_service", number: "AXI-SDS-2026-001", title: "Secure Document & Artifact Integrity Service", productLine: "secure_documents", purpose: "Common commercial intake workflow for hashing, provenance classification, reviewer acknowledgment, and evidence-ready delivery without technical or legal certification.", selected: row => row.productLine === "secure_documents" },
+    { type: "pqc_validation", number: "AXI-PQC-VALIDATION-2026-001", title: "Experimental PQC Validation Package", productLine: "cryptographic", purpose: "Separate cryptographic validation package for experimental PQC records, parameter manifests, source lineage, and unresolved security-review gaps.", selected: row => row.productLine === "cryptographic" },
+    { type: "lattice_materials", number: "AXI-LATTICE-MATERIALS-2026-001", title: "Lattice & Materials Evidence Package", productLine: "materials", purpose: "Separate evidence package for geometry, source, material, mesh/FEA, test, and provenance gaps across lattice and materials work.", selected: row => row.productLine === "lattice" || row.productLine === "materials" },
+  ];
+  const packageResults: Array<{ packageNumber: string; packageId: number; itemCount: number; gapCount: number; packageHash: string }> = [];
+  for (const definition of definitions) {
+    const selected = rows.filter(definition.selected);
+    const gaps = selected.filter(row => packageGapStatus(row) !== "available").map(row => ({ registerRecordId: row.id, title: row.title, gapStatus: packageGapStatus(row), artifactResolution: row.artifactResolution }));
+    const manifest = { registerVersion, packageNumber: definition.number, packageType: definition.type, sourceRecordIds: selected.map(row => row.id), sourceKeys: selected.map(row => row.sourceKey), evidenceLabels: [...new Set(selected.map(row => row.evidenceLabel))], gapCount: gaps.length, technicalValidation: false, legalApproval: false, externalRelease: false, workflow: definition.type === "secure_document_service" ? ["intake", "hashing", "provenance_review", "acknowledgment", "delivery_ready"] : ["intake", "hashing", "provenance_review", "technical_review", "legal_review"] };
+    const packageHash = createHash("sha256").update(JSON.stringify(manifest)).digest("hex");
+    const existing = (await db.select().from(evidencePackages).where(and(eq(evidencePackages.ownerId, ownerId), eq(evidencePackages.packageNumber, definition.number))).limit(1))[0];
+    const packageValues = { ownerId, packageNumber: definition.number, packageType: definition.type, title: definition.title, version: "v1", productLine: definition.productLine, workflowStage: definition.type === "secure_document_service" ? "intake" as const : "technical_review" as const, status: gaps.length ? "blocked" as const : "internal_ready" as const, purpose: definition.purpose, evidenceGaps: gaps, manifest, packageHash, createdBy: ownerId };
+    let packageId: number;
+    if (existing) {
+      packageId = existing.id;
+      await db.update(evidencePackages).set(packageValues).where(and(eq(evidencePackages.id, existing.id), eq(evidencePackages.ownerId, ownerId)));
+      await db.delete(evidencePackageItems).where(eq(evidencePackageItems.packageId, existing.id));
+    } else {
+      packageId = Number((await db.insert(evidencePackages).values(packageValues))[0].insertId);
+    }
+    const items = selected.map(row => { const item = { packageId, registerRecordId: row.id, itemRole: packageItemRole(row), gapStatus: packageGapStatus(row), note: row.notes.slice(0, 4000) }; return { ...item, itemHash: createHash("sha256").update(JSON.stringify(item)).digest("hex") }; });
+    for (let index = 0; index < items.length; index += 100) if (items.slice(index, index + 100).length) await db.insert(evidencePackageItems).values(items.slice(index, index + 100));
+    packageResults.push({ packageNumber: definition.number, packageId, itemCount: items.length, gapCount: gaps.length, packageHash });
+  }
+  return { ...population, packages: packageResults, registerRecordCount: rows.length, packageCount: packageResults.length };
 }
 
 async function reconcileHistoricalVaultArtifactLinks(ownerId: number, registerVersion: string) {

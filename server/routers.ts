@@ -136,6 +136,8 @@ import {
   listMasterEvidenceExports,
   acknowledgeMasterEvidenceExport,
   populateMasterEvidenceRegister,
+  finalizeMasterEvidenceRegister,
+  listEvidencePackages,
   reconcileMasterEvidenceResolutionQueue,
   MASTER_EVIDENCE_REGISTER_VERSION,
 } from "./db";
@@ -865,6 +867,8 @@ const masterEvidenceRouter = router({
   populate: adminProcedure.mutation(async ({ ctx }) => {
     return populateMasterEvidenceRegister(ctx.user.id, MASTER_EVIDENCE_REGISTER_VERSION);
   }),
+  finish: adminProcedure.mutation(async ({ ctx }) => finalizeMasterEvidenceRegister(ctx.user.id, MASTER_EVIDENCE_REGISTER_VERSION)),
+  packages: adminProcedure.query(async ({ ctx }) => listEvidencePackages(ctx.user.id)),
   historicalCoverage: adminProcedure.query(async ({ ctx }) => getHistoricalMasterEvidenceCoverage(ctx.user.id, MASTER_EVIDENCE_REGISTER_VERSION)),
   resolutionQueue: adminProcedure.input(z.object({
     status: z.enum(["queued", "in_progress", "resolved", "blocked"]).optional(),
