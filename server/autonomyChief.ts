@@ -98,13 +98,17 @@ type Plan = z.infer<typeof chiefPlanSchema>;
 type Review = z.infer<typeof chiefReviewSchema>;
 export type Mission = typeof autonomyMissions.$inferSelect;
 
-/** Automatic retries are deliberately limited to three claimed cycles per work order. */
-export const CHIEF_AUTO_CONTINUATION_MAX_CYCLES = 3;
+/**
+ * Internal work may continue across scheduled callbacks. This is a safety
+ * ceiling, not a completion criterion: distinct internal progress, explicit
+ * gates, repeated actions, and no-progress states still stop the loop sooner.
+ */
+export const CHIEF_AUTO_CONTINUATION_MAX_CYCLES = 100;
 
 type ChiefContinuationPhase = "review" | "error";
 export type ChiefContinuationDecision = {
   queue: boolean;
-  reason: "not-active" | "retry-cap-reached" | "protected-boundary" | "non-transient-failure" | "specialist-progress" | "no-progress" | "repeated-run" | "review-gate" | "transient-retry";
+  reason: "not-active" | "retry-cap-reached" | "protected-boundary" | "non-transient-failure" | "specialist-progress" | "no-progress" | "repeated-run" | "review-gate" | "internal-follow-up" | "transient-retry";
   retryNote?: string;
 };
 
@@ -131,7 +135,7 @@ function errorText(error: unknown): string {
 }
 
 function hasProtectedChiefBoundary(text: string) {
-  return requestsExternalAction(text) || /\b(?:audit|forensic|ledger|integrity|chain[- ]of[- ]custody|auth(?:entication|orization)?|unauthori[sz]ed|forbidden|permission|credential|access denied|missing (?:evidence|artifact|source|file|tool)|evidence (?:is )?(?:missing|required)|chairman|qualified review|(?:human|external|customer|vendor) approval|physical(?: action| validation)?|machine action)\b/i.test(text);
+  return requestsExternalAction(text) || /\b(?:auth(?:entication|orization)?|unauthori[sz]ed|forbidden|permission|credential|access denied|chairman|qualified review|(?:human|external|customer|vendor) approval|physical(?: action| validation)?|machine action)\b/i.test(text);
 }
 
 /**
@@ -147,10 +151,11 @@ export function isClearTransientChiefFailure(error: unknown) {
 
 export function decideChiefAutoContinuation(input: ChiefContinuationPolicyInput): ChiefContinuationDecision {
   if (input.missionState !== "active") return { queue: false, reason: "not-active" };
-  // The current callback is itself an observed/claimed cycle. Do not queue a
-  // fourth callback after the third one has already been observed.
+  // The current callback is itself an observed/claimed cycle. Do not exceed
+  // the durable safety ceiling, even when a later callback is retried.
   if (input.runCount + 1 >= CHIEF_AUTO_CONTINUATION_MAX_CYCLES) return { queue: false, reason: "retry-cap-reached" };
   const sameInternalTask = (input.nextAction || input.objective).trim();
+  const observedCycle = input.runCount + 1;
   if (!sameInternalTask || hasProtectedChiefBoundary(input.objective) || hasProtectedChiefBoundary(sameInternalTask) || hasProtectedChiefBoundary(input.reviewNextAction ?? "") || hasProtectedChiefBoundary(input.reviewBlocker ?? "")) {
     return { queue: false, reason: "protected-boundary" };
   }
@@ -158,12 +163,25 @@ export function decideChiefAutoContinuation(input: ChiefContinuationPolicyInput)
   if (input.phase === "review") {
     // Never convert a Chairman/qualified-review state into automatic work.
     if (input.reviewState === "review") return { queue: false, reason: "review-gate" };
-    if (input.generatedSpecialist) return { queue: false, reason: "specialist-progress" };
     if (!input.observedOtherReport) return { queue: false, reason: "no-progress" };
     if (input.lastRunHash && input.runHash && input.lastRunHash === input.runHash) return { queue: false, reason: "repeated-run" };
+    // A generated specialist/leader packet can legitimately produce the next
+    // bounded internal action (for example, a Rocky retrieval followed by a
+    // synthetic interface-map task). Continue when that action is distinct;
+    // do not confuse a blocked evidence gate with permission to stop all
+    // independent internal R&D.
+    const previousAction = (input.nextAction || input.objective).trim().toLowerCase();
+    const proposedAction = (input.reviewNextAction || "").trim().toLowerCase();
+    if ((input.reviewState === "queued" || input.reviewState === "blocked") && proposedAction && proposedAction !== previousAction) {
+      return {
+        queue: true,
+        reason: "internal-follow-up",
+        retryNote: `Automatic internal continuation queued for a distinct bounded next action (observed cycle ${observedCycle}/${CHIEF_AUTO_CONTINUATION_MAX_CYCLES}). Prior evidence gaps remain recorded; no approval, external action, physical action, or validation was inferred.`,
+      };
+    }
+    if (input.generatedSpecialist) return { queue: false, reason: "specialist-progress" };
   }
   if (!isClearTransientChiefFailure(input.failure)) return { queue: false, reason: "non-transient-failure" };
-  const observedCycle = input.runCount + 1;
   return {
     queue: true,
     reason: "transient-retry",
