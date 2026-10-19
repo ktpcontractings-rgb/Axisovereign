@@ -38,8 +38,10 @@ Archie’s initial manifest contains five local engineering/document files total
 
 ## Next queue
 
-1. Dr. Kael Struthers / lattice engineering: review the concept surface and decide whether controlled repair or re-export is warranted.
+1. Dr. Kael Struthers / lattice engineering: execute Gate G0 in `docs/engineering/controlled-geometry-work-order-20261019.md` and decide whether controlled repair or authoritative re-export is warranted. The original Vault 3930003–3930009 records are immutable and must not be overwritten.
 2. Materials/AM review: replace placeholder material inputs with a cited, revision-controlled Ti-6Al-4V material model.
 3. FEA review: approve mesh sizing, element quality thresholds, platen/contact assumptions, load units, and convergence plan before any solver run.
 4. Metrology/physical test: define correlation coupons and acceptance criteria. No 15,000 PSI result is inferred from the current package.
 5. Commercial/legal: keep all artifacts internal until provenance, engineering qualification, and disclosure review are complete.
+
+The controlled work order is the source of truth for revision lineage, independent mesh acceptance, solver-input binding, three-level convergence, and physical correlation. Until Gate G0 is recorded, Archie may prepare metadata and bounded reports but must not represent a new geometry revision as authoritative or run a release-oriented analysis.

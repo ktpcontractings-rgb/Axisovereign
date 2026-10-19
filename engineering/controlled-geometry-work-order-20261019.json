@@ -1,0 +1,42 @@
+{
+  "workOrderId": "AXI-LATTICE-GEO-20261019-01",
+  "packageId": "AXI-SCAD-BOUNDED-LATTICE-20261019-v3",
+  "status": "PENDING_QUALIFIED_ENGINEERING_REVIEW",
+  "classification": "internal-only",
+  "mandatoryEvidenceLabel": "Byte-integrity verified; technical claim unvalidated — pending FEA correlation and physical test data.",
+  "baseline": {
+    "immutable": true,
+    "vaultIds": [3930003, 3930004, 3930005, 3930006, 3930007, 3930008, 3930009],
+    "overwriteAllowed": false
+  },
+  "decisionGate": {
+    "requiredReviewerRole": "qualified lattice/AM engineering reviewer",
+    "preferredPath": "authoritative_parametric_reexport",
+    "exceptionPath": "justified_repair_study",
+    "currentScadAuthority": "insufficient_import_wrapper_only"
+  },
+  "gates": [
+    {"id": "G0", "name": "qualified_review_decision", "status": "pending"},
+    {"id": "G1", "name": "controlled_geometry_revision", "status": "blocked_until_G0"},
+    {"id": "G2", "name": "independent_mesh_acceptance", "status": "blocked_until_G1"},
+    {"id": "G3", "name": "material_assignment_and_solver_inputs", "status": "blocked_until_G2"},
+    {"id": "G4", "name": "three_level_convergence", "status": "blocked_until_G3"},
+    {"id": "G5", "name": "physical_correlation", "status": "blocked_until_G4"}
+  ],
+  "requiredOutputs": [
+    "qualified-review decision",
+    "revisioned geometry and parent-hash manifest",
+    "independent topology and mesh-acceptance report",
+    "material assignment and provenance record",
+    "solver deck and reproducibility manifest",
+    "three-level convergence results and output hashes",
+    "physical-correlation protocol and comparison matrix",
+    "independent reviewer dispositions"
+  ],
+  "releasePolicy": {
+    "manufacturingRelease": false,
+    "externalRelease": false,
+    "licensing": false,
+    "performanceClaim": false
+  }
+}
