@@ -76,6 +76,17 @@ type SmartRoutingInfo = {
   timestamp: number;
 };
 
+type LiveRoomEvent = {
+  id: string;
+  timestamp: number;
+  kind: "turn" | "agent" | "handoff" | "system" | "error";
+  label: string;
+  detail: string;
+  agentSlug?: string;
+  agentName?: string;
+  color?: string | null;
+};
+
 type HandoffSummary = {
   id: number;
   fromAgentSlug: string;
@@ -754,6 +765,7 @@ export default function Boardroom() {
   const [isStreaming, setIsStreaming] = useState(false);
   const [streamingAgents, setStreamingAgents] = useState<Map<string, StreamingAgent>>(new Map());
   const [liveTranscriptEntries, setLiveTranscriptEntries] = useState<LiveTranscriptEntry[]>([]);
+  const [liveRoomEvents, setLiveRoomEvents] = useState<LiveRoomEvent[]>([]);
   const [copiedTranscriptEntryId, setCopiedTranscriptEntryId] = useState<string | null>(null);
   const [referralBanners, setReferralBanners] = useState<ReferralBanner[]>([]);
   const [smartRouting, setSmartRouting] = useState<SmartRoutingInfo | null>(null);
@@ -773,6 +785,17 @@ export default function Boardroom() {
 
   const { connectionState, send, subscribe, abort } = useBoardroomSSE();
   const [voiceState, voiceActions] = useElevenLabsVoice();
+
+  const appendLiveRoomEvent = useCallback((event: Omit<LiveRoomEvent, "id" | "timestamp">) => {
+    setLiveRoomEvents((previous) => [
+      ...previous,
+      {
+        ...event,
+        id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+        timestamp: Date.now(),
+      },
+    ].slice(-24));
+  }, []);
 
   // Voice input: microphone → Whisper transcription → fills message input
   const [voiceInputState, voiceInputActions] = useVoiceInput({
@@ -1051,6 +1074,11 @@ export default function Boardroom() {
     const unsub = subscribe((msg: SSEMessage) => {
       switch (msg.type) {
         case "agents_responding":
+          appendLiveRoomEvent({
+            kind: "turn",
+            label: "TURN OPEN",
+            detail: `${msg.agents?.length ?? 0} agent${(msg.agents?.length ?? 0) === 1 ? "" : "s"} entered the live lane`,
+          });
           setIsStreaming(true);
           setStreamError(null);
           setStreamingAgents(new Map());
@@ -1063,6 +1091,11 @@ export default function Boardroom() {
           break;
 
         case "smart_routing":
+          appendLiveRoomEvent({
+            kind: "system",
+            label: "ROUTING",
+            detail: `${msg.suggestedAgents?.length ?? 0} specialist route${(msg.suggestedAgents?.length ?? 0) === 1 ? "" : "s"} suggested`,
+          });
           setSmartRouting({
             suggestedAgents: msg.suggestedAgents ?? [],
             timestamp: Date.now(),
@@ -1070,6 +1103,11 @@ export default function Boardroom() {
           break;
 
         case "boardroom_message_persisted":
+          appendLiveRoomEvent({
+            kind: "system",
+            label: "PERSISTED",
+            detail: `Chairman message acknowledged by server (#${msg.messageId})`,
+          });
           if (liveSendPendingRef.current && msg.role === "user") {
             liveSendPendingRef.current = false;
             setLiveAcceptedMessageId(msg.messageId);
@@ -1078,6 +1116,14 @@ export default function Boardroom() {
           break;
 
         case "agent_stream_start":
+          appendLiveRoomEvent({
+            kind: "agent",
+            label: "SPEAKING",
+            detail: `${msg.agentName} opened a response stream`,
+            agentSlug: msg.agentSlug,
+            agentName: msg.agentName,
+            color: msg.agentColor,
+          });
           setLiveTranscriptEntries((prev) => [
             ...prev,
             {
@@ -1133,6 +1179,13 @@ export default function Boardroom() {
           break;
 
         case "agent_stream_end":
+          appendLiveRoomEvent({
+            kind: msg.failed ? "error" : "agent",
+            label: msg.failed ? "FAILED" : "HANDOFF READY",
+            detail: msg.failed ? `${msg.agentName} stream failed` : `${msg.agentName} finished and returned its packet`,
+            agentSlug: msg.agentSlug,
+            agentName: msg.agentName,
+          });
           setLiveTranscriptEntries((prev) => prev
             .filter((entry) => !(entry.slug === msg.agentSlug && msg.failed && !entry.content))
             .map((entry) => entry.slug === msg.agentSlug ? { ...entry, isComplete: true } : entry));
@@ -1154,6 +1207,13 @@ export default function Boardroom() {
           break;
 
         case "agent_referral":
+          appendLiveRoomEvent({
+            kind: "handoff",
+            label: "HANDOFF",
+            detail: `${msg.fromAgentName} routed work to ${(msg.referrals ?? []).map((referral) => referral.name).join(", ") || "the specialist lane"}`,
+            agentSlug: msg.fromAgentSlug,
+            agentName: msg.fromAgentName,
+          });
           setReferralBanners((prev) => {
             // Use a unique ID with timestamp + random suffix to prevent collisions
             const uniqueId = `ref-${Date.now()}-${Math.random().toString(16).slice(2)}-${msg.fromAgentSlug}`;
@@ -1173,6 +1233,7 @@ export default function Boardroom() {
           break;
 
         case "interrupt_halt":
+          appendLiveRoomEvent({ kind: "system", label: "HALTED", detail: "Chairman stop command closed the active turn" });
           // Server detected a halt command — no agent responses sent
           setIsStreaming(false);
           setStreamingAgents(new Map());
@@ -1182,6 +1243,7 @@ export default function Boardroom() {
           break;
 
         case "all_agents_complete":
+          appendLiveRoomEvent({ kind: "turn", label: "TURN COMPLETE", detail: "All active agent packets returned to the room" });
           setIsStreaming(false);
           liveSendPendingRef.current = false;
           setTimeout(() => {
@@ -1191,6 +1253,7 @@ export default function Boardroom() {
           break;
 
         case "error":
+          appendLiveRoomEvent({ kind: "error", label: "SOCKET ERROR", detail: msg.message });
           setIsStreaming(false);
           setStreamError(msg.message);
           if (liveSendPendingRef.current) {
@@ -1202,7 +1265,7 @@ export default function Boardroom() {
     });
 
     return unsub;
-  }, [subscribe, voiceActions]);
+  }, [appendLiveRoomEvent, subscribe, voiceActions]);
 
   const handleAttachmentSelect = useCallback((event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -1647,6 +1710,40 @@ export default function Boardroom() {
             )}
           </div>
         </div>
+      </div>
+
+      {/* Unified socket lane: transport-level activity stays visible even when the transcript is scrolled. */}
+      <div className="shrink-0 border-b border-primary/15 bg-primary/[0.025] px-2 py-2">
+        <div className="flex items-center justify-between gap-2 mb-1.5">
+          <div className="flex items-center gap-1.5 text-[9px] font-mono uppercase tracking-wider text-primary">
+            <Radio className={`h-3 w-3 ${connectionState === "disconnected" || connectionState === "error" ? "text-red-400" : "animate-pulse"}`} />
+            <span>LIVE ROOM SOCKET</span>
+            <span className="text-muted-foreground/50 normal-case tracking-normal">SSE event lane</span>
+          </div>
+          <span className={`text-[9px] font-mono ${connectionState === "disconnected" || connectionState === "error" ? "text-red-400" : "text-emerald-400"}`}>
+            {connectionState.toUpperCase()}
+          </span>
+        </div>
+        {liveRoomEvents.length === 0 ? (
+          <div className="rounded border border-border/20 px-2 py-1.5 text-[10px] text-muted-foreground/60 font-mono">
+            Waiting for the first Board Room event. Agent starts, referrals, acknowledgements, and failures will appear here.
+          </div>
+        ) : (
+          <div className="flex gap-1.5 overflow-x-auto pb-0.5" aria-live="polite">
+            {liveRoomEvents.slice(-8).map((event) => (
+              <div key={event.id} className={`min-w-[180px] max-w-[260px] rounded border px-2 py-1.5 ${event.kind === "error" ? "border-red-500/30 bg-red-500/5" : event.kind === "handoff" ? "border-amber-500/30 bg-amber-500/5" : "border-border/25 bg-background/40"}`}>
+                <div className="flex items-center gap-1.5">
+                  {event.agentSlug ? <AgentAvatar slug={event.agentSlug} color={event.color ?? undefined} /> : <Radio className="h-3 w-3 text-primary" />}
+                  <span className={`text-[9px] font-mono font-semibold ${event.kind === "error" ? "text-red-400" : event.kind === "handoff" ? "text-amber-400" : "text-primary"}`}>
+                    {event.label}
+                  </span>
+                  <span className="ml-auto text-[8px] text-muted-foreground/50 font-mono">{new Date(event.timestamp).toLocaleTimeString()}</span>
+                </div>
+                <p className="mt-1 text-[9px] leading-relaxed text-muted-foreground line-clamp-2">{event.detail}</p>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Main content area — split between chat and archive panel */}
