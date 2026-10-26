@@ -1426,6 +1426,11 @@ export default function Boardroom() {
   // Send message — with @-mention parsing and interrupt detection
   const handleSend = useCallback(() => {
     if ((!message.trim() && !pendingAttachment) || !sessionId) return;
+    // Preserve the original Boardroom behavior on mobile: sending a normal
+    // Chairman message is already a trusted user gesture, so use it to
+    // unlock the speech queue before the SSE agent chunks arrive. Socket
+    // history remains independent of this audio path.
+    if (!voiceState.voiceUnlocked) voiceActions.unlockVoice();
     const content = message.trim();
 
     // Check if this is an interrupt command while agents are streaming
@@ -1472,7 +1477,7 @@ export default function Boardroom() {
       attachmentFileName: pendingAttachment?.fileName,
       userId: user?.id,
     });
-  }, [message, pendingAttachment, sessionId, isStreaming, selectedAgents, agentRoundtableMode, user, send, abort, voiceActions]);
+  }, [message, pendingAttachment, sessionId, isStreaming, selectedAgents, agentRoundtableMode, user, send, abort, voiceActions, voiceState.voiceUnlocked]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {

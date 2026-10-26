@@ -1,0 +1,4 @@
+import { getDb } from '../server/db';
+import { users, boardroomSessions, agents } from '../drizzle/schema';
+import { desc, eq } from 'drizzle-orm';
+(async()=>{const db=await getDb(); if(!db) throw new Error('no db'); const out={users:await db.select({id:users.id,openId:users.openId,name:users.name,role:users.role}).from(users).limit(10),sessions:await db.select({id:boardroomSessions.id,userId:boardroomSessions.userId,title:boardroomSessions.title,isActive:boardroomSessions.isActive,updatedAt:boardroomSessions.updatedAt}).from(boardroomSessions).orderBy(desc(boardroomSessions.updatedAt)).limit(10),agents:await db.select({id:agents.id,slug:agents.slug,name:agents.name,status:agents.status,division:agents.division}).from(agents).where(eq(agents.status,'active')).orderBy(agents.sortOrder)}; console.log(JSON.stringify(out,null,2));})();
