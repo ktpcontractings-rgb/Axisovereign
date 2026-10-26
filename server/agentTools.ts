@@ -11,6 +11,7 @@ import { evidenceExcerpt, searchRockyDatabaseEvidence } from "./rockyEvidenceSea
 import { searchOnlinePhones } from "./phoneRelay";
 import { RockyArtifactError, reviewOwnedVaultArtifact } from "./rockyArtifactReview";
 import { importPhoneArtifact, validPhoneRelativePath } from "./phoneArtifactRelay";
+import { MER_APPROVED_FIELDS, readMasterEvidenceForAgent, type MerApprovedField } from "./masterEvidenceReadCapability";
 
 const AUTHORIZED_LEDGER_AGENTS = new Set(["sigma", "archimedes", "sarah-mitchell", "david-thompson"]);
 const AUTHORIZED_ROOT_AGENTS = new Set(["sigma", "archimedes", "lattice-engineering-agent", "lattice-engineer", "molecular-engineer", "quantum-materials-integrator", "additive-manufacturing-engineer", "fea-simulation-engineer", "computational-am-scientist", "systems-architect-mbse"]);
@@ -205,6 +206,25 @@ export const APPROVED_AGENT_TOOLS = [
           limit: { type: "integer", minimum: 1, maximum: 12, description: "Maximum number of bounded records to include." },
         },
         required: ["query"],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function",
+    function: {
+      name: "read_master_evidence_record",
+      description: "Read exactly one owner-scoped Master Evidence Register record through the caller's domain binding. This tool is strictly read-only: agents cannot create, update, delete, or change MER status. The projection contains only approved metadata fields; cross-domain requests are denied with an internal referral.",
+      parameters: {
+        type: "object",
+        properties: {
+          recordId: { type: "integer", minimum: 1, description: "Exact Master Evidence Register record ID; no free-text search is accepted." },
+          historicalOriginalRecordId: { type: "string", minLength: 1, maxLength: 128 },
+          historicalClaimType: { type: "string", enum: ["current_record", "historical_import"] },
+          sourceOccurredOn: { type: "string", pattern: "^20\\d{2}-\\d{2}-\\d{2}$" },
+          requestedFields: { type: "array", minItems: 1, maxItems: MER_APPROVED_FIELDS.length, items: { type: "string", enum: [...MER_APPROVED_FIELDS] } },
+        },
+        required: ["recordId"],
         additionalProperties: false,
       },
     },
@@ -1209,6 +1229,24 @@ export async function executeApprovedTool(agentSlug: string, userId: number, cal
         retrievedCount: 0, latencyMs: Date.now() - startedAt });
       return { ok: false, tool: name, error: "Database search failed or the search phrase is invalid; no private database details were exposed." };
     }
+  }
+  if (name === "read_master_evidence_record") {
+    let args: Record<string, unknown> = {};
+    try { args = JSON.parse(call.function?.arguments || "{}"); } catch {
+      return { ok: false, tool: name, error: "Tool denied: malformed MER read arguments." };
+    }
+    const requestedFields = Array.isArray(args.requestedFields) ? args.requestedFields as MerApprovedField[] : undefined;
+    const recordId = Number(args.recordId);
+    const result = await readMasterEvidenceForAgent(userId, agentSlug, {
+      recordId,
+      historicalOriginalRecordId: typeof args.historicalOriginalRecordId === "string" ? args.historicalOriginalRecordId : undefined,
+      historicalClaimType: args.historicalClaimType === "current_record" || args.historicalClaimType === "historical_import" ? args.historicalClaimType : undefined,
+      sourceOccurredOn: typeof args.sourceOccurredOn === "string" ? args.sourceOccurredOn : undefined,
+      requestedFields,
+    });
+    return result.ok
+      ? { ok: true, tool: name, authorization: result.authorization, writeOperation: false, result }
+      : { ok: false, tool: name, error: `MER read ${result.error.toLowerCase()}: ${result.message}`, referral: result.referral, writeOperation: false };
   }
   if (name !== "get_read_only_ledger_context") {
     return { ok: false, error: "Tool denied: the requested tool is not approved for this Boardroom." };

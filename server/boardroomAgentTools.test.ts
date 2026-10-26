@@ -11,7 +11,7 @@ describe("approved Boardroom agent tools", () => {
   it("exposes only enumerated approved tools, including Rocky's bounded database and phone searches", () => {
     expect(APPROVED_AGENT_TOOLS.map(tool => tool.function.name)).toEqual([
       "apply_dynamic_root", "analyze_engineering_text", "run_tda_sequence_analysis", "prepare_fea_input",
-      "request_agent_collaboration_handoff", "request_rocky_file_search", "request_rocky_database_research", "queue_internal_chief_mission", "request_rocky_artifact_review", "retrieve_vault_artifact", "request_rocky_phone_artifact", "get_read_only_ledger_context", "recompute_ledger_artifact_hashes",
+      "request_agent_collaboration_handoff", "request_rocky_file_search", "request_rocky_database_research", "queue_internal_chief_mission", "request_rocky_artifact_review", "retrieve_vault_artifact", "request_rocky_phone_artifact", "get_read_only_ledger_context", "read_master_evidence_record", "recompute_ledger_artifact_hashes",
       "index_vault_archive", "search_vault_archive", "search_company_database", "search_phone_files", "review_gcode_program",
       "generate_reviewable_gcode_draft", "build_licensing_diligence_brief", "plan_licensing_next_steps",
       "route_licensing_workstream", "build_nonconfidential_data_room_index", "record_licensing_interaction",
@@ -29,6 +29,9 @@ describe("approved Boardroom agent tools", () => {
     const rockyResearch = APPROVED_AGENT_TOOLS.find(tool => tool.function.name === "request_rocky_database_research");
     expect(rockyResearch?.function.parameters.required).toEqual(["keyword", "reason"]);
     expect(rockyResearch?.function.parameters.additionalProperties).toBe(false);
+    const merRead = APPROVED_AGENT_TOOLS.find(tool => tool.function.name === "read_master_evidence_record");
+    expect(merRead?.function.parameters.required).toEqual(["recordId"]);
+    expect(merRead?.function.parameters.additionalProperties).toBe(false);
   });
 
   it("runs the supplied TDA module for a bounded drone-infrastructure analysis", async () => {
