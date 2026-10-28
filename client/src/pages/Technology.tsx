@@ -86,22 +86,36 @@ function facet(a: STLPoint, b: STLPoint, c: STLPoint): string {
   return `facet normal ${nx.toFixed(7)} ${ny.toFixed(7)} ${nz.toFixed(7)}\n outer loop\n  vertex ${a[0].toFixed(5)} ${a[1].toFixed(5)} ${a[2].toFixed(5)}\n  vertex ${b[0].toFixed(5)} ${b[1].toFixed(5)} ${b[2].toFixed(5)}\n  vertex ${c[0].toFixed(5)} ${c[1].toFixed(5)} ${c[2].toFixed(5)}\n endloop\nendfacet\n`;
 }
 
-function buildBrowserSTL(scalePercent: number, wallThicknessMm: number): string {
-  const resolution = 24;
+type PrinterPreset = {
+  id: string;
+  label: string;
+  material: string;
+  minimumWallMm: number;
+  note: string;
+};
+
+const PRINTER_PRESETS: PrinterPreset[] = [
+  { id: "fdm-petg", label: "FDM / PETG", material: "PETG", minimumWallMm: 1.4, note: "Starter threshold; verify nozzle and process sheet." },
+  { id: "fdm-pla", label: "FDM / PLA", material: "PLA", minimumWallMm: 1.2, note: "Starter threshold; verify nozzle and process sheet." },
+  { id: "sla-tough-resin", label: "SLA / Tough Resin", material: "Tough resin", minimumWallMm: 0.8, note: "Starter threshold; verify resin and cure profile." },
+  { id: "ebm-ti64", label: "EBM / Ti-6Al-4V", material: "Ti-6Al-4V", minimumWallMm: 0.8, note: "Planning threshold only; verify machine qualification." },
+];
+
+function browserSurfacePoint(u: number, v: number, scalePercent: number): STLPoint {
   const scale = scalePercent / 100;
   const width = 50 * scale;
   const depth = 50 * scale;
   const height = 25 * scale;
-  const cellCount = 2;
-  const angle = 15 * Math.PI / 180;
+  const engagement = 3 * 0.5 * (1 + Math.cos(2 * Math.PI * 2 * (u + v))) * Math.cos(15 * Math.PI / 180);
+  const y = -Math.max(0, Math.sin(Math.PI * u) * Math.sin(Math.PI * v)) * height - 0.2 + engagement * 0.35;
+  return [(u - 0.5) * width, y, (v - 0.5) * depth];
+}
+
+function buildBrowserSTL(scalePercent: number, wallThicknessMm: number): string {
+  const resolution = 24;
   const top: STLPoint[] = [];
-  const point = (u: number, v: number): STLPoint => {
-    const engagement = 3 * 0.5 * (1 + Math.cos(2 * Math.PI * cellCount * (u + v))) * Math.cos(angle);
-    const y = -Math.max(0, Math.sin(Math.PI * u) * Math.sin(Math.PI * v)) * height - 0.2 + engagement * 0.35;
-    return [(u - 0.5) * width, y, (v - 0.5) * depth];
-  };
   for (let z = 0; z < resolution; z += 1) {
-    for (let x = 0; x < resolution; x += 1) top.push(point(x / (resolution - 1), z / (resolution - 1)));
+    for (let x = 0; x < resolution; x += 1) top.push(browserSurfacePoint(x / (resolution - 1), z / (resolution - 1), scalePercent));
   }
   const bottomY = Math.min(...top.map((p) => p[1])) - wallThicknessMm;
   const bottom = top.map(([x, _y, z]) => [x, bottomY, z] as STLPoint);
@@ -128,27 +142,86 @@ function buildBrowserSTL(scalePercent: number, wallThicknessMm: number): string 
   return `solid axi_coupled_contact_coupon\n${triangles.join("")}endsolid axi_coupled_contact_coupon\n`;
 }
 
+async function sha256Hex(contents: string): Promise<string> {
+  const bytes = new TextEncoder().encode(contents);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2, "0")).join("");
+}
+
+function downloadTextFile(filename: string, contents: string, type: string) {
+  const url = URL.createObjectURL(new Blob([contents], { type }));
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
+
 function CoupledContactSTLConfigurator() {
   const [scalePercent, setScalePercent] = useState(100);
   const [wallThicknessMm, setWallThicknessMm] = useState(3);
+  const [presetId, setPresetId] = useState("fdm-petg");
   const [downloaded, setDownloaded] = useState(false);
+  const [receiptHash, setReceiptHash] = useState<string | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const preset = PRINTER_PRESETS.find((item) => item.id === presetId) ?? PRINTER_PRESETS[0];
+  const wallPasses = wallThicknessMm >= preset.minimumWallMm;
   const preview = useMemo(() => ({
     width: (50 * scalePercent / 100).toFixed(1),
     depth: (50 * scalePercent / 100).toFixed(1),
     height: (25 * scalePercent / 100).toFixed(1),
     triangles: 2 * (24 - 1) * (24 - 1) * 2 + 4 * (24 - 1) * 2,
   }), [scalePercent]);
+  const previewLines = useMemo(() => {
+    const grid = 8;
+    const project = (point: STLPoint) => ({ x: 150 + point[0] * 2.25 + point[2] * 0.72, y: 100 + point[1] * 2.15 - point[2] * 0.72 });
+    const lines: Array<{ x1: number; y1: number; x2: number; y2: number }> = [];
+    for (let z = 0; z < grid; z += 1) {
+      for (let x = 0; x < grid - 1; x += 1) {
+        const a = project(browserSurfacePoint(x / (grid - 1), z / (grid - 1), scalePercent));
+        const b = project(browserSurfacePoint((x + 1) / (grid - 1), z / (grid - 1), scalePercent));
+        lines.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y });
+      }
+    }
+    for (let x = 0; x < grid; x += 1) {
+      for (let z = 0; z < grid - 1; z += 1) {
+        const a = project(browserSurfacePoint(x / (grid - 1), z / (grid - 1), scalePercent));
+        const b = project(browserSurfacePoint(x / (grid - 1), (z + 1) / (grid - 1), scalePercent));
+        lines.push({ x1: a.x, y1: a.y, x2: b.x, y2: b.y });
+      }
+    }
+    return lines;
+  }, [scalePercent]);
 
-  const downloadSTL = () => {
+  const downloadSTL = async () => {
+    if (!wallPasses) return;
+    setExportError(null);
+    setReceiptHash(null);
     const contents = buildBrowserSTL(scalePercent, wallThicknessMm);
-    const blob = new Blob([contents], { type: "model/stl" });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = `axi-coupled-contact-${scalePercent}pct-wall-${wallThicknessMm.toFixed(1)}mm.stl`;
-    anchor.click();
-    URL.revokeObjectURL(url);
-    setDownloaded(true);
+    try {
+      const artifactSha256 = await sha256Hex(contents);
+      const filename = `axi-coupled-contact-${scalePercent}pct-wall-${wallThicknessMm.toFixed(1)}mm.stl`;
+      const receipt = {
+        artifactType: "browser_generated_coupled_contact_stl",
+        filename,
+        generatedAt: new Date().toISOString(),
+        printerPreset: preset.label,
+        material: preset.material,
+        scalePercent,
+        wallThicknessMm,
+        dimensionsMm: { width: Number(preview.width), height: Number(preview.height), depth: Number(preview.depth) },
+        triangleCount: preview.triangles,
+        byteLengthUtf8: new TextEncoder().encode(contents).byteLength,
+        sha256: artifactSha256,
+        claimsBoundary: "Internal specimen only; no FEA, pressure rating, manufacturing qualification, or physical-performance claim established.",
+      };
+      downloadTextFile(filename, contents, "model/stl");
+      downloadTextFile(filename.replace(/\.stl$/, ".receipt.json"), JSON.stringify(receipt, null, 2), "application/json");
+      setReceiptHash(artifactSha256);
+      setDownloaded(true);
+    } catch (error) {
+      setExportError(error instanceof Error ? error.message : "Could not generate the SHA-256 receipt.");
+    }
   };
 
   return (
@@ -174,6 +247,13 @@ function CoupledContactSTLConfigurator() {
             <input aria-label="Overall scale percentage" type="range" min="50" max="150" step="5" value={scalePercent} onChange={(event) => setScalePercent(Number(event.target.value))} className="w-full accent-primary" />
             <span className="flex justify-between text-[10px] font-mono text-muted-foreground/70"><span>50%</span><span>150%</span></span>
           </label>
+          <label className="space-y-2 lg:col-span-2">
+            <span className="text-xs font-mono text-muted-foreground">PRINTER / MATERIAL PRESET</span>
+            <select aria-label="Printer and material preset" value={presetId} onChange={(event) => setPresetId(event.target.value)} className="w-full rounded-lg border border-border/30 bg-background/40 px-3 py-2.5 text-xs text-foreground focus:outline-none focus:border-primary/50">
+              {PRINTER_PRESETS.map((item) => <option key={item.id} value={item.id}>{item.label} · minimum wall {item.minimumWallMm.toFixed(1)} mm</option>)}
+            </select>
+            <span className="text-[10px] text-muted-foreground/70">{preset.note}</span>
+          </label>
           <div className="rounded-lg border border-border/30 bg-background/30 p-4 font-mono text-[10px] space-y-2">
             <div className="text-primary tracking-widest">PREVIEW ENVELOPE</div>
             <div className="text-muted-foreground">{preview.width} × {preview.height} × {preview.depth} mm</div>
@@ -182,9 +262,25 @@ function CoupledContactSTLConfigurator() {
           </div>
         </div>
 
+        <div className="mt-6 grid lg:grid-cols-[1fr_280px] gap-6 items-center">
+          <div className="rounded-lg border border-border/30 bg-[#06110d]/80 p-3">
+            <div className="flex items-center justify-between mb-2"><span className="text-[10px] font-mono tracking-widest text-primary">LIVE MESH PREVIEW</span><span className="text-[10px] font-mono text-muted-foreground">wireframe · {scalePercent}%</span></div>
+            <svg viewBox="0 0 300 200" className="w-full h-52 rounded-md bg-black/20" role="img" aria-label="Coupled-contact lattice wireframe preview">
+              {previewLines.map((line, index) => <line key={index} {...line} stroke="currentColor" strokeWidth="0.65" opacity="0.72" className="text-primary" />)}
+            </svg>
+          </div>
+          <div className={`rounded-lg border p-4 text-xs ${wallPasses ? "border-primary/25 bg-primary/5" : "border-red-500/30 bg-red-500/5"}`}>
+            <div className="font-mono tracking-widest text-[10px] text-muted-foreground mb-2">MINIMUM-WALL GATE</div>
+            <div className={`font-bold ${wallPasses ? "text-primary" : "text-red-300"}`}>{wallPasses ? "PASS — export enabled" : "BLOCKED — increase wall thickness"}</div>
+            <div className="mt-2 text-[10px] text-muted-foreground">Selected: {wallThicknessMm.toFixed(1)} mm · Required: {preset.minimumWallMm.toFixed(1)} mm</div>
+          </div>
+        </div>
+
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          <button type="button" onClick={downloadSTL} className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-primary text-primary-foreground font-mono text-xs font-bold hover:bg-primary/90 transition-colors"><Download className="h-4 w-4" /> GENERATE STL</button>
-          {downloaded && <span className="text-xs font-mono text-primary">STL generated locally with selected parameters.</span>}
+          <button type="button" onClick={downloadSTL} disabled={!wallPasses} className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-primary text-primary-foreground font-mono text-xs font-bold hover:bg-primary/90 transition-colors disabled:cursor-not-allowed disabled:opacity-40"><Download className="h-4 w-4" /> GENERATE STL + RECEIPT</button>
+          {downloaded && <span className="text-xs font-mono text-primary">STL and metadata receipt generated locally.</span>}
+          {receiptHash && <span className="w-full break-all text-[10px] font-mono text-muted-foreground">SHA-256: {receiptHash}</span>}
+          {exportError && <span className="text-xs text-red-300">{exportError}</span>}
         </div>
         <div className="mt-5 flex gap-2 items-start text-[10px] leading-relaxed text-amber-300/80"><AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" /><span>Scale and wall thickness change the specimen envelope only. This browser export does not establish FEA correlation, manufacturing qualification, or 15,000 PSI performance.</span></div>
       </div>
