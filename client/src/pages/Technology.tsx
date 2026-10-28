@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { startLogin } from "@/const";
@@ -6,7 +6,7 @@ import { trpc } from "@/lib/trpc";
 import {
   Shield, Zap, Cpu, Hexagon, Lock, ArrowRight, CheckCircle2,
   Layers, Activity, Database, Eye, GitBranch, Server, Globe,
-  FileText, Award, Building2, Atom, Microscope, Rocket,
+  FileText, Award, Building2, Atom, Microscope, Rocket, Download, SlidersHorizontal, Ruler, AlertTriangle,
   Send, Loader2, Mail, User, Building, MessageSquare,
 } from "lucide-react";
 
@@ -67,6 +67,127 @@ function TRLMeter({ level, label }: { level: number; label: string }) {
         ))}
       </div>
       <span className="text-[10px] font-mono text-primary font-bold w-12 text-right">TRL {level}</span>
+    </div>
+  );
+}
+
+type STLPoint = [number, number, number];
+
+function stlNormal(a: STLPoint, b: STLPoint, c: STLPoint): STLPoint {
+  const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+  const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+  const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+  const length = Math.hypot(nx, ny, nz) || 1;
+  return [nx / length, ny / length, nz / length];
+}
+
+function facet(a: STLPoint, b: STLPoint, c: STLPoint): string {
+  const [nx, ny, nz] = stlNormal(a, b, c);
+  return `facet normal ${nx.toFixed(7)} ${ny.toFixed(7)} ${nz.toFixed(7)}\n outer loop\n  vertex ${a[0].toFixed(5)} ${a[1].toFixed(5)} ${a[2].toFixed(5)}\n  vertex ${b[0].toFixed(5)} ${b[1].toFixed(5)} ${b[2].toFixed(5)}\n  vertex ${c[0].toFixed(5)} ${c[1].toFixed(5)} ${c[2].toFixed(5)}\n endloop\nendfacet\n`;
+}
+
+function buildBrowserSTL(scalePercent: number, wallThicknessMm: number): string {
+  const resolution = 24;
+  const scale = scalePercent / 100;
+  const width = 50 * scale;
+  const depth = 50 * scale;
+  const height = 25 * scale;
+  const cellCount = 2;
+  const angle = 15 * Math.PI / 180;
+  const top: STLPoint[] = [];
+  const point = (u: number, v: number): STLPoint => {
+    const engagement = 3 * 0.5 * (1 + Math.cos(2 * Math.PI * cellCount * (u + v))) * Math.cos(angle);
+    const y = -Math.max(0, Math.sin(Math.PI * u) * Math.sin(Math.PI * v)) * height - 0.2 + engagement * 0.35;
+    return [(u - 0.5) * width, y, (v - 0.5) * depth];
+  };
+  for (let z = 0; z < resolution; z += 1) {
+    for (let x = 0; x < resolution; x += 1) top.push(point(x / (resolution - 1), z / (resolution - 1)));
+  }
+  const bottomY = Math.min(...top.map((p) => p[1])) - wallThicknessMm;
+  const bottom = top.map(([x, _y, z]) => [x, bottomY, z] as STLPoint);
+  const triangles: string[] = [];
+  for (let z = 0; z < resolution - 1; z += 1) {
+    for (let x = 0; x < resolution - 1; x += 1) {
+      const a = z * resolution + x, b = a + 1, c = a + resolution, d = c + 1;
+      triangles.push(facet(top[a], top[c], top[b]), facet(top[b], top[c], top[d]));
+      triangles.push(facet(bottom[a], bottom[b], bottom[c]), facet(bottom[b], bottom[d], bottom[c]));
+    }
+  }
+  for (let x = 0; x < resolution - 1; x += 1) {
+    let a = x, b = x + 1;
+    triangles.push(facet(top[a], bottom[a], top[b]), facet(top[b], bottom[a], bottom[b]));
+    a = (resolution - 1) * resolution + x; b = a + 1;
+    triangles.push(facet(top[a], top[b], bottom[a]), facet(top[b], bottom[b], bottom[a]));
+  }
+  for (let z = 0; z < resolution - 1; z += 1) {
+    let a = z * resolution, b = (z + 1) * resolution;
+    triangles.push(facet(top[a], top[b], bottom[a]), facet(top[b], bottom[b], bottom[a]));
+    a = z * resolution + resolution - 1; b = (z + 1) * resolution + resolution - 1;
+    triangles.push(facet(top[a], bottom[a], top[b]), facet(top[b], bottom[a], bottom[b]));
+  }
+  return `solid axi_coupled_contact_coupon\n${triangles.join("")}endsolid axi_coupled_contact_coupon\n`;
+}
+
+function CoupledContactSTLConfigurator() {
+  const [scalePercent, setScalePercent] = useState(100);
+  const [wallThicknessMm, setWallThicknessMm] = useState(3);
+  const [downloaded, setDownloaded] = useState(false);
+  const preview = useMemo(() => ({
+    width: (50 * scalePercent / 100).toFixed(1),
+    depth: (50 * scalePercent / 100).toFixed(1),
+    height: (25 * scalePercent / 100).toFixed(1),
+    triangles: 2 * (24 - 1) * (24 - 1) * 2 + 4 * (24 - 1) * 2,
+  }), [scalePercent]);
+
+  const downloadSTL = () => {
+    const contents = buildBrowserSTL(scalePercent, wallThicknessMm);
+    const blob = new Blob([contents], { type: "model/stl" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `axi-coupled-contact-${scalePercent}pct-wall-${wallThicknessMm.toFixed(1)}mm.stl`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+    setDownloaded(true);
+  };
+
+  return (
+    <div className="max-w-6xl mx-auto px-6 py-12">
+      <div className="rounded-xl border border-primary/25 bg-primary/5 p-6 md:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
+          <div>
+            <div className="flex items-center gap-2 mb-2"><SlidersHorizontal className="h-4 w-4 text-primary" /><span className="text-[10px] font-mono text-primary tracking-[0.3em]">CONTROLLED EXPORT</span></div>
+            <h2 className="text-2xl font-bold text-foreground">Coupled-Contact STL Lab</h2>
+            <p className="text-sm text-muted-foreground mt-2 max-w-2xl">Adjust the closed test-coupon envelope before generating an STL for slicer inspection. The browser export is an internal specimen, not a pressure-rated design.</p>
+          </div>
+          <span className="px-3 py-1 rounded-full border border-amber-500/30 bg-amber-500/10 text-[10px] font-mono text-amber-300">INTERNAL TEST SPECIMEN</span>
+        </div>
+
+        <div className="grid lg:grid-cols-[1fr_1fr_280px] gap-6 items-end">
+          <label className="space-y-3">
+            <span className="flex items-center justify-between text-xs font-mono text-muted-foreground"><span className="flex items-center gap-2"><Ruler className="h-3.5 w-3.5 text-primary" /> WALL THICKNESS</span><strong className="text-foreground">{wallThicknessMm.toFixed(1)} mm</strong></span>
+            <input aria-label="Wall thickness in millimeters" type="range" min="0.5" max="8" step="0.1" value={wallThicknessMm} onChange={(event) => setWallThicknessMm(Number(event.target.value))} className="w-full accent-primary" />
+            <span className="flex justify-between text-[10px] font-mono text-muted-foreground/70"><span>0.5 mm</span><span>8.0 mm</span></span>
+          </label>
+          <label className="space-y-3">
+            <span className="flex items-center justify-between text-xs font-mono text-muted-foreground"><span className="flex items-center gap-2"><SlidersHorizontal className="h-3.5 w-3.5 text-primary" /> OVERALL SCALE</span><strong className="text-foreground">{scalePercent}%</strong></span>
+            <input aria-label="Overall scale percentage" type="range" min="50" max="150" step="5" value={scalePercent} onChange={(event) => setScalePercent(Number(event.target.value))} className="w-full accent-primary" />
+            <span className="flex justify-between text-[10px] font-mono text-muted-foreground/70"><span>50%</span><span>150%</span></span>
+          </label>
+          <div className="rounded-lg border border-border/30 bg-background/30 p-4 font-mono text-[10px] space-y-2">
+            <div className="text-primary tracking-widest">PREVIEW ENVELOPE</div>
+            <div className="text-muted-foreground">{preview.width} × {preview.height} × {preview.depth} mm</div>
+            <div className="text-muted-foreground">{preview.triangles.toLocaleString()} triangles</div>
+            <div className="text-muted-foreground">Coupled phase: u + v</div>
+          </div>
+        </div>
+
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <button type="button" onClick={downloadSTL} className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-primary text-primary-foreground font-mono text-xs font-bold hover:bg-primary/90 transition-colors"><Download className="h-4 w-4" /> GENERATE STL</button>
+          {downloaded && <span className="text-xs font-mono text-primary">STL generated locally with selected parameters.</span>}
+        </div>
+        <div className="mt-5 flex gap-2 items-start text-[10px] leading-relaxed text-amber-300/80"><AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" /><span>Scale and wall thickness change the specimen envelope only. This browser export does not establish FEA correlation, manufacturing qualification, or 15,000 PSI performance.</span></div>
+      </div>
     </div>
   );
 }
@@ -391,6 +512,8 @@ export default function Technology() {
           />
         </div>
       </div>
+
+      <CoupledContactSTLConfigurator />
 
       {/* ── Technology Readiness Levels ────────────────────────── */}
       <div className="max-w-6xl mx-auto px-6 py-12">
