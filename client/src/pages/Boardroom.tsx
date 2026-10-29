@@ -1592,8 +1592,21 @@ export default function Boardroom() {
   // Active referral banners (not dismissed)
   const activeReferrals = referralBanners.filter((b) => !b.dismissed);
 
+  // A normal tap, click, or keypress anywhere in the Boardroom is a valid browser
+  // user gesture. Use it to unlock speech silently so the user never has to find a
+  // second "enable voice" control before hearing the agents.
+  const unlockBoardroomAudio = useCallback(() => {
+    if (!voiceState.voiceUnlocked && voiceState.globalEnabled) {
+      voiceActions.unlockVoice();
+    }
+  }, [voiceActions, voiceState.globalEnabled, voiceState.voiceUnlocked]);
+
   return (
-    <div className="flex flex-col h-[calc(100vh-2rem)] max-h-[calc(100vh-2rem)] overflow-hidden">
+    <div
+      className="flex flex-col h-[calc(100vh-2rem)] max-h-[calc(100vh-2rem)] overflow-hidden"
+      onPointerDownCapture={unlockBoardroomAudio}
+      onKeyDownCapture={unlockBoardroomAudio}
+    >
       {/* Header */}
       <div className="pb-3 md:pb-4 border-b border-border/30 shrink-0">
         {/* Top row: title + connection status */}

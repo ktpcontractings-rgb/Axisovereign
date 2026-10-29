@@ -434,7 +434,7 @@ export async function getOwnedBoardroomMessage(messageId: number, userId: number
   return row?.message;
 }
 
-export async function appendMessage(input: { sessionId: number; userId?: number; agentId?: number; role: "user" | "assistant" | "system"; content: string; attachmentFileId?: number | null; attachmentFileName?: string | null }) {
+export async function appendMessage(input: { sessionId: number; userId?: number; agentId?: number; role: "user" | "assistant" | "system"; content: string; attachmentFileId?: number | null; attachmentFileName?: string | null; sourceRef?: string | null }) {
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
   const result = await db.insert(boardroomMessages).values(input);

@@ -163,7 +163,11 @@ function CoupledContactSTLConfigurator() {
   const [presetId, setPresetId] = useState("fdm-petg");
   const [downloaded, setDownloaded] = useState(false);
   const [receiptHash, setReceiptHash] = useState<string | null>(null);
+  const [receiptFileHash, setReceiptFileHash] = useState<string | null>(null);
+  const [registrationStatus, setRegistrationStatus] = useState<string | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
+  const getOrCreateSession = trpc.boardroom.getOrCreateSession.useMutation();
+  const recordStlGeneration = trpc.engineering.recordStlGeneration.useMutation();
   const preset = PRINTER_PRESETS.find((item) => item.id === presetId) ?? PRINTER_PRESETS[0];
   const wallPasses = wallThicknessMm >= preset.minimumWallMm;
   const preview = useMemo(() => ({
@@ -197,6 +201,8 @@ function CoupledContactSTLConfigurator() {
     if (!wallPasses) return;
     setExportError(null);
     setReceiptHash(null);
+    setReceiptFileHash(null);
+    setRegistrationStatus(null);
     const contents = buildBrowserSTL(scalePercent, wallThicknessMm);
     try {
       const artifactSha256 = await sha256Hex(contents);
@@ -215,12 +221,27 @@ function CoupledContactSTLConfigurator() {
         sha256: artifactSha256,
         claimsBoundary: "Internal specimen only; no FEA, pressure rating, manufacturing qualification, or physical-performance claim established.",
       };
+      const receiptFilename = filename.replace(/\.stl$/, ".receipt.json");
+      const receiptContents = JSON.stringify(receipt, null, 2);
+      const receiptSha256 = await sha256Hex(receiptContents);
       downloadTextFile(filename, contents, "model/stl");
-      downloadTextFile(filename.replace(/\.stl$/, ".receipt.json"), JSON.stringify(receipt, null, 2), "application/json");
+      downloadTextFile(receiptFilename, receiptContents, "application/json");
+      const session = await getOrCreateSession.mutateAsync();
+      const registration = await recordStlGeneration.mutateAsync({
+        sessionId: session.id,
+        artifactFileName: filename,
+        artifactSha256Hash: artifactSha256,
+        receiptFileName: receiptFilename,
+        receiptSha256Hash: receiptSha256,
+        generatedAt: new Date(receipt.generatedAt),
+        metadata: { artifactType: receipt.artifactType, printerPreset: receipt.printerPreset, material: receipt.material, scalePercent, wallThicknessMm, dimensionsMm: receipt.dimensionsMm, triangleCount: receipt.triangleCount, byteLengthUtf8: receipt.byteLengthUtf8, claimsBoundary: receipt.claimsBoundary },
+      });
       setReceiptHash(artifactSha256);
+      setReceiptFileHash(receiptSha256);
+      setRegistrationStatus(registration.idempotent ? "Already registered in Boardroom + Master Evidence Register" : `Registered: MER records ${registration.registerRecordIds.join(" and ")}`);
       setDownloaded(true);
     } catch (error) {
-      setExportError(error instanceof Error ? error.message : "Could not generate the SHA-256 receipt.");
+      setExportError(error instanceof Error ? error.message : "Could not generate or register the SHA-256 receipt.");
     }
   };
 
@@ -277,9 +298,9 @@ function CoupledContactSTLConfigurator() {
         </div>
 
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          <button type="button" onClick={downloadSTL} disabled={!wallPasses} className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-primary text-primary-foreground font-mono text-xs font-bold hover:bg-primary/90 transition-colors disabled:cursor-not-allowed disabled:opacity-40"><Download className="h-4 w-4" /> GENERATE STL + RECEIPT</button>
+          <button type="button" onClick={downloadSTL} disabled={!wallPasses || getOrCreateSession.isPending || recordStlGeneration.isPending} className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-primary text-primary-foreground font-mono text-xs font-bold hover:bg-primary/90 transition-colors disabled:cursor-not-allowed disabled:opacity-40">{getOrCreateSession.isPending || recordStlGeneration.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />} GENERATE STL + RECEIPT</button>
           {downloaded && <span className="text-xs font-mono text-primary">STL and metadata receipt generated locally.</span>}
-          {receiptHash && <span className="w-full break-all text-[10px] font-mono text-muted-foreground">SHA-256: {receiptHash}</span>}
+          {receiptHash && <span className="w-full break-all text-[10px] font-mono text-muted-foreground">STL SHA-256: {receiptHash}<br />Receipt SHA-256: {receiptFileHash}{registrationStatus && <><br /><span className="text-emerald-300">{registrationStatus}</span></>}</span>}
           {exportError && <span className="text-xs text-red-300">{exportError}</span>}
         </div>
         <div className="mt-5 flex gap-2 items-start text-[10px] leading-relaxed text-amber-300/80"><AlertTriangle className="h-3.5 w-3.5 shrink-0 mt-0.5" /><span>Scale and wall thickness change the specimen envelope only. This browser export does not establish FEA correlation, manufacturing qualification, or 15,000 PSI performance.</span></div>

@@ -856,6 +856,25 @@ export const engineeringOutputReviews = mysqlTable("engineering_output_reviews",
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 });
 
+/** Browser-generated STL and receipt metadata; bytes remain client-downloadable or managed in object storage, never in database columns. */
+export const stlGenerationReceipts = mysqlTable("stl_generation_receipts", {
+  id: int("id").autoincrement().primaryKey(),
+  ownerId: int("ownerId").notNull(),
+  sessionId: int("sessionId").notNull(),
+  artifactFileName: varchar("artifactFileName", { length: 512 }).notNull(),
+  artifactSha256Hash: varchar("artifactSha256Hash", { length: 64 }).notNull(),
+  receiptFileName: varchar("receiptFileName", { length: 512 }).notNull(),
+  receiptSha256Hash: varchar("receiptSha256Hash", { length: 64 }).notNull(),
+  generatedAt: timestamp("generatedAt").notNull(),
+  metadata: json("metadata").notNull(),
+  generationHash: varchar("generationHash", { length: 64 }).notNull(),
+  status: mysqlEnum("stlGenerationReceiptStatus", ["recorded", "superseded"]).default("recorded").notNull(),
+  createdBy: int("createdBy").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, table => ({
+  stlGenerationReceiptOwnerHashes: uniqueIndex("stl_generation_receipt_owner_hashes").on(table.ownerId, table.artifactSha256Hash, table.receiptSha256Hash),
+}));
+
 /** Confidential metadata-only register; protected IP substance remains in managed object storage and is never made public by this table. */
 export const ipEvidenceRecords = mysqlTable("ip_evidence_records", {
   id: int("id").autoincrement().primaryKey(),

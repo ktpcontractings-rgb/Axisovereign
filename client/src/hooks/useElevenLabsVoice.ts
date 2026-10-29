@@ -252,7 +252,13 @@ export function useElevenLabsVoice(): [VoiceSynthesisState, VoiceSynthesisAction
       setIsSpeaking(true);
       setCurrentSpeaker(item.agentSlug);
 
+      // Mobile browsers are more reliable with browser speech after a normal page
+      // gesture. Keep ElevenLabs/WebAudio for desktop and restore the prior mobile path.
+      const isMobile = /iPhone|iPad|iPod|Android|webOS|BlackBerry|IEMobile|Opera Mini/i.test(
+        navigator.userAgent
+      );
       const useElevenLabs =
+        !isMobile &&
         ELEVENLABS_AGENTS.has(item.agentSlug) &&
         elevenLabsAvailableRef.current === true;
 
@@ -301,6 +307,7 @@ export function useElevenLabsVoice(): [VoiceSynthesisState, VoiceSynthesisAction
     if (window.speechSynthesis) {
       try {
         window.speechSynthesis.cancel();
+        window.speechSynthesis.resume();
         const silent = new SpeechSynthesisUtterance(".");
         silent.volume = 0.01;
         silent.rate = 10;

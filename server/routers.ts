@@ -153,6 +153,7 @@ import { COOKIE_NAME } from "../shared/const";
 import { parse as parseCookie } from "cookie";
 import { artifactEligibilityError, deliveryRecordEligibilityError, frozenManifestError, manifestFreezeEligibilityError, packageManifestMutationError, packageRestrictionError, prototypePackageEligibilityError, sourceOpportunityPackageEligibilityError } from "./licensingGuards";
 import { provenanceClassificationError, provenanceDocumentEligibilityError } from "./provenanceGuards";
+import { recordStlGenerationReceipt } from "./stlGenerationReceipts";
 import { engineeringJobEligibilityError, engineeringOutputReviewEligibilityError, engineeringReceiptAttachmentError, machineSpecificGcodeReviewEligibilityError, simulationModelIdentityError, simulationRecordEligibilityError } from "./engineeringGuards";
 import { dynamicRootTradeSecretError, ipEvidenceCreationError, ipInitialEvidenceStatus, ipQualifiedReviewError, ipReleaseAuthorizationError } from "./ipEvidenceGuards";
 import { buildPortabilityExportBundle } from "./portability";
@@ -1328,6 +1329,21 @@ const provenanceRouter = router({
 });
 
 const engineeringRouter = router({
+  recordStlGeneration: protectedProcedure.input(z.object({
+    sessionId: z.number().int().positive(),
+    artifactFileName: z.string().trim().min(1).max(512),
+    artifactSha256Hash: z.string().regex(/^[a-f0-9]{64}$/i),
+    receiptFileName: z.string().trim().min(1).max(512),
+    receiptSha256Hash: z.string().regex(/^[a-f0-9]{64}$/i),
+    generatedAt: z.coerce.date(),
+    metadata: z.record(z.string().max(128), z.unknown()),
+  })).mutation(async ({ ctx, input }) => {
+    try {
+      return await recordStlGenerationReceipt({ ...input, ownerId: ctx.user.id });
+    } catch (error) {
+      throw new TRPCError({ code: "PRECONDITION_FAILED", message: error instanceof Error ? error.message : "STL generation receipt could not be recorded." });
+    }
+  }),
   jobs: adminProcedure.query(async () => listEngineeringJobContracts()),
   outputReviews: adminProcedure.query(async () => listEngineeringOutputReviews()),
   simulations: adminProcedure.query(async () => listSimulationRecords()),
