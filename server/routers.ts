@@ -166,6 +166,7 @@ import { buildLiveHiveRunHash, inferHiveOpportunitySector, mayCreateHiveOpportun
 import { BUILD_TO_TEST_PLAN, BUILD_TO_TEST_PLAN_VERSION } from "../shared/buildToTestPlan";
 import { buildToTestReleaseBlocker, nextReadyWorkCodes, normalizedStringArray, workItemCompletionError, workItemPredecessorError, workItemTransitionError } from "./buildToTestGuards";
 import { indexManagedVaultArchive, searchOwnedVaultArchive } from "./vaultArchiveSearch";
+import { absentDeskReceipts } from "../shared/deskReceiptAudit";
 
 const sha256 = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
 const canonicalJson = (value: unknown): string => {
@@ -845,6 +846,26 @@ const filesRouter = router({
 });
 
 const masterEvidenceRouter = router({
+  absentDeskReceipts: adminProcedure.input(z.object({
+    query: z.string().trim().max(160).default(""),
+    sourceKey: z.string().trim().max(160).default(""),
+    fileName: z.string().trim().max(512).default(""),
+    page: z.number().int().min(1).default(1),
+    pageSize: z.number().int().min(10).max(100).default(25),
+  }).optional()).query(async ({ input }) => {
+    const query = input?.query?.toLowerCase() ?? "";
+    const sourceKey = input?.sourceKey?.toLowerCase() ?? "";
+    const fileName = input?.fileName?.toLowerCase() ?? "";
+    const filtered = absentDeskReceipts.filter(row => {
+      const haystack = [row.artifactId, row.sourceKey, row.sourceReference, row.fileName, row.relativePath, row.sha256].join(" ").toLowerCase();
+      return (!query || haystack.includes(query)) && (!sourceKey || row.sourceKey.toLowerCase().includes(sourceKey)) && (!fileName || row.fileName.toLowerCase().includes(fileName));
+    });
+    const pageSize = input?.pageSize ?? 25;
+    const page = input?.page ?? 1;
+    const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+    const safePage = Math.min(page, totalPages);
+    return { rows: filtered.slice((safePage - 1) * pageSize, safePage * pageSize), total: filtered.length, page: safePage, pageSize, totalPages, snapshot: "engineering-events-and-desk-receipts-audit-2026-10-30" };
+  }),
   list: adminProcedure.input(z.object({
     registerVersion: z.string().trim().max(32).optional(),
     sourceFamily: z.string().trim().min(1).max(64).optional(),
