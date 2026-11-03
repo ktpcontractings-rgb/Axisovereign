@@ -233,7 +233,7 @@ export default function Home() {
               {/* Status badge */}
               <div className="animate-fade-in-up inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-primary/20 bg-primary/5 backdrop-blur-sm mb-8">
                 <div className="h-1.5 w-1.5 rounded-full bg-primary status-blink" />
-                <span className="text-[10px] font-mono text-primary tracking-[0.25em]">POST-QUANTUM SECURE &middot; SBIR PHASE I READY</span>
+                <span className="text-[10px] font-mono text-primary tracking-[0.25em]">EVIDENCE-LED &middot; QUALIFICATION-READINESS REVIEW</span>
               </div>
 
               {/* Main heading */}
@@ -241,25 +241,25 @@ export default function Home() {
                 <span className="text-glow">AXI-SOVEREIGN</span>
               </h1>
               <h2 className="animate-fade-in-up animate-delay-200 text-2xl md:text-3xl lg:text-4xl font-black tracking-tight mb-8 text-primary text-glow">
-                INVERTED PYRAMID LATTICE SYSTEMS
+                TRACEABILITY FOR HIGH-STAKES ENGINEERING
               </h2>
 
               {/* Sub-heading */}
               <p className="animate-fade-in-up animate-delay-300 text-muted-foreground text-base md:text-lg max-w-2xl mx-auto mb-6 leading-relaxed">
-                Advanced material synthesis platform for <strong className="text-foreground">15,000 PSI tungsten lattice structures</strong>. 
-                Real-time physics simulation, forensic auditing, and AI-driven structural analysis 
-                for defense and infrastructure hardening applications.
+                A controlled evidence layer for <strong className="text-foreground">advanced manufacturing and technical data</strong>.
+                Hash source files, reconcile revisions, expose evidence gaps, and prepare reviewer-ready lineage packages
+                without changing the client’s original artifacts.
               </p>
 
               {/* Tech tags */}
               <div className="animate-fade-in-up animate-delay-400 flex flex-wrap items-center justify-center gap-2 mb-10">
                 {[
-                  "Post-Quantum Cryptography",
-                  "Tungsten AM",
-                  "15,000 PSI",
-                  "TPMS Gyroid",
+                  "Artifact Integrity",
+                  "AM Digital Thread",
+                  "Qualification Readiness",
                   "SHA-256 Chain of Custody",
-                  "DoD Structural",
+                  "Read-Only Evidence Review",
+                  "Internal Engineering Tracks",
                 ].map((tag) => (
                   <span
                     key={tag}
@@ -278,18 +278,18 @@ export default function Home() {
                   className="bg-primary text-primary-foreground font-mono text-sm sovereign-glow group"
                 >
                   <Eye className="mr-2 h-4 w-4" />
-                  VIEW LIVE SIMULATION
+                  VIEW PLATFORM CAPABILITIES
                   <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
                 </Button>
                 {isAuthenticated ? (
                   <Button
                     size="lg"
                     variant="outline"
-                    onClick={() => setLocation("/boardroom")}
+                    onClick={() => window.open("mailto:contact@axisovereign.com?subject=Paid%20forensic%20lineage%20review", "_blank")}
                     className="font-mono text-sm border-border/50 hover:border-primary/50 hover:bg-primary/5"
                   >
-                    <Shield className="mr-2 h-4 w-4" />
-                    ENTER COMMAND CENTER
+                    <FileCheck className="mr-2 h-4 w-4" />
+                    REQUEST FORENSIC REVIEW
                   </Button>
                 ) : (
                   <Button
@@ -299,7 +299,7 @@ export default function Home() {
                     className="font-mono text-sm border-border/50 hover:border-primary/50 hover:bg-primary/5"
                   >
                     <Lock className="mr-2 h-4 w-4" />
-                    CLASSIFIED ACCESS
+                    REQUEST NDA ACCESS
                   </Button>
                 )}
               </div>
@@ -312,10 +312,10 @@ export default function Home() {
           <div className="container">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-8 max-w-4xl mx-auto text-center">
               {[
-                { value: 15000, suffix: " PSI", label: "Material Synthesis Target" },
-                { value: 16, suffix: "", label: "AI Legacy Agents" },
-                { value: 256, suffix: "-bit", label: "SHA Cryptographic Chain" },
-                { value: 5, suffix: "", label: "Lattice Architecture Families" },
+                { value: 12500, suffix: "", label: "Starting Review Fee ($)" },
+                { value: 2, suffix: "–4 wks", label: "Typical Review Window" },
+                { value: 256, suffix: "-bit", label: "SHA Evidence Fingerprint" },
+                { value: 1, suffix: " package", label: "Bounded Pilot Scope" },
               ].map((metric) => (
                 <div key={metric.label} className="space-y-1">
                   <AnimCounter target={metric.value} suffix={metric.suffix} />
@@ -340,7 +340,7 @@ export default function Home() {
                 Defense-Grade Engineering Platform
               </h2>
               <p className="text-muted-foreground max-w-xl mx-auto text-sm">
-                Integrated AI command, material science simulation, and forensic auditing — 
+                Integrated AI command, material science simulation, and forensic auditing —
                 purpose-built for infrastructure hardening and sub-surface analysis.
               </p>
             </div>
@@ -350,16 +350,16 @@ export default function Home() {
                 {
                   icon: Shield,
                   title: "SIGMA COMMAND",
-                  subtitle: "AI Lattice Lead",
-                  desc: "Real-time strategy sessions with SIGMA — the high-pressure physicist AI that orchestrates all lattice engineering operations and cross-agent coordination.",
+                  subtitle: "Governed Review Workspace",
+                  desc: "A controlled Boardroom for technical handoffs, reviewer decisions, evidence gaps, and internal engineering work orders.",
                   color: "oklch(0.72 0.19 155)",
                   path: "/boardroom",
                 },
                 {
                   icon: Atom,
                   title: "LATTICE SIMULATION",
-                  subtitle: "3D Physics Engine",
-                  desc: "Interactive TPMS Gyroid, Octet-truss, and Voronoi lattice visualizations. Real-time vibration mitigation analysis with tungsten AM constants.",
+                  subtitle: "Internal Engineering Track",
+                  desc: "Interactive lattice concepts and export tooling for internal review. Geometry, FEA, and physical performance remain gated until independently validated.",
                   color: "oklch(0.65 0.20 200)",
                   path: "/preview",
                 },
@@ -367,31 +367,31 @@ export default function Home() {
                   icon: Fingerprint,
                   title: "FORENSIC VAULT",
                   subtitle: "SHA-256 Chain of Custody",
-                  desc: "Every document, simulation result, and agent interaction is cryptographically fingerprinted with immutable chain-of-custody tracking.",
+                  desc: "Hash source files, receipts, and review records to create a bounded chain of custody without altering original client artifacts.",
                   color: "oklch(0.78 0.15 85)",
                   path: "/vault",
                 },
                 {
                   icon: Users,
-                  title: "16 LEGACY AGENTS",
-                  subtitle: "Double-Masters Expertise",
-                  desc: "Specialized AI agents spanning material science, forensic accounting, structural engineering, and strategic operations — each with distinct expertise.",
+                  title: "SPECIALIST REVIEW",
+                  subtitle: "Human-Governed Handoffs",
+                  desc: "Route technical, quality, legal, and commercial questions to bounded reviewers with visible ownership and review history.",
                   color: "oklch(0.60 0.20 260)",
                   path: "/agents",
                 },
                 {
                   icon: BarChart3,
-                  title: "TRUTH TAX LEDGER",
-                  subtitle: "Forensic Revenue Tracking",
-                  desc: "Automated royalty computation and forensic monitoring cost analysis. Full audit trail for every financial transaction and service estimate.",
+                  title: "EVIDENCE PACKAGES",
+                  subtitle: "Qualification-Readiness Output",
+                  desc: "Produce evidence matrices, gap registers, and reviewer-ready exports that separate verified facts from assumptions and unresolved sources.",
                   color: "oklch(0.65 0.18 30)",
                   path: "/ledger",
                 },
                 {
                   icon: Radio,
-                  title: "VOICE SYNTHESIS",
-                  subtitle: "ElevenLabs Integration",
-                  desc: "SIGMA and Archimedes speak with distinct, natural voices via ElevenLabs TTS. Voice-activated input via Whisper transcription for hands-free operation.",
+                  title: "SECURE INTAKE",
+                  subtitle: "Controlled Client Workflow",
+                  desc: "Begin with a bounded intake manifest, authorization scope, and read-only review path before any sensitive technical package is accepted.",
                   color: "oklch(0.55 0.22 310)",
                   path: "/boardroom",
                 },
@@ -439,23 +439,23 @@ export default function Home() {
                 <div>
                   <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-primary/20 bg-primary/5 mb-6">
                     <FileCheck className="h-3 w-3 text-primary" />
-                    <span className="text-[10px] font-mono text-primary tracking-[0.2em]">SBIR PHASE I</span>
+                    <span className="text-[10px] font-mono text-primary tracking-[0.2em]">COMMERCIAL OFFERING 01</span>
                   </div>
                   <h2 className="text-3xl md:text-4xl font-black tracking-tight mb-6 leading-tight">
-                    Validating the <span className="text-primary text-glow">Super Bond</span> Lattice for DoD Applications
+                    Paid <span className="text-primary text-glow">Forensic Lineage</span> Review
                   </h2>
                   <p className="text-muted-foreground text-sm leading-relaxed mb-6">
-                    The Axi-Sovereign platform targets SBIR Phase I validation of an Inverted Pyramid 
-                    Tungsten Lattice architecture capable of 15,000 PSI material synthesis. Our approach 
-                    combines post-quantum secure cryptographic auditing with real-time physics simulation 
-                    to deliver verifiable structural analysis for defense infrastructure hardening.
+                    Axi Sovereign helps engineering and manufacturing teams determine whether one representative
+                    artifact package can be traced from source design through build, material, inspection, and supporting records.
+                    The first engagement is a fixed-scope, read-only review that produces a cryptographic manifest, evidence matrix,
+                    and clear gap disposition.
                   </p>
                   <div className="space-y-3">
                     {[
-                      "Sub-surface forensic auditing with immutable chain of custody",
-                      "Post-Quantum Cryptographic (PQC) architecture for classified data",
-                      "Real-time lattice vibration mitigation simulation",
-                      "AI-driven structural analysis with 19 specialized agents",
+                      "SHA-256 source and receipt hashing without modifying original files",
+                      "Revision, filename, manifest, and source-lineage reconciliation",
+                      "Missing, duplicate, metadata-only, and authorization-gated evidence classification",
+                      "Reviewer-ready evidence matrix and qualification-readiness gap report",
                     ].map((item) => (
                       <div key={item} className="flex items-start gap-3">
                         <div className="h-5 w-5 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0 mt-0.5">
@@ -471,15 +471,15 @@ export default function Home() {
                 <div className="rounded-xl border border-border/30 bg-card/40 backdrop-blur-sm p-6 space-y-4">
                   <div className="flex items-center gap-2 mb-4">
                     <Activity className="h-4 w-4 text-primary" />
-                    <span className="text-xs font-mono text-primary tracking-wider">TECHNICAL SPECIFICATIONS</span>
+                    <span className="text-xs font-mono text-primary tracking-wider">OFFERING SPECIFICATIONS</span>
                   </div>
-                  {[
-                    { label: "Target Strength", value: "15,000 PSI", detail: "Tungsten Lattice Synthesis" },
-                    { label: "Lattice Type", value: "Inverted Pyramid", detail: "TPMS Gyroid Architecture" },
-                    { label: "Encryption", value: "Post-Quantum", detail: "SHA-256 + PQC Hybrid" },
-                    { label: "AI Agents", value: "16 Active", detail: "Double-Masters Expertise" },
-                    { label: "Audit Trail", value: "Immutable", detail: "Cryptographic Chain of Custody" },
-                    { label: "Simulation", value: "Real-Time", detail: "3D Lattice Physics Engine" },
+                    {[
+                    { label: "Starting fee", value: "$12,500", detail: "One representative package" },
+                    { label: "Delivery", value: "2–4 weeks", detail: "From authorized intake" },
+                    { label: "Hashing", value: "SHA-256", detail: "Byte-level evidence fingerprint" },
+                    { label: "Scope", value: "Up to 50 files", detail: "Additional files quoted separately" },
+                    { label: "Output", value: "Evidence matrix", detail: "Facts, claims, and gaps separated" },
+                    { label: "Boundary", value: "Read-only", detail: "No certification or FEA claim" },
                   ].map((spec) => (
                     <div key={spec.label} className="flex items-center justify-between py-2 border-b border-border/20 last:border-0">
                       <div>
@@ -506,11 +506,11 @@ export default function Home() {
 
                 <Hexagon className="h-10 w-10 text-primary/40 mx-auto mb-6" />
                 <h2 className="text-2xl md:text-3xl font-black tracking-tight mb-4">
-                  See the Physics in Action
+                  Make the Evidence Reviewable
                 </h2>
                 <p className="text-muted-foreground text-sm mb-8 max-w-lg mx-auto">
-                  Access the live simulation terminal, explore the lattice engineering knowledge base, 
-                  and meet the AI agents powering the Axi-Sovereign Hive.
+                  Start with one representative engineering or manufacturing package. We will define the data boundary,
+                  hash the submitted records, reconcile the lineage, and return a reviewer-ready gap report.
                 </p>
                 <div className="flex flex-col sm:flex-row gap-4 justify-center">
                   <Button
@@ -519,7 +519,7 @@ export default function Home() {
                     className="bg-primary text-primary-foreground font-mono text-sm sovereign-glow group"
                   >
                     <Layers className="mr-2 h-4 w-4" />
-                    INVESTOR PREVIEW
+                    REVIEW PLATFORM CAPABILITIES
                     <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
                   </Button>
                   <Button
@@ -528,7 +528,7 @@ export default function Home() {
                     onClick={() => window.open("mailto:contact@axisovereign.com", "_blank")}
                     className="font-mono text-sm border-border/50 hover:border-primary/50"
                   >
-                    REQUEST NDA ACCESS
+                    REQUEST A PAID REVIEW
                   </Button>
                 </div>
               </div>
@@ -547,7 +547,7 @@ export default function Home() {
                   </div>
                   <div>
                     <span className="font-bold text-xs tracking-tight">AXI-SOVEREIGN</span>
-                    <p className="text-[9px] font-mono text-muted-foreground/50">Post-Quantum Defense Systems</p>
+                    <p className="text-[9px] font-mono text-muted-foreground/50">Engineering Traceability &amp; Evidence Systems</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-4">
@@ -564,7 +564,7 @@ export default function Home() {
               </div>
               <div className="mt-6 pt-6 border-t border-border/10 text-center">
                 <p className="text-[9px] text-muted-foreground/30 font-mono tracking-wider">
-                  &copy; 2025 AXI-SOVEREIGN &middot; CLASSIFIED &middot; ALL RIGHTS RESERVED &middot; POST-QUANTUM SECURE
+                  &copy; 2026 AXI-SOVEREIGN &middot; INTERNAL REVIEW BOUNDARIES APPLY &middot; ALL RIGHTS RESERVED
                 </p>
               </div>
             </div>
