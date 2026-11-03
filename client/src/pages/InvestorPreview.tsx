@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useLocation } from "wouter";
 import { useState, useEffect, useRef, useMemo } from "react";
+import { RECOVERED_AGENT_PROFILES } from "@shared/axi";
 import {
   Crown, Shield, Lock, Eye, ChevronRight, ArrowRight, Hexagon,
   Zap, Users, Atom, Fingerprint, Activity, Layers, Radio,
@@ -185,17 +186,21 @@ function LatticeNodeGrid() {
   return <canvas ref={canvasRef} className="w-full h-full" />;
 }
 
-/* --- Agent Roster Card ---------------------------------------------------- */
-const PREVIEW_AGENTS = [
-  { name: "SIGMA", role: "Lattice Lead & High-Pressure Physicist", division: "Command", color: "#00ff88", icon: Shield },
-  { name: "Archimedes", role: "Forensic Lead & Material Science", division: "Command", color: "#ffd700", icon: Atom },
-  { name: "Dr. Cassandra Voss", role: "Geopolitical Risk Strategist", division: "Command", color: "#c084fc", icon: Globe },
-  { name: "Nathan Brooks", role: "Structural Engineering & Analysis", division: "Engineering", color: "#00b4d8", icon: Cpu },
-  { name: "Victoria Sterling", role: "Forensic Accounting & Audit", division: "Legal", color: "#e040fb", icon: Fingerprint },
-  { name: "Marcus Chen", role: "Financial Strategy & Modeling", division: "Finance", color: "#ff6b35", icon: BarChart3 },
-  { name: "Dr. Elena Vasquez", role: "Advanced Materials Forensics & Authentication", division: "Command", color: "#e67e22", icon: Microscope },
-  { name: "Adaeze Okonkwo", role: "International Human Rights & Ethical Compliance", division: "Legal", color: "#2ecc71", icon: Scale },
-];
+/* --- Complete recovered agent roster -------------------------------------- */
+const PREVIEW_AGENTS = RECOVERED_AGENT_PROFILES.map((agent) => ({
+  slug: agent.slug,
+  name: agent.name,
+  role: agent.specialty,
+  division: agent.division,
+  color: agent.accent,
+  icon: agent.division === "command"
+    ? Shield
+    : agent.division === "legal" || agent.division === "assurance"
+      ? Scale
+      : agent.division === "infrastructure"
+        ? Cpu
+        : Atom,
+}));
 
 /* --- Main Component ------------------------------------------------------- */
 export default function InvestorPreview() {
@@ -336,7 +341,7 @@ export default function InvestorPreview() {
               </div>
               <div className="text-left">
                 <h2 className="font-bold text-sm tracking-wider font-mono">AI AGENT ROSTER</h2>
-                <p className="text-[10px] text-muted-foreground font-mono">19 Legacy Agents &middot; Double-Masters Expertise &middot; Crypto Identity</p>
+                <p className="text-[10px] text-muted-foreground font-mono">{PREVIEW_AGENTS.length} Source-Backed Profiles &middot; Cross-Domain Routing &middot; Crypto Identity</p>
               </div>
             </div>
             {expandedSection === "agents" ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
@@ -347,7 +352,7 @@ export default function InvestorPreview() {
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {PREVIEW_AGENTS.map((agent) => (
                   <div
-                    key={agent.name}
+                    key={agent.slug}
                     className="rounded-lg border border-border/30 bg-card/30 p-4 hover:bg-card/50 transition-all"
                   >
                     <div className="flex items-center gap-3 mb-2">
@@ -363,7 +368,7 @@ export default function InvestorPreview() {
                       </div>
                       <div>
                         <h3 className="font-bold text-sm" style={{ color: agent.color }}>{agent.name}</h3>
-                        <p className="text-[9px] font-mono text-muted-foreground">{(agent.division || "unknown").toUpperCase()} DIVISION</p>
+                        <p className="text-[9px] font-mono text-muted-foreground">{(agent.division || "unknown").toUpperCase()} DIVISION · @{agent.slug}</p>
                       </div>
                     </div>
                     <p className="text-[11px] text-muted-foreground">{agent.role}</p>
@@ -372,7 +377,7 @@ export default function InvestorPreview() {
               </div>
               <div className="mt-3 text-center">
                 <p className="text-[10px] font-mono text-muted-foreground/50">
-                  Showing 9 of 19 agents &middot; Full roster available with authenticated access
+                  Showing all {PREVIEW_AGENTS.length} source-backed profiles · each retains its domain identity for cross-agent referral and routing
                 </p>
               </div>
             </div>
