@@ -561,9 +561,9 @@ export default function Home() {
                     axiomatictruths.com
                   </a>
                   <span className="text-muted-foreground/20">|</span>
-                  <a href="mailto:sovereign@xysovereign.com" className="inline-flex items-center gap-1.5 text-[10px] font-mono text-muted-foreground/50 hover:text-primary/70 transition-colors">
+                  <a href="mailto:sovereign@axisovereign.com" className="inline-flex items-center gap-1.5 text-[10px] font-mono text-muted-foreground/50 hover:text-primary/70 transition-colors">
                     <Mail className="h-3 w-3" />
-                    sovereign@xysovereign.com
+                    sovereign@axisovereign.com
                   </a>
                 </div>
               </div>
