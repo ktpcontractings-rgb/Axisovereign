@@ -153,8 +153,8 @@ export default function Home() {
       {/* Animated lattice background */}
       <LatticeCanvas />
 
-      {/* Hex pattern overlay */}
-      <div className="absolute inset-0 hex-pattern opacity-40" />
+      {/* Technical blueprint and brushed-metal overlay */}
+      <div className="absolute inset-0 blueprint-grid opacity-35" />
 
       {/* Radial gradient overlay */}
       <div
