@@ -5,7 +5,7 @@ import { useState, useEffect, useRef } from "react";
 import {
   Crown, Shield, Database, BookOpen, Users, ChevronRight, Globe,
   FlaskConical, Hexagon, Zap, Lock, Eye, Cpu, Layers, ArrowRight,
-  Activity, Fingerprint, Radio, Atom, BarChart3, FileCheck,
+  Activity, Fingerprint, Radio, Atom, BarChart3, FileCheck, Mail,
 } from "lucide-react";
 
 /* --- Animated Lattice Canvas Background ----------------------------------- */
@@ -559,6 +559,11 @@ export default function Home() {
                   <a href="https://www.axiomatictruths.com" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-[10px] font-mono text-muted-foreground/50 hover:text-primary/70 transition-colors">
                     <FlaskConical className="h-3 w-3" />
                     axiomatictruths.com
+                  </a>
+                  <span className="text-muted-foreground/20">|</span>
+                  <a href="mailto:sovereign@xysovereign.com" className="inline-flex items-center gap-1.5 text-[10px] font-mono text-muted-foreground/50 hover:text-primary/70 transition-colors">
+                    <Mail className="h-3 w-3" />
+                    sovereign@xysovereign.com
                   </a>
                 </div>
               </div>
