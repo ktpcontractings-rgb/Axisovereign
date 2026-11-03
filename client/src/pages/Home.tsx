@@ -285,7 +285,7 @@ export default function Home() {
                   <Button
                     size="lg"
                     variant="outline"
-                    onClick={() => window.open("mailto:contact@axisovereign.com?subject=Paid%20forensic%20lineage%20review", "_blank")}
+                    onClick={() => window.open("mailto:sovereign@axisovereign.com?subject=Paid%20forensic%20lineage%20review", "_blank")}
                     className="font-mono text-sm border-border/50 hover:border-primary/50 hover:bg-primary/5"
                   >
                     <FileCheck className="mr-2 h-4 w-4" />
