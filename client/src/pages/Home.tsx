@@ -160,7 +160,7 @@ export default function Home() {
       <div
         className="absolute inset-0"
         style={{
-          background: "radial-gradient(ellipse at 50% 0%, oklch(0.72 0.19 155 / 0.08) 0%, transparent 60%)",
+          background: "radial-gradient(ellipse at 50% 0%, oklch(0.78 0.10 175 / 0.08) 0%, transparent 60%)",
         }}
       />
 
@@ -352,7 +352,7 @@ export default function Home() {
                   title: "SIGMA COMMAND",
                   subtitle: "Governed Review Workspace",
                   desc: "A controlled Boardroom for technical handoffs, reviewer decisions, evidence gaps, and internal engineering work orders.",
-                  color: "oklch(0.72 0.19 155)",
+                  color: "oklch(0.78 0.10 175)",
                   path: "/boardroom",
                 },
                 {
@@ -360,7 +360,7 @@ export default function Home() {
                   title: "LATTICE SIMULATION",
                   subtitle: "Internal Engineering Track",
                   desc: "Interactive lattice concepts and export tooling for internal review. Geometry, FEA, and physical performance remain gated until independently validated.",
-                  color: "oklch(0.65 0.20 200)",
+                  color: "oklch(0.70 0.08 220)",
                   path: "/preview",
                 },
                 {
@@ -368,7 +368,7 @@ export default function Home() {
                   title: "FORENSIC VAULT",
                   subtitle: "SHA-256 Chain of Custody",
                   desc: "Hash source files, receipts, and review records to create a bounded chain of custody without altering original client artifacts.",
-                  color: "oklch(0.78 0.15 85)",
+                  color: "oklch(0.76 0.12 85)",
                   path: "/vault",
                 },
                 {
@@ -376,7 +376,7 @@ export default function Home() {
                   title: "SPECIALIST REVIEW",
                   subtitle: "Human-Governed Handoffs",
                   desc: "Route technical, quality, legal, and commercial questions to bounded reviewers with visible ownership and review history.",
-                  color: "oklch(0.60 0.20 260)",
+                  color: "oklch(0.70 0.08 220)",
                   path: "/agents",
                 },
                 {
@@ -384,7 +384,7 @@ export default function Home() {
                   title: "EVIDENCE PACKAGES",
                   subtitle: "Qualification-Readiness Output",
                   desc: "Produce evidence matrices, gap registers, and reviewer-ready exports that separate verified facts from assumptions and unresolved sources.",
-                  color: "oklch(0.65 0.18 30)",
+                  color: "oklch(0.67 0.12 45)",
                   path: "/ledger",
                 },
                 {
@@ -392,7 +392,7 @@ export default function Home() {
                   title: "SECURE INTAKE",
                   subtitle: "Controlled Client Workflow",
                   desc: "Begin with a bounded intake manifest, authorization scope, and read-only review path before any sensitive technical package is accepted.",
-                  color: "oklch(0.55 0.22 310)",
+                  color: "oklch(0.69 0.10 285)",
                   path: "/boardroom",
                 },
               ].map((cap) => (
