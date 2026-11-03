@@ -225,6 +225,20 @@ const agentsRouter = router({
       };
     });
   }),
+  publicList: publicProcedure.query(async () => {
+    const profiles = await getRecoveredAgents();
+    return profiles
+      .filter(profile => profile.status === "active")
+      .map(profile => ({
+        slug: profile.slug,
+        name: profile.name,
+        title: profile.title,
+        division: profile.division,
+        specialty: profile.specialty,
+        accent: profile.accent,
+        sortOrder: profile.sortOrder,
+      }));
+  }),
   memorySummary: protectedProcedure.query(({ ctx }) => getHistoricalAgentMemorySummary(ctx.user.id)),
   suggest: protectedProcedure.input(z.object({ query: z.string().trim().min(2).max(6000), excludeSlugs: z.array(z.string().max(64)).max(20).default([]) })).query(({ input }) =>
     suggestRecoveredAgentProfilesFast(input.query, input.excludeSlugs).map(profile => ({

@@ -1,6 +1,7 @@
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { trpc } from "@/lib/trpc";
 import { useLocation } from "wouter";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { RECOVERED_AGENT_PROFILES } from "@shared/axi";
@@ -186,20 +187,24 @@ function LatticeNodeGrid() {
   return <canvas ref={canvasRef} className="w-full h-full" />;
 }
 
-/* --- Complete recovered agent roster -------------------------------------- */
+function iconForAgentDivision(division: string) {
+  return division === "command"
+    ? Shield
+    : division === "legal" || division === "assurance"
+      ? Scale
+      : division === "infrastructure"
+        ? Cpu
+        : Atom;
+}
+
+/* --- Source-backed fallback roster ----------------------------------------- */
 const PREVIEW_AGENTS = RECOVERED_AGENT_PROFILES.map((agent) => ({
   slug: agent.slug,
   name: agent.name,
   role: agent.specialty,
   division: agent.division,
   color: agent.accent,
-  icon: agent.division === "command"
-    ? Shield
-    : agent.division === "legal" || agent.division === "assurance"
-      ? Scale
-      : agent.division === "infrastructure"
-        ? Cpu
-        : Atom,
+  icon: iconForAgentDivision(agent.division),
 }));
 
 /* --- Main Component ------------------------------------------------------- */
@@ -207,6 +212,18 @@ export default function InvestorPreview() {
   const { isAuthenticated } = useAuth();
   const [, setLocation] = useLocation();
   const [expandedSection, setExpandedSection] = useState<string | null>("simulation");
+  const agentRosterQuery = trpc.agents.publicList.useQuery();
+  const previewAgents = useMemo(() => {
+    if (!agentRosterQuery.data?.length) return PREVIEW_AGENTS;
+    return agentRosterQuery.data.map((agent) => ({
+      slug: agent.slug,
+      name: agent.name,
+      role: agent.specialty,
+      division: agent.division,
+      color: agent.accent,
+      icon: iconForAgentDivision(agent.division),
+    }));
+  }, [agentRosterQuery.data]);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -341,7 +358,7 @@ export default function InvestorPreview() {
               </div>
               <div className="text-left">
                 <h2 className="font-bold text-sm tracking-wider font-mono">AI AGENT ROSTER</h2>
-                <p className="text-[10px] text-muted-foreground font-mono">{PREVIEW_AGENTS.length} Source-Backed Profiles &middot; Cross-Domain Routing &middot; Crypto Identity</p>
+                <p className="text-[10px] text-muted-foreground font-mono">{previewAgents.length} Active Operational Profiles &middot; Cross-Domain Routing &middot; Crypto Identity</p>
               </div>
             </div>
             {expandedSection === "agents" ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
@@ -350,7 +367,7 @@ export default function InvestorPreview() {
           {expandedSection === "agents" && (
             <div className="animate-fade-in-up">
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                {PREVIEW_AGENTS.map((agent) => (
+                {previewAgents.map((agent) => (
                   <div
                     key={agent.slug}
                     className="rounded-lg border border-border/30 bg-card/30 p-4 hover:bg-card/50 transition-all"
@@ -377,7 +394,7 @@ export default function InvestorPreview() {
               </div>
               <div className="mt-3 text-center">
                 <p className="text-[10px] font-mono text-muted-foreground/50">
-                  Showing all {PREVIEW_AGENTS.length} source-backed profiles · each retains its domain identity for cross-agent referral and routing
+                  {agentRosterQuery.isLoading ? "Loading live operational roster…" : `Showing all ${previewAgents.length} active operational profiles · each retains its domain identity for cross-agent referral and routing`}
                 </p>
               </div>
             </div>
