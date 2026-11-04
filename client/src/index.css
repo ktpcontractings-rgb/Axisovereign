@@ -337,4 +337,31 @@
     background-position: center, center, center, center;
     mix-blend-mode: screen;
   }
+
+  @media (max-width: 639px) {
+    .blueprint-grid {
+      background-size: auto, 144px 144px, 144px 144px, auto;
+      opacity: 0.8;
+    }
+
+    .backdrop-blur-md {
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+    }
+
+    .animate-fade-in-up {
+      opacity: 1;
+      transform: none;
+    }
+  }
 }

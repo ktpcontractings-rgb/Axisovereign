@@ -20,34 +20,53 @@ function LatticeCanvas() {
 
     let animId: number;
     let time = 0;
+    let lastFrame = 0;
+    let isVisible = true;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const isMobile = window.matchMedia("(max-width: 639px)").matches;
+    const frameInterval = reducedMotion ? Infinity : isMobile ? 1000 / 30 : 1000 / 45;
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.5);
 
     const resize = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      canvas.width = Math.floor(width * pixelRatio);
+      canvas.height = Math.floor(height * pixelRatio);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     };
     resize();
     window.addEventListener("resize", resize);
 
     const nodes: { x: number; y: number; vx: number; vy: number }[] = [];
-    for (let i = 0; i < 60; i++) {
+    const nodeCount = reducedMotion ? 18 : isMobile ? 28 : 48;
+    for (let i = 0; i < nodeCount; i++) {
       nodes.push({
-        x: Math.random() * 2000,
-        y: Math.random() * 1200,
-        vx: (Math.random() - 0.5) * 0.3,
-        vy: (Math.random() - 0.5) * 0.3,
+        x: Math.random() * window.innerWidth,
+        y: Math.random() * window.innerHeight,
+        vx: (Math.random() - 0.5) * (isMobile ? 0.18 : 0.3),
+        vy: (Math.random() - 0.5) * (isMobile ? 0.18 : 0.3),
       });
     }
 
-    const draw = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const draw = (timestamp: number) => {
+      if (timestamp - lastFrame < frameInterval) {
+        animId = requestAnimationFrame(draw);
+        return;
+      }
+      lastFrame = timestamp;
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      ctx.clearRect(0, 0, width, height);
       time += 0.002;
 
       // Move nodes
       nodes.forEach((n) => {
         n.x += n.vx;
         n.y += n.vy;
-        if (n.x < 0 || n.x > canvas.width) n.vx *= -1;
-        if (n.y < 0 || n.y > canvas.height) n.vy *= -1;
+        if (n.x < 0 || n.x > width) n.vx *= -1;
+        if (n.y < 0 || n.y > height) n.vy *= -1;
       });
 
       // Draw connections
@@ -56,8 +75,9 @@ function LatticeCanvas() {
           const dx = nodes[i].x - nodes[j].x;
           const dy = nodes[i].y - nodes[j].y;
           const dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < 200) {
-            const alpha = (1 - dist / 200) * 0.15;
+          const connectionDistance = isMobile ? 150 : 200;
+          if (dist < connectionDistance) {
+            const alpha = (1 - dist / connectionDistance) * 0.15;
             ctx.strokeStyle = `rgba(0, 255, 136, ${alpha})`;
             ctx.lineWidth = 0.5;
             ctx.beginPath();
@@ -79,28 +99,36 @@ function LatticeCanvas() {
       });
 
       // Scan line
-      const scanY = (Math.sin(time * 0.5) * 0.5 + 0.5) * canvas.height;
+      const scanY = (Math.sin(time * 0.5) * 0.5 + 0.5) * height;
       const gradient = ctx.createLinearGradient(0, scanY - 30, 0, scanY + 30);
       gradient.addColorStop(0, "rgba(0, 255, 136, 0)");
       gradient.addColorStop(0.5, "rgba(0, 255, 136, 0.04)");
       gradient.addColorStop(1, "rgba(0, 255, 136, 0)");
       ctx.fillStyle = gradient;
-      ctx.fillRect(0, scanY - 30, canvas.width, 60);
+      ctx.fillRect(0, scanY - 30, width, 60);
 
-      animId = requestAnimationFrame(draw);
+      if (isVisible && !reducedMotion) animId = requestAnimationFrame(draw);
     };
-    draw();
+    const visibilityObserver = new IntersectionObserver(([entry]) => {
+      isVisible = entry.isIntersecting;
+      if (isVisible && !reducedMotion) animId = requestAnimationFrame(draw);
+      else cancelAnimationFrame(animId);
+    }, { threshold: 0 });
+    visibilityObserver.observe(canvas);
+    if (!reducedMotion) animId = requestAnimationFrame(draw);
 
     return () => {
       cancelAnimationFrame(animId);
       window.removeEventListener("resize", resize);
+      visibilityObserver.disconnect();
     };
   }, []);
 
   return (
     <canvas
       ref={canvasRef}
-      className="absolute inset-0 w-full h-full"
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 w-full h-full"
       style={{ opacity: 0.6 }}
     />
   );
@@ -167,14 +195,14 @@ export default function Home() {
       <div className="relative z-10">
         {/* ── HEADER ────────────────────────────────────────────────── */}
         <header className="border-b border-border/20 backdrop-blur-md bg-background/60 sticky top-0 z-50">
-          <div className="container flex h-16 items-center justify-between">
+          <div className="container flex h-14 sm:h-16 items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="h-9 w-9 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center sovereign-glow">
                 <Crown className="h-4 w-4 text-primary" />
               </div>
               <div className="flex flex-col">
                 <span className="font-black tracking-tight text-sm leading-none">AXI-SOVEREIGN</span>
-                <span className="text-[9px] font-mono text-primary/60 tracking-[0.2em]">DEFENSE SYSTEMS</span>
+                <span className="text-[8px] sm:text-[9px] font-mono text-primary/60 tracking-[0.16em] sm:tracking-[0.2em]">DEFENSE SYSTEMS</span>
               </div>
               {/* God Mode trigger */}
               <div
@@ -222,7 +250,7 @@ export default function Home() {
         </header>
 
         {/* ── HERO ──────────────────────────────────────────────────── */}
-        <section className="relative py-24 md:py-36 lg:py-44">
+        <section className="relative py-16 sm:py-24 md:py-36 lg:py-44">
           {/* Horizontal scan line */}
           <div className="absolute left-0 right-0 top-1/2 h-px overflow-hidden">
             <div className="h-full w-32 bg-gradient-to-r from-transparent via-primary/40 to-transparent line-sweep" />
@@ -231,28 +259,28 @@ export default function Home() {
           <div className="container">
             <div className="max-w-4xl mx-auto text-center">
               {/* Status badge */}
-              <div className="animate-fade-in-up inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-primary/20 bg-primary/5 backdrop-blur-sm mb-8">
+              <div className="animate-fade-in-up inline-flex max-w-full items-center gap-2 px-3 sm:px-4 py-1.5 rounded-full border border-primary/20 bg-primary/5 backdrop-blur-sm mb-6 sm:mb-8">
                 <div className="h-1.5 w-1.5 rounded-full bg-primary status-blink" />
-                <span className="text-[10px] font-mono text-primary tracking-[0.25em]">EVIDENCE-LED &middot; QUALIFICATION-READINESS REVIEW</span>
+                <span className="text-[9px] sm:text-[10px] font-mono text-primary tracking-[0.12em] sm:tracking-[0.25em]">EVIDENCE-LED &middot; QUALIFICATION-READINESS REVIEW</span>
               </div>
 
               {/* Main heading */}
-              <h1 className="animate-fade-in-up animate-delay-100 text-5xl md:text-7xl lg:text-8xl font-black tracking-tighter mb-4 leading-[0.9]">
+              <h1 className="animate-fade-in-up animate-delay-100 text-4xl sm:text-5xl md:text-7xl lg:text-8xl font-black tracking-[-0.07em] sm:tracking-tighter mb-4 leading-[0.9]">
                 <span className="text-glow">AXI-SOVEREIGN</span>
               </h1>
-              <h2 className="animate-fade-in-up animate-delay-200 text-2xl md:text-3xl lg:text-4xl font-black tracking-tight mb-8 text-primary text-glow">
+              <h2 className="animate-fade-in-up animate-delay-200 text-xl sm:text-2xl md:text-3xl lg:text-4xl font-black tracking-tight mb-6 sm:mb-8 text-primary text-glow">
                 TRACEABILITY FOR HIGH-STAKES ENGINEERING
               </h2>
 
               {/* Sub-heading */}
-              <p className="animate-fade-in-up animate-delay-300 text-muted-foreground text-base md:text-lg max-w-2xl mx-auto mb-6 leading-relaxed">
+              <p className="animate-fade-in-up animate-delay-300 text-muted-foreground text-sm sm:text-base md:text-lg max-w-2xl mx-auto mb-6 leading-relaxed">
                 A controlled evidence layer for <strong className="text-foreground">advanced manufacturing and technical data</strong>.
                 Hash source files, reconcile revisions, expose evidence gaps, and prepare reviewer-ready lineage packages
                 without changing the client’s original artifacts.
               </p>
 
               {/* Tech tags */}
-              <div className="animate-fade-in-up animate-delay-400 flex flex-wrap items-center justify-center gap-2 mb-10">
+              <div className="animate-fade-in-up animate-delay-400 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 mb-8 sm:mb-10">
                 {[
                   "Artifact Integrity",
                   "AM Digital Thread",
@@ -263,7 +291,7 @@ export default function Home() {
                 ].map((tag) => (
                   <span
                     key={tag}
-                    className="px-3 py-1 rounded-full text-[10px] font-mono tracking-wider border border-border/40 bg-card/30 backdrop-blur-sm text-muted-foreground"
+                    className="px-2.5 sm:px-3 py-1 rounded-full text-[9px] sm:text-[10px] font-mono tracking-wider border border-border/40 bg-card/30 backdrop-blur-sm text-muted-foreground"
                   >
                     {tag}
                   </span>
@@ -271,11 +299,11 @@ export default function Home() {
               </div>
 
               {/* CTA buttons */}
-              <div className="animate-fade-in-up animate-delay-500 flex flex-col sm:flex-row gap-4 justify-center">
+              <div className="animate-fade-in-up animate-delay-500 flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center">
                 <Button
                   size="lg"
                   onClick={() => setLocation("/preview")}
-                  className="bg-primary text-primary-foreground font-mono text-sm sovereign-glow group"
+                  className="w-full sm:w-auto bg-primary text-primary-foreground font-mono text-xs sm:text-sm sovereign-glow group"
                 >
                   <Eye className="mr-2 h-4 w-4" />
                   VIEW PLATFORM CAPABILITIES
@@ -286,7 +314,7 @@ export default function Home() {
                     size="lg"
                     variant="outline"
                     onClick={() => window.open("mailto:sovereign@axisovereign.com?subject=Paid%20forensic%20lineage%20review", "_blank")}
-                    className="font-mono text-sm border-border/50 hover:border-primary/50 hover:bg-primary/5"
+                    className="w-full sm:w-auto font-mono text-xs sm:text-sm border-border/50 hover:border-primary/50 hover:bg-primary/5"
                   >
                     <FileCheck className="mr-2 h-4 w-4" />
                     REQUEST FORENSIC REVIEW
@@ -296,7 +324,7 @@ export default function Home() {
                     size="lg"
                     variant="outline"
                     onClick={() => setLocation("/login")}
-                    className="font-mono text-sm border-border/50 hover:border-primary/50 hover:bg-primary/5"
+                    className="w-full sm:w-auto font-mono text-xs sm:text-sm border-border/50 hover:border-primary/50 hover:bg-primary/5"
                   >
                     <Lock className="mr-2 h-4 w-4" />
                     REQUEST NDA ACCESS
@@ -308,9 +336,9 @@ export default function Home() {
         </section>
 
         {/* ── METRICS BAR ───────────────────────────────────────────── */}
-        <section className="border-y border-border/20 bg-card/20 backdrop-blur-sm py-12">
+        <section className="border-y border-border/20 bg-card/20 backdrop-blur-sm py-8 sm:py-12">
           <div className="container">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-8 max-w-4xl mx-auto text-center">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-6 sm:gap-8 max-w-4xl mx-auto text-center">
               {[
                 { value: 12500, suffix: "", label: "Starting Review Fee ($)" },
                 { value: 2, suffix: "–4 wks", label: "Typical Review Window" },
