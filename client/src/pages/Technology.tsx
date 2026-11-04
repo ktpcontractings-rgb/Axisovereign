@@ -324,6 +324,19 @@ function ContactForm() {
     onSuccess: (data) => {
       setSubmitted(true);
       setIsFederal(data.isFederal);
+      const subject = `${requestType.toUpperCase()} inquiry from ${name.trim()}`;
+      const body = [
+        `Name: ${name.trim()}`,
+        `Email: ${email.trim()}`,
+        `Organization: ${organization.trim() || "Not provided"}`,
+        `Title: ${title.trim() || "Not provided"}`,
+        `Request type: ${requestType}`,
+        "",
+        message.trim() || "No message provided.",
+        "",
+        `Axi-Sovereign intake record: ${data.id}`,
+      ].join("\n");
+      window.location.href = `mailto:${data.routingAddress}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     },
   });
 
@@ -346,8 +359,8 @@ function ContactForm() {
         <CheckCircle2 className="h-12 w-12 text-primary mx-auto mb-4" />
         <h3 className="text-lg font-bold text-foreground mb-2">Request Received</h3>
         <p className="text-sm text-muted-foreground max-w-md mx-auto mb-4">
-          Thank you for your interest in Axi-Sovereign. Our team will review your request
-          and respond within 24 hours.
+          Thank you for your interest in Axi-Sovereign. Your intake record has been saved and
+          the submission is addressed to sovereign@axisovereign.com for review.
         </p>
         {isFederal && (
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-[10px] font-mono text-amber-400">

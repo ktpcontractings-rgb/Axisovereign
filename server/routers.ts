@@ -1813,6 +1813,7 @@ const contactRouter = router({
     requestType: z.enum(["demo", "nda", "partnership", "sbir", "general"]).default("general"),
     message: z.string().trim().max(5000).optional(),
   })).mutation(async ({ input }) => {
+    const routingAddress = "sovereign@axisovereign.com";
     const domain = input.email.split("@")[1]?.toLowerCase() ?? "";
     const isFederal = /\.(gov|mil)$/i.test(domain);
     const id = await insertContactRequest({
@@ -1826,7 +1827,7 @@ const contactRouter = router({
       isFederal,
       status: "new",
     });
-    return { success: true as const, id, isFederal };
+    return { success: true as const, id, isFederal, routingAddress };
   }),
 });
 

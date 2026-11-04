@@ -525,7 +525,7 @@ export default function Home() {
                   <Button
                     size="lg"
                     variant="outline"
-                    onClick={() => window.open("mailto:contact@axisovereign.com", "_blank")}
+                    onClick={() => window.open("mailto:sovereign@axisovereign.com?subject=Paid%20forensic%20lineage%20review", "_blank")}
                     className="font-mono text-sm border-border/50 hover:border-primary/50"
                   >
                     REQUEST A PAID REVIEW
