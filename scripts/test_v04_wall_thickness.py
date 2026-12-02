@@ -2,6 +2,8 @@
 """Synthetic calibration only; never mixed with actual candidate evidence."""
 import importlib.util
 import json
+import argparse
+import tempfile
 import time
 import unittest
 from pathlib import Path
@@ -112,8 +114,15 @@ class WallTests(unittest.TestCase):
 
 
 if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--out-dir',type=Path,help='Fresh calibration-only output directory; existing paths are refused')
+    args=parser.parse_args()
+    if args.out_dir is not None and args.out_dir.exists():
+        parser.error('Refusing an existing calibration output directory')
+    out=args.out_dir if args.out_dir is not None else Path(tempfile.mkdtemp(prefix='axi-wall-calibration-'))
+    out.mkdir(parents=True,exist_ok=args.out_dir is None)
     started=time.monotonic();suite=unittest.defaultTestLoader.loadTestsFromTestCase(WallTests)
     result=unittest.TextTestRunner(verbosity=2).run(suite)
-    w.OUT.mkdir(parents=True,exist_ok=True)
-    w.dump(w.OUT/'synthetic-calibration.json',dict(kind='separate synthetic calibration plus labeled actual source-order check',testsRun=result.testsRun,failures=len(result.failures),errors=len(result.errors),allPassed=result.wasSuccessful(),records=RECORDS,elapsedSeconds=time.monotonic()-started))
+    w.dump(out/'synthetic-calibration.json',dict(kind='separate synthetic calibration plus labeled actual source-order check',testsRun=result.testsRun,failures=len(result.failures),errors=len(result.errors),allPassed=result.wasSuccessful(),records=RECORDS,elapsedSeconds=time.monotonic()-started))
+    print('Calibration-only output:',out)
     raise SystemExit(0 if result.wasSuccessful() else 1)

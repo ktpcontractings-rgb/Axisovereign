@@ -1,0 +1,16 @@
+{
+  "cause": "Parent verification ran the original new wall-test entrypoint, which wrote to a fixed synthetic-calibration.json path. The initial sealing check caught this single submanifest mismatch; no bundle was sealed as valid.",
+  "originalManifestPreserved": true,
+  "originalCalibrationSha256": "b0eb0be786205bf2d6dcb086381d72fe500f84677edb2aec377fa294ca7320cb",
+  "currentCalibrationSha256": "aefa45d8f2269a74a6315ba648c58e1f80cd86071421223acf2a354225e30c92",
+  "originalCalibrationBytesRecovered": false,
+  "currentTestsRun": 16,
+  "currentAllPassed": true,
+  "currentPayloadIncludesNewElapsedSeconds": true,
+  "otherSubmanifestEntriesUnchanged": true,
+  "all18DirectlyG2BoundArtifactsUnchanged": true,
+  "actualGeometryOrMeasurementsChanged": false,
+  "qualifiedOrG3AuthorizationChanged": false,
+  "correction": "Test entrypoint defaults to fresh temporary calibration directory, refuses any existing --out-dir. Both successful rerun and deliberate no-overwrite rejection checked.",
+  "note": "Do not claim exact original JSON content is recovered or that its only byte difference has been independently proven. Original completed synthetic-test log and hash retained; current payload separately identified. Final master bundle manifest binds present bytes."
+}
