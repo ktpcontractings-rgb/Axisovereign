@@ -14,6 +14,8 @@ import { searchOnlinePhones } from "./phoneRelay";
 import { RockyArtifactError, reviewOwnedVaultArtifact } from "./rockyArtifactReview";
 import { importPhoneArtifact, validPhoneRelativePath } from "./phoneArtifactRelay";
 import { MER_APPROVED_FIELDS, readMasterEvidenceForAgent, type MerApprovedField } from "./masterEvidenceReadCapability";
+import { PATENT_SCENE_JSON_SCHEMA } from "../shared/patentDrawing";
+import { PATENT_ILLUSTRATOR_SLUG, PATENT_ILLUSTRATOR_TOOL_NAMES, createOwnedPatentDraft } from "./patentIllustration";
 
 const AUTHORIZED_LEDGER_AGENTS = new Set(["sigma", "archimedes", "sarah-mitchell", "david-thompson"]);
 const AUTHORIZED_ROOT_AGENTS = new Set(["sigma", "archimedes", "lattice-engineering-agent", "lattice-engineer", "molecular-engineer", "quantum-materials-integrator", "additive-manufacturing-engineer", "fea-simulation-engineer", "computational-am-scientist", "systems-architect-mbse"]);
@@ -24,6 +26,14 @@ const MAX_LICENSE_TEXT = 4_000;
 const MAX_QUERY_LENGTH = 240;
 
 export const APPROVED_AGENT_TOOLS = [
+  {
+    type: "function",
+    function: {
+      name: "render_patent_vector_draft",
+      description: "Patent illustrator only, authorized owner and active owned session only. Render an explicit bounded typed scene to editable black-white SVG and true vector PDF; persist the typed source and hashes in a private handoff. Returns its handoff ID for authenticated downloads, never a public storage URL. Mechanical preflight is not independent semantic review or USPTO approval. Include source-passage provenance; do not invent technical relationships.",
+      parameters: { type: "object", properties: { scene: PATENT_SCENE_JSON_SCHEMA }, required: ["scene"], additionalProperties: false },
+    },
+  },
   {
     type: "function",
     function: {
@@ -767,6 +777,18 @@ export function reviewGcodeProgram(gcode: string, machineProfile = "unspecified"
 
 export async function executeApprovedTool(agentSlug: string, userId: number, call: ToolCall, sessionId?: number) {
   const name = call.function?.name;
+  if (agentSlug === PATENT_ILLUSTRATOR_SLUG && (!name || !PATENT_ILLUSTRATOR_TOOL_NAMES.has(name))) {
+    return { ok: false, error: "Tool denied: the patent illustrator is restricted to vector drafts and bounded internal source/referral handoffs; no Root, Ledger, MER mutations or engineering execution." };
+  }
+  if (name === "render_patent_vector_draft") {
+    try {
+      const args = JSON.parse(call.function?.arguments || "{}");
+      if (!args || typeof args !== "object" || Object.keys(args).some(key => key !== "scene") || !args.scene) throw new Error("Exactly one typed scene is required.");
+      return { ok: true, tool: name, authorization: "owner-session-scoped-vector-draft", result: await createOwnedPatentDraft(agentSlug, userId, sessionId, args.scene) };
+    } catch (error) {
+      return { ok: false, tool: name, error: error instanceof Error ? error.message.slice(0, 500) : "Vector draft validation or persistence failed." };
+    }
+  }
   if (name === "apply_dynamic_root") {
     let g2ReviewGrant = false;
     if (!AUTHORIZED_ROOT_AGENTS.has(agentSlug.toLowerCase())) {
@@ -1293,12 +1315,15 @@ export async function runAgentWithApprovedTools(input: {
 }) {
   let messages: ToolAwareMessage[] = [...input.messages];
   let lastResponse: ToolAwareResponse | null = null;
+  const availableTools = input.agentSlug === PATENT_ILLUSTRATOR_SLUG
+    ? APPROVED_AGENT_TOOLS.filter(tool => PATENT_ILLUSTRATOR_TOOL_NAMES.has(tool.function.name))
+    : APPROVED_AGENT_TOOLS.filter(tool => tool.function.name !== "render_patent_vector_draft");
   for (let round = 0; round <= MAX_TOOL_ROUNDS; round += 1) {
     const request: InvokeLLMInput = {
       model: input.model,
       maxTokens: round === MAX_TOOL_ROUNDS ? Math.max(input.maxTokens ?? 0, 2400) : input.maxTokens,
       messages,
-      tools: APPROVED_AGENT_TOOLS as unknown as unknown[],
+      tools: availableTools as unknown as unknown[],
       // The last allowed round must produce a reply, not an unexecutable
       // tool request that the Boardroom mistakes for an empty response.
       toolChoice: round === MAX_TOOL_ROUNDS ? "none" : "auto",
@@ -1316,7 +1341,7 @@ export async function runAgentWithApprovedTools(input: {
         model: input.model,
         maxTokens: Math.max(input.maxTokens ?? 0, 4000),
         messages: [...messages, { role: "user", content: "Provide your concise, complete answer now using the evidence already returned above. Attribute retrieval to Rocky; distinguish current results, historical claims and gaps. Do not call more tools, repeat retrieval, or claim unperformed actions. Keep the complete response under 900 words." }],
-        tools: APPROVED_AGENT_TOOLS as unknown as unknown[],
+        tools: availableTools as unknown as unknown[],
         toolChoice: "none",
       }) as ToolAwareResponse;
       const finalChoice = finalResponse.choices[0];

@@ -12,6 +12,7 @@ import { buildOriginalLatticeKnowledgeContext, isLatticeDomainAgent } from "./or
 import { AGENT_OPERATING_CHARTER } from "./agentOperatingCharter";
 import { determineEvidenceReferralSlugs } from "./autonomyChief";
 import { runAgentWithApprovedTools } from "./agentTools";
+import { exportOwnedPatentDraft } from "./patentIllustration";
 import {
   appendForensicEvent,
   appendLedgerEntry,
@@ -270,6 +271,13 @@ const boardroomRouter = router({
     const detail = await getOwnedHandoffDetail(ctx.user.id, input.sessionId, input.handoffId);
     if (!detail) throw new TRPCError({ code: "NOT_FOUND", message: "Handoff not found in this owner-scoped session." });
     return detail;
+  }),
+  exportPatentDrawing: protectedProcedure.input(z.object({ sessionId: z.number().int().positive(), handoffId: z.number().int().positive(), format: z.enum(["svg", "pdf", "log"]) })).query(async ({ ctx, input }) => {
+    try {
+      return await exportOwnedPatentDraft(ctx.user.id, input.sessionId, input.handoffId, input.format);
+    } catch {
+      throw new TRPCError({ code: "FORBIDDEN", message: "Patent draft unavailable, outside the authorized owner/session scope, or its recorded integrity did not match." });
+    }
   }),
   presence: protectedProcedure.input(z.object({ sessionId: z.number().int().positive() })).query(async ({ ctx, input }) => {
     requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
