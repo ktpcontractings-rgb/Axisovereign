@@ -4,11 +4,12 @@ import { z } from "zod";
 import { TRPCError } from "@trpc/server";
 import {
   agentCollaborationHandoffs,
+  agents,
   boardroomMessages,
   clientIntakeEvaluations,
   forensicEvents,
 } from "../drizzle/schema";
-import { getDb, getOwnedSession, getRecoveredAgents } from "./db";
+import { getDb, getOwnedSession } from "./db";
 import { getOwnedIntake, projectIntakeDetail } from "./clientIntakeService";
 import { canonicalJson, intakeHash } from "./clientIntakeValidation";
 import {
@@ -78,9 +79,19 @@ export async function evaluateOwnedIntake(input: {
       code: "FORBIDDEN",
       message: "An active owner Boardroom session is required.",
     });
-  const agent = (await getRecoveredAgents()).find(
-    (a) => a.slug === reviewerSlug && a.status === "active",
-  );
+  const db = await getDb();
+  if (!db)
+    throw new TRPCError({
+      code: "SERVICE_UNAVAILABLE",
+      message: "Review store unavailable.",
+    });
+  const agent = (
+    await db
+      .select()
+      .from(agents)
+      .where(and(eq(agents.slug, reviewerSlug), eq(agents.status, "active")))
+      .limit(1)
+  )[0];
   if (!agent)
     throw new TRPCError({
       code: "PRECONDITION_FAILED",
@@ -90,12 +101,6 @@ export async function evaluateOwnedIntake(input: {
     throw new TRPCError({
       code: "CONFLICT",
       message: "One bounded intake review is already running for this owner.",
-    });
-  const db = await getDb();
-  if (!db)
-    throw new TRPCError({
-      code: "SERVICE_UNAVAILABLE",
-      message: "Review store unavailable.",
     });
   const h = (
     await db
@@ -148,7 +153,7 @@ export async function evaluateOwnedIntake(input: {
     })
     .where(
       and(
-        eq(clientIntakeEvaluations.ownerId, ownerId),
+        key,
         eq(clientIntakeEvaluations.state, "running"),
         lte(clientIntakeEvaluations.leaseExpiresAtMs, now),
       ),
