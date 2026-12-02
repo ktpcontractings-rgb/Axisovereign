@@ -1,0 +1,45 @@
+{
+  "id": "AXI-G2-FEATURE-CONTROL-20261202",
+  "classification": "internal-only",
+  "originalWorkOrderAndVaultsModified": false,
+  "candidateSha256": "d22531b3d854e1670c7c394865df52649c1f060b5119f9d2c7bf323afd70eebe",
+  "sessionId": 390001,
+  "rootAccessGrant": {
+    "id": "AXI-G2-ROOT-REVIEW-20261202",
+    "authorization": "Latest Chairman instruction permits Kael and Okafor internal algorithm access for criterion, metrology, refinement and G2 review.",
+    "implementation": "server/g2RootReviewAccess.ts; enforced by server/agentTools.ts dispatcher",
+    "newGrantTenantBinding": "configured owner-admin only; owned Boardroom session 390001 only; exact lattice-engineer and metrology-qa-engineer slugs",
+    "legacyKaelAccess": "already present; unchanged",
+    "accessMode": "actual server-side algorithm operation with bounded derived outputs, not implementation-source export to reviewer models",
+    "historicalMetadataOnlyQueue": "preserved historical scope; this new operation grant does not retrieve historical protected Vault source bytes or mark their resolution queue complete",
+    "sourceExport": false,
+    "externalImplementationTransmission": false,
+    "merWrites": false
+  },
+  "criterion": {
+    "id": "AXI-INTERNAL-LATTICE-FEATURE-CRITERION-20261202-v1",
+    "sha256": "c352e2f7c0f62358b10e4d320fd7bfb9e1784e42c87216c59fbe5c54cf2d138d",
+    "exactProposal": "/home/ubuntu/exports/axi-g2-closure-20261202/FEATURE-ACCEPTANCE-CRITERION-v1-proposed.json",
+    "status": "APPROVED_INTERNAL_SCREENING_ONLY_BY_BOTH_REGISTERED_AI_REVIEWERS",
+    "floorMm": 0.05,
+    "basis": "Explicit internal re-adoption of historical feature-loss/resolution alarm only, not validated functional design or AM process minimum.",
+    "measurand": "Continuously covered opposite material-sheet-side minimum Euclidean separation, with independently verified material-side connection; not centroid ray chords or universal wall thickness.",
+    "decisionRule": "PASS only with complete applicable-region coverage and conservative lower bound >= floor after justified allowances. Valid below-floor witness can FAIL. Uncovered/mixed/cap-adjacent regions, unbounded representation/uncertainty or straddling intervals are INCONCLUSIVE.",
+    "trimCurvePolicy": "Intentional geometric trim curves are not bulk walls; no undocumented finite boundary-region exclusion is permitted.",
+    "kael": { "agentId": 4, "requestHandoff": 5220001, "responseHandoff": 5220002, "boardroomMessage": 9090001, "socketHistoryEvent": 510001 },
+    "okafor": { "agentId": 2010010, "requestHandoff": 5220003, "responseHandoff": 5220004, "boardroomMessage": 9090002, "socketHistoryEvent": 510002 },
+    "independence": "Separate registered-profile calls to the same model; neither received the other's criterion response. Not independent qualified human professional review."
+  },
+  "engineeringAuthorization": {
+    "criterionApprovalIsCandidateAcceptance": false,
+    "qualifiedProfessionalApproval": false,
+    "formalG2Approved": false,
+    "g3Authorized": false,
+    "solverMayStart": false,
+    "manufacturingRelease": false,
+    "externalRelease": false,
+    "licensingRelease": false,
+    "performanceClaimValidated": false
+  },
+  "mandatoryEvidenceLabel": "Byte-integrity verified; technical claim unvalidated — pending FEA correlation and physical test data."
+}

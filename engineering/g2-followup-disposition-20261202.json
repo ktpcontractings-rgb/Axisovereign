@@ -1,0 +1,112 @@
+{
+  "id": "AXI-G2-FOLLOWUP-DISPOSITION-20261202",
+  "candidateSha256": "d22531b3d854e1670c7c394865df52649c1f060b5119f9d2c7bf323afd70eebe",
+  "criterionSha256": "c352e2f7c0f62358b10e4d320fd7bfb9e1784e42c87216c59fbe5c54cf2d138d",
+  "evidencePacketSha256": "ae9f83eeeeba0ede5f244544b19ba70a3547f7a7442bfc460c069d76db586176",
+  "sessionId": 390001,
+  "criterionStatus": "APPROVED_INTERNAL_SCREENING_ONLY",
+  "noncapRegionalEvidence": "ACCEPTED_SCOPED_INTERNAL_SCREEN_ABOVE_0.05MM",
+  "intervalMm": [
+    0.6123046875,
+    0.6123724356957945
+  ],
+  "g2Disposition": "INCONCLUSIVE",
+  "qualifiedG2Approved": false,
+  "g3Authorized": false,
+  "solverMayStart": false,
+  "externalRelease": false,
+  "manufacturingRelease": false,
+  "masterEvidenceRegisterChanged": false,
+  "records": [
+    {
+      "reviewerSlug": "lattice-engineer",
+      "reviewerAgentId": 4,
+      "requestId": 5250001,
+      "responseId": 5250002,
+      "messageId": 9120001,
+      "eventId": 540001,
+      "actualRawResponseSha256": "97601ba170eb7543949f8e795a4d8ded63851f465f811aa16de099260bc8f99e",
+      "result": {
+        "reviewerSlug": "lattice-engineer",
+        "criterionDisposition": "APPROVED_INTERNAL_SCREENING_ONLY",
+        "criterionSha256": "c352e2f7c0f62358b10e4d320fd7bfb9e1784e42c87216c59fbe5c54cf2d138d",
+        "criterionScope": "Exact criterion AXI-INTERNAL-LATTICE-FEATURE-CRITERION-20261202-v1, SHA-256 c352e2f7c0f62358b10e4d320fd7bfb9e1784e42c87216c59fbe5c54cf2d138d, applied to candidate d22531b3d854e1670c7c394865df52649c1f060b5119f9d2c7bf323afd70eebe. Internal reconstructed-geometry numerical screening only; no criterion amendment or transfer to refined meshes.",
+        "g2Disposition": "INCONCLUSIVE",
+        "summary": "Internal G2 is INCONCLUSIVE against the exact approved criterion. The actual-r2 noncap opposing-sheet evidence is acceptable within its explicit numerical scope and supports the regional alarm judgment. Cap certification and whole-candidate geometric fidelity remain unresolved. Continuous-field studies are separate references or prospective candidates, not qualified replacements.",
+        "findings": [
+          "Documented review facts: The supplied record resolves the internal-criterion approval/persistence blocker. I reviewed supplied implementation text, numerical outputs and receipts, but did not execute scripts, inspect raw STL or independently recompute hashes. Root implementation was not supplied or inspected. This is an internal AI disposition, not independent professional human review.",
+          "Regional evidence acceptable: For all 99,792 actual r2 noncap triangles, the reported interval [2508/4096, sqrt(3/8)] mm exceeds the approved 0.05 mm internal alarm. The lower certificate uses integer separating projections for 2,367,487 candidate pairs, not an arbitrary distance epsilon; the upper witness has exact rational no-crossing checks and independent winding classification. All 8,322 envelope-touching noncap facets remain included, with zero unclassified noncap faces. Accept this scoped actual-mesh evidence under its disclosed complete-Rtree-query and floating-field-label dependencies; it is not universal wall thickness or intended-CAD fidelity.",
+          "Whole-candidate condition unresolved: All 3,472 cap facets, totaling 2,298.3125 mm\u00b2, lack independent full-area material-side certification. Complete edge attachment accounting does not satisfy that condition. No qualifying below-floor material witness or required hard topology failure is supplied; therefore incomplete evidence supports INCONCLUSIVE, not FAIL or whole-candidate PASS.",
+          "Topology and refinement: Accept the existing completed r2 topology screening only for its exact hash and documented tolerances; the refinement summary's unperformed r2 traversal does not invalidate that separate receipt. New continuous meshes have UNKNOWN self-intersections and cannot inherit r2 approval. Their representation and component-retention rules changed. Improved sampled residuals, matching Euler numbers and sampled intermesh distances establish neither uniform geometric error nor a fidelity pass.",
+          "Assumptions and evidence scope: I retain the declared millimetre convention and 0.05 mm historical floor solely as internal study definitions/alarm, not physical calibration or AM capability. Refinements are generated design artifacts and numerical diagnostics, not FEA or physical tests. Root's heuristic target estimate and coordinate path supply no gyroid feature, load-path, strength or manufacturing evidence."
+        ],
+        "unresolvedRequirements": [
+          "Independent full-area cap material-side certification for all 3,472 cap facets.",
+          "Authorized geometric-fidelity tolerance and suitable uniform STL-to-intended-design representation bound.",
+          "For each new continuous candidate: controlled representation/retention decision, candidate-specific completed self-intersection checks and complete feature assessment.",
+          "Authorized qualified human engineering review remains absent; physical calibration, structural validation and process qualification are separate unsatisfied requirements, not prerequisites invented for the scoped numerical regional judgment."
+        ],
+        "nextActions": [
+          "Complete independent full-area cap material-side assessment, including attachment and transition consistency; enumerate any unresolved finite patches. Do not relabel trim-curve wedge limits as bulk defects or exclude finite zones silently.",
+          "Preserve and audit the noncap certificate, source-order bindings, complete search coverage and numerical-conditioning/calibration basis. Reconcile older generic float-only limitation text with the later exact projection and segment certificates without describing the entire pipeline as exact-certified.",
+          "Use the 0.125 mm continuous mesh as the finest completed numerical reference only. Recommend the 0.25 mm mesh for evaluation as a controlled future candidate because it is substantially smaller, contingent on explicit design-owner authorization of representation, component retention and geometric tolerance\u2014not as an accepted replacement for r2.",
+          "Before accepting any future candidate, obtain its own complete topology/self-intersection assessment, cap and feature evidence, and suitable uniform representation-error bound against the authorized tolerance. Sampling alone cannot close these requirements.",
+          "Route this decision and artifact bindings through the authorized deliverables/Truth Ledger workflow via Archimedes; route cap evidence to metrology QA and computational evidence to computational AM review. No write is claimed here. Maintain solver, manufacturing and external-release holds pending their separate authorizations."
+        ],
+        "wholeCandidateFeatureAcceptanceEstablished": false,
+        "formalG2ApprovalGranted": false,
+        "solverMayStart": false,
+        "professionalQualificationGranted": false,
+        "manufacturingReleaseAuthorized": false,
+        "externalReleaseAuthorized": false
+      }
+    },
+    {
+      "reviewerSlug": "metrology-qa-engineer",
+      "reviewerAgentId": 2010010,
+      "requestId": 5250003,
+      "responseId": 5250004,
+      "messageId": 9120002,
+      "eventId": 540002,
+      "actualRawResponseSha256": "01d32fc623ee9b325612723ad8f2d4839a8810995ea1523d325625b6ae28b3a8",
+      "result": {
+        "reviewerSlug": "metrology-qa-engineer",
+        "criterionDisposition": "APPROVED_INTERNAL_SCREENING_ONLY",
+        "criterionSha256": "c352e2f7c0f62358b10e4d320fd7bfb9e1784e42c87216c59fbe5c54cf2d138d",
+        "criterionScope": "Exact criterion AXI-INTERNAL-LATTICE-FEATURE-CRITERION-20261202-v1 for candidate d22531b3d854e1670c7c394865df52649c1f060b5119f9d2c7bf323afd70eebe. Internal reconstructed-geometry numerical screening only; 0.05 mm is explicitly accepted solely as a historical feature-loss/resolution alarm, not an AM process minimum or functional requirement.",
+        "g2Disposition": "INCONCLUSIVE",
+        "summary": "Internal G2 is INCONCLUSIVE, not FAIL: meaningful whole-noncap opposing-sheet evidence clears the approved internal alarm, and r2 retains its exact-hash topology screening pass. Whole-candidate acceptance remains blocked by unresolved cap material certification and geometric-fidelity requirements. The criterion blocker is resolved; qualified engineering and downstream authorizations remain separate and ungranted.",
+        "findings": [
+          "Regional evidence is acceptable for scoped internal screening: all 99,792 noncap facets, including envelope-touching and cap-adjacent facets, are reported covered, with zero unclassified noncap facets. The delivered actual-mesh opposing-sheet interval [2508/4096, sqrt(3/8)] mm, approximately [0.6123046875, 0.6123724357] mm, lies above the approved 0.05 mm alarm. This supports the noncap opposing-sheet screen, not universal material-side wall thickness or intended-design fidelity.",
+          "The supplied source supports a stronger bound than floating-distance agreement: integer separating projections certify the enumerated 2,367,487 pairs, with checked product bounds. Omitted-pair coverage still depends on complete Rtree queries; continuous field-side labels depend on the declared floating evaluation margin. Exact rational no-crossing checks plus independent interior winding support the recorded material witness. These are bounded software results, not end-to-end exact certification or physical metrology; the arbitrary 1e-7 mm screening allowance is not used as certified uncertainty.",
+          "Caps are accounted but not accepted: all 3,472 cap facets, totaling 2,298.3125 mm2, lack independent full-area material-side certification. Two-face edge incidence and 3,460 cap/noncap attachment edges support attachment accounting but cannot replace material-side consistency. No finite noncap boundary zone was excluded from the primary search; secondary inset exclusions are diagnostic only. This unresolved cap requirement blocks whole-candidate acceptance without demonstrating a below-floor defect.",
+          "The existing exact-hash r2 topology receipt establishes its permitted automated screening pass, including completed self-intersection screening at documented tolerances; the later refinement summary's UNKNOWN does not erase that receipt. Conversely, none of the three new continuous meshes inherits r2 topology acceptance. Their self-intersections remain UNKNOWN. Improved sampled residuals and inter-grid distances are diagnostics, not uniform geometric-error bounds; representation and component-retention rules changed.",
+          "This review assessed supplied source text, numerical outputs and provenance receipts; I did not execute scripts, inspect raw STL, independently recompute hashes or read Root implementation. Reported calibration successes support method checks but do not establish physical traceability. Root's sequence-space point cloud, coordinate path and heuristic 15,000 PSI estimate establish neither gyroid geometry nor calibrated strength, constitutive properties or FEA."
+        ],
+        "unresolvedRequirements": [
+          "Independent full-area cap material-side certification and completion of all required cap/boundary consistency checks.",
+          "Authorized intended-design geometric-fidelity tolerance and a suitable uniform representation-error bound; sampled convergence is insufficient.",
+          "Documented validation of complete spatial queries and the numerical basis for continuous side classification; exact pair arithmetic alone does not certify these dependencies.",
+          "For any future continuous-field candidate: controlled representation/retention selection, completed self-intersection assessment and its own complete feature evidence.",
+          "Authorized qualified human engineering disposition; physical metrology, material/process qualification and performance validation remain absent and outside this numerical screen."
+        ],
+        "nextActions": [
+          "SIGMA/Archimedes: preserve this scoped regional finding and whole-candidate INCONCLUSIVE decision against the exact criterion, r2 hash and supplied evidence manifests. No ledger write or independent hash verification is claimed here.",
+          "Metrology/lattice owner: complete independent full-area cap material-side certification, attachment/manifold consistency and explicit treatment of any unresolved boundary neighborhoods; retain all original region accounting.",
+          "Method owner: document the complete-query validation, field-evaluation margin and conditioning basis alongside the exact projection and rational witness certificates. Keep synthetic controls separate from candidate measurements and distinguish exact subcertificates from floating dependencies.",
+          "Design owner: use the 0.125 mm continuous mesh as a numerical reference only. Consider the smaller 0.25 mm mesh for a future controlled candidate after explicitly authorizing representation, component retention and fidelity tolerance; neither is currently recommended as an accepted replacement for r2.",
+          "Before reassessment, provide suitable uniform representation/error bounds and candidate-specific completed topology and feature checks for any selected new mesh. Obtain authorized qualified human engineering review separately; maintain solver, manufacturing and external-release holds."
+        ],
+        "wholeCandidateFeatureAcceptanceEstablished": false,
+        "formalG2ApprovalGranted": false,
+        "solverMayStart": false,
+        "professionalQualificationGranted": false,
+        "manufacturingReleaseAuthorized": false,
+        "externalReleaseAuthorized": false
+      }
+    }
+  ],
+  "nextScope": "Full-area cap material-side consistency; authorized intended representation/fidelity tolerance and suitable bound. Any selected new continuous candidate requires own completed self-intersection and features. Qualified human review request prepared, not sent.",
+  "exactCriterionPreservedInRepository": "engineering/internal-feature-acceptance-criterion-20261202-v1.json",
+  "refinementDecision": "0.125mm is numerical reference; 0.25mm may be evaluated as future controlled candidate only after explicit representation/retention/tolerance authorization. No substitution for r2."
+}

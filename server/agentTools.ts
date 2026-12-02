@@ -1,6 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
 import { invokeLLM, type InvokeLLMInput, type LLMMessage, type LLMResponse } from "./_core/llm";
-import { buildReadOnlyLedgerContext, completeRockyFileHandoff, createAgentCollaborationHandoff, getHiveWorkerJobByOwner, getOwnedSession, getRecoveredAgents, recordLicensingInteraction, recomputeLedgerArtifactHashes } from "./db";
+import { buildReadOnlyLedgerContext, completeRockyFileHandoff, createAgentCollaborationHandoff, getHiveWorkerJobByOwner, getOwnedSession, getRecoveredAgents, getUserByOpenId, recordLicensingInteraction, recomputeLedgerArtifactHashes } from "./db";
+import { ENV } from "./_core/env";
+import { G2_ROOT_REVIEW_ACCESS, isG2RootReviewGrantAuthorized } from "./g2RootReviewAccess";
 import { CHIEF_SLUG, createChiefMission, requestsExternalAction } from "./autonomyChief";
 import { runTdaSequenceAnalysis } from "./tda/sequenceAnalysis";
 import { DynamicRootMonolith } from "./dynamic-root/dynamicRootMonolith";
@@ -766,7 +768,15 @@ export function reviewGcodeProgram(gcode: string, machineProfile = "unspecified"
 export async function executeApprovedTool(agentSlug: string, userId: number, call: ToolCall, sessionId?: number) {
   const name = call.function?.name;
   if (name === "apply_dynamic_root") {
-    if (!AUTHORIZED_ROOT_AGENTS.has(agentSlug.toLowerCase())) return { ok: false, error: "Tool denied: this agent is not authorized for the restricted Root-backed operation." };
+    let g2ReviewGrant = false;
+    if (!AUTHORIZED_ROOT_AGENTS.has(agentSlug.toLowerCase())) {
+      if (!(G2_ROOT_REVIEW_ACCESS.agents as readonly string[]).includes(agentSlug.toLowerCase()) || sessionId !== G2_ROOT_REVIEW_ACCESS.sessionId) return { ok: false, error: "Tool denied: this agent is not authorized for the restricted Root-backed operation." };
+      const owner = await getUserByOpenId(ENV.ownerOpenId);
+      g2ReviewGrant = isG2RootReviewGrantAuthorized({ agentSlug, userId, ownerId: owner?.id ?? null,
+        ownerIsAdmin: owner?.role === "admin", sessionId,
+        ownedSession: !!owner && userId === owner.id && !!await getOwnedSession(sessionId, userId) });
+      if (!g2ReviewGrant) return { ok: false, error: "Tool denied: the G2 Root review grant requires the authorized owner and owned review session." };
+    }
     let args: Record<string, unknown> = {};
     try { args = JSON.parse(call.function?.arguments || "{}"); } catch { return { ok: false, error: "Tool denied: malformed Root operation arguments." }; }
     const required = ["machineProfile", "material", "process", "toolpathObjective", "units", "parameters"] as const;
@@ -779,7 +789,8 @@ export async function executeApprovedTool(agentSlug: string, userId: number, cal
       units: args.units as string,
       parameters: args.parameters as string,
     });
-    return { ok: result.status === "derived-output-generated-requires-qualified-review", tool: name, ...result };
+    return { ok: result.status === "derived-output-generated-requires-qualified-review", tool: name,
+      ...(g2ReviewGrant ? { accessGrantId: G2_ROOT_REVIEW_ACCESS.id } : {}), ...result };
   }
   if (name === "analyze_engineering_text") {
     let args: Record<string, unknown> = {};
