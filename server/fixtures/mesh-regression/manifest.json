@@ -1,0 +1,444 @@
+{
+  "all_fixtures_synthetic": true,
+  "approval_statement": "No engineering approval conveyed.",
+  "counts": {
+    "historical_expected_rejections": 5,
+    "historical_mesh_fixtures": 9,
+    "newly_authored_self_intersection_fixtures": 2,
+    "total_fixtures": 16
+  },
+  "database_writes": false,
+  "engineering_approval": false,
+  "exporter": {
+    "path": "scripts/export-historical-mesh-fixtures-20261202.py",
+    "sha256": "4fd0aec1d3969991c3d09de7c66539f2994a2a613019424f2c83e2a7e193b2ab"
+  },
+  "fixtures": [
+    {
+      "additional_historical_assertions": {
+        "parserVersion": {
+          "comparison": "equals historical imported constant",
+          "symbol": "STL_REVIEW_VERSION",
+          "value_not_evaluated": true
+        },
+        "signedVolumeRawCubedUnits": {
+          "comparison": "toBeCloseTo",
+          "expected_expression": "1/6",
+          "expected_value": 0.16666666666666666,
+          "vitest_default_decimal_precision": 2
+        }
+      },
+      "byte_length": 284,
+      "derivation": "binary(tetra)",
+      "encoding": "binary-little-endian",
+      "expected_metrics": {
+        "boundaryEdgeCount": 0,
+        "combinatoriallyWatertight": true,
+        "consistentlyWound": true,
+        "degenerateFacetCount": 0,
+        "designMapping": "unestablished",
+        "duplicateFacetCount": 0,
+        "edgeConnectedComponentCount": 1,
+        "edgeCount": 6,
+        "encoding": "binary-little-endian",
+        "eulerCharacteristic": 2,
+        "exactUniqueVertexCount": 4,
+        "geometryRepairPerformed": false,
+        "nonManifoldEdgeCount": 0,
+        "nonManifoldVertexCount": 0,
+        "parseStatus": "success",
+        "rawCoordinateBounds": {
+          "extent": [
+            1,
+            1,
+            1
+          ],
+          "max": [
+            1,
+            1,
+            1
+          ],
+          "min": [
+            0,
+            0,
+            0
+          ]
+        },
+        "triangleCount": 4,
+        "units": "unknown",
+        "vertexConnectedComponentCount": 1
+      },
+      "expected_metrics_source": "explicit assertions in preserved historical test; unspecified metrics intentionally omitted",
+      "expected_rejection": false,
+      "historical_test": "identifies a closed tetrahedron without inferring units or topology family",
+      "id": "closed-tetra-binary",
+      "is_lattice_artifact": false,
+      "is_v04_bytes": false,
+      "origin": "historical-test-reconstruction",
+      "path": "historical/closed-tetra-binary.stl",
+      "sha256": "71f494146888b41607783e88b28f0cb4c982deb9c08fa1cb3b9b4338ca2c6f20",
+      "synthetic_regression_fixture": true
+    },
+    {
+      "byte_length": 373,
+      "derivation": "ascii(tetra)",
+      "encoding": "ascii",
+      "expected_metrics": {
+        "combinatoriallyWatertight": true,
+        "encoding": "ascii",
+        "exactUniqueVertexCount": 4,
+        "triangleCount": 4
+      },
+      "expected_metrics_source": "explicit assertions in preserved historical test; unspecified metrics intentionally omitted",
+      "expected_rejection": false,
+      "historical_test": "parses ASCII and binary equivalently including a binary solid header",
+      "id": "closed-tetra-ascii",
+      "is_lattice_artifact": false,
+      "is_v04_bytes": false,
+      "origin": "historical-test-reconstruction",
+      "path": "historical/closed-tetra-ascii.stl",
+      "sha256": "174a94fc057e09ca69c059244ff2547b68c361765aed7fda405966be980349d0",
+      "synthetic_regression_fixture": true
+    },
+    {
+      "byte_length": 284,
+      "derivation": "binary(tetra,\"solid not ASCII\")",
+      "encoding": "binary-little-endian",
+      "expected_metrics": {
+        "encoding": "binary-little-endian"
+      },
+      "expected_metrics_source": "explicit assertions in preserved historical test; unspecified metrics intentionally omitted",
+      "expected_rejection": false,
+      "historical_test": "parses ASCII and binary equivalently including a binary solid header",
+      "id": "binary-solid-header",
+      "is_lattice_artifact": false,
+      "is_v04_bytes": false,
+      "origin": "historical-test-reconstruction",
+      "path": "historical/binary-solid-header.stl",
+      "sha256": "efedb5bb1fbea0266f266d0f5022776ea6328f19b4d1252784c67c938b4b35df",
+      "synthetic_regression_fixture": true
+    },
+    {
+      "byte_length": 134,
+      "derivation": "binary(tetra.slice(0,1))",
+      "encoding": "binary-little-endian",
+      "expected_metrics": {
+        "boundaryEdgeCount": 3,
+        "combinatoriallyWatertight": false
+      },
+      "expected_metrics_source": "explicit assertions in preserved historical test; unspecified metrics intentionally omitted",
+      "expected_rejection": false,
+      "historical_test": "detects boundaries, duplicates, degeneracy and non-manifold incidence",
+      "id": "open-single-triangle",
+      "is_lattice_artifact": false,
+      "is_v04_bytes": false,
+      "origin": "historical-test-reconstruction",
+      "path": "historical/open-single-triangle.stl",
+      "sha256": "5fe1dee6cd273f163fd1a185751bf9244d32f9530eca1761fb28bfa4768e6467",
+      "synthetic_regression_fixture": true
+    },
+    {
+      "byte_length": 334,
+      "derivation": "binary([...tetra,tetra[0]])",
+      "encoding": "binary-little-endian",
+      "expected_metrics": {
+        "combinatoriallyWatertight": false,
+        "duplicateFacetCount": 1,
+        "nonManifoldEdgeCount": 3
+      },
+      "expected_metrics_source": "explicit assertions in preserved historical test; unspecified metrics intentionally omitted",
+      "expected_rejection": false,
+      "historical_test": "detects boundaries, duplicates, degeneracy and non-manifold incidence",
+      "id": "duplicated-face",
+      "is_lattice_artifact": false,
+      "is_v04_bytes": false,
+      "origin": "historical-test-reconstruction",
+      "path": "historical/duplicated-face.stl",
+      "sha256": "fdfc872d5c355f5358c9261770f2795c16ea06c581f71f38419000f4c3a8c810",
+      "synthetic_regression_fixture": true
+    },
+    {
+      "byte_length": 134,
+      "derivation": "binary([[[0,0,0],[1,0,0],[2,0,0]]])",
+      "encoding": "binary-little-endian",
+      "expected_metrics": {
+        "combinatoriallyWatertight": false,
+        "degenerateFacetCount": 1
+      },
+      "expected_metrics_source": "explicit assertions in preserved historical test; unspecified metrics intentionally omitted",
+      "expected_rejection": false,
+      "historical_test": "detects boundaries, duplicates, degeneracy and non-manifold incidence",
+      "id": "degenerate-collinear",
+      "is_lattice_artifact": false,
+      "is_v04_bytes": false,
+      "origin": "historical-test-reconstruction",
+      "path": "historical/degenerate-collinear.stl",
+      "sha256": "55376017955d70c53c8bf60f2fee07607af5a6e0c502b93862f61386d760693d",
+      "synthetic_regression_fixture": true
+    },
+    {
+      "byte_length": 284,
+      "derivation": "deep copy tetra; faces[0].reverse(); binary(faces)",
+      "encoding": "binary-little-endian",
+      "expected_metrics": {
+        "consistentlyWound": false,
+        "geometryRepairPerformed": false,
+        "inconsistentWindingEdgeCount": 3,
+        "signedVolumeRawCubedUnits": null
+      },
+      "expected_metrics_source": "explicit assertions in preserved historical test; unspecified metrics intentionally omitted",
+      "expected_rejection": false,
+      "historical_test": "detects inconsistent winding without correcting it",
+      "id": "reversed-face",
+      "is_lattice_artifact": false,
+      "is_v04_bytes": false,
+      "origin": "historical-test-reconstruction",
+      "path": "historical/reversed-face.stl",
+      "sha256": "eb80d18493fc4de9f22205d7bcd78028a372e7c8c6a79d52a0c2329de0593055",
+      "synthetic_regression_fixture": true
+    },
+    {
+      "byte_length": 484,
+      "derivation": "binary([...tetra,...tetra shifted +3 on x])",
+      "encoding": "binary-little-endian",
+      "expected_metrics": {
+        "combinatoriallyWatertight": true,
+        "edgeConnectedComponentCount": 2,
+        "vertexConnectedComponentCount": 2
+      },
+      "expected_metrics_source": "explicit assertions in preserved historical test; unspecified metrics intentionally omitted",
+      "expected_rejection": false,
+      "historical_test": "reports disconnected components and vertex-touching nonmanifold fans",
+      "id": "separated-tetrahedra",
+      "is_lattice_artifact": false,
+      "is_v04_bytes": false,
+      "origin": "historical-test-reconstruction",
+      "path": "historical/separated-tetrahedra.stl",
+      "sha256": "2b787338fbe0f21c6bb593ff644e3c09a9a6e993093ef1140d15809c3e23cb1d",
+      "synthetic_regression_fixture": true
+    },
+    {
+      "byte_length": 484,
+      "derivation": "binary([...tetra,...tetra.map(f=>f.map(v=>v.map(n=>-n)))]) including IEEE-754 negative zero",
+      "encoding": "binary-little-endian",
+      "expected_metrics": {
+        "combinatoriallyWatertight": false,
+        "edgeConnectedComponentCount": 2,
+        "nonManifoldVertexCount": 1,
+        "vertexConnectedComponentCount": 1
+      },
+      "expected_metrics_source": "explicit assertions in preserved historical test; unspecified metrics intentionally omitted",
+      "expected_rejection": false,
+      "historical_test": "reports disconnected components and vertex-touching nonmanifold fans",
+      "id": "vertex-touching-tetrahedra",
+      "is_lattice_artifact": false,
+      "is_v04_bytes": false,
+      "origin": "historical-test-reconstruction",
+      "path": "historical/vertex-touching-tetrahedra.stl",
+      "sha256": "a108b74eba80c603e3766249620eac4e0d2f6f1c613e715f8c15e2e16777f1b9",
+      "synthetic_regression_fixture": true
+    },
+    {
+      "byte_length": 284,
+      "derivation": "binary(tetra); b.writeFloatLE(NaN,96)",
+      "encoding": "binary-little-endian",
+      "expected_metrics": {
+        "geometryAssessed": false,
+        "nonFiniteFacetCount": 1,
+        "parseStatus": "non-finite-coordinates-rejected"
+      },
+      "expected_metrics_source": "explicit assertions in preserved historical test; unspecified metrics intentionally omitted",
+      "expected_rejection": true,
+      "expected_rejection_mode": "returns non-finite-coordinates-rejected, not an exception",
+      "historical_test": "rejects non-finite binary coordinates without assessing mesh properties",
+      "id": "nan-coordinate",
+      "is_lattice_artifact": false,
+      "is_v04_bytes": false,
+      "origin": "historical-test-reconstruction",
+      "path": "historical/nan-coordinate.stl",
+      "sha256": "d2f12e648199d34eb94fb80a3107fdce49f84c4b27ed750fba08fc095eca50ef",
+      "synthetic_regression_fixture": true
+    },
+    {
+      "byte_length": 100,
+      "derivation": "binary(tetra).subarray(0,100)",
+      "encoding": "binary-little-endian-truncated",
+      "expected_metrics": {},
+      "expected_metrics_source": "explicit assertions in preserved historical test; unspecified metrics intentionally omitted",
+      "expected_rejection": true,
+      "expected_rejection_mode": "throws",
+      "historical_test": "rejects malformed/truncated, empty and oversize data",
+      "id": "truncated-binary",
+      "is_lattice_artifact": false,
+      "is_v04_bytes": false,
+      "origin": "historical-test-reconstruction",
+      "path": "historical/truncated-binary.stl",
+      "sha256": "ace672e6f700c0ca7b9d4812e68f401411fdf01e383ce5d24cd91a76774307b4",
+      "synthetic_regression_fixture": true
+    },
+    {
+      "byte_length": 0,
+      "derivation": "Buffer.alloc(0)",
+      "encoding": "empty",
+      "expected_metrics": {},
+      "expected_metrics_source": "explicit assertions in preserved historical test; unspecified metrics intentionally omitted",
+      "expected_rejection": true,
+      "expected_rejection_mode": "throws",
+      "historical_test": "rejects malformed/truncated, empty and oversize data",
+      "id": "empty",
+      "is_lattice_artifact": false,
+      "is_v04_bytes": false,
+      "origin": "historical-test-reconstruction",
+      "path": "historical/empty.stl",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "synthetic_regression_fixture": true
+    },
+    {
+      "byte_length": 61,
+      "derivation": "Buffer.from('solid x facet normal 0 0 0 outer loop vertex bad 0 0 endsolid')",
+      "encoding": "ascii-malformed",
+      "expected_metrics": {},
+      "expected_metrics_source": "explicit assertions in preserved historical test; unspecified metrics intentionally omitted",
+      "expected_rejection": true,
+      "expected_rejection_mode": "throws",
+      "historical_test": "rejects malformed/truncated, empty and oversize data",
+      "id": "malformed-ascii",
+      "is_lattice_artifact": false,
+      "is_v04_bytes": false,
+      "origin": "historical-test-reconstruction",
+      "path": "historical/malformed-ascii.stl",
+      "sha256": "74fc093453a369245e9b9a489597deed8467c0172ea3acbe4560e5334409aee0",
+      "synthetic_regression_fixture": true
+    },
+    {
+      "byte_length": 18,
+      "derivation": "Buffer.from('solid x endsolid x')",
+      "encoding": "ascii-no-facets",
+      "expected_metrics": {},
+      "expected_metrics_source": "explicit assertions in preserved historical test; unspecified metrics intentionally omitted",
+      "expected_rejection": true,
+      "expected_rejection_mode": "throws",
+      "historical_test": "rejects malformed/truncated, empty and oversize data",
+      "id": "empty-ascii-solid",
+      "is_lattice_artifact": false,
+      "is_v04_bytes": false,
+      "origin": "historical-test-reconstruction",
+      "path": "historical/empty-ascii-solid.stl",
+      "sha256": "6c03b3550263e1b05e289b8e9b5f5339e92042e154ff8f66bf73634637032b70",
+      "synthetic_regression_fixture": true
+    },
+    {
+      "authored_expectations": {
+        "axis_aligned_bounds_overlap": true,
+        "coplanar": true,
+        "expected_self_intersection_pair_count": 0,
+        "positive_area_overlap": false,
+        "proof": "Triangle 0 has x+y<=2; triangle 1 has x+y>=2.75. Their x/y AABBs overlap on [0.75,2].",
+        "shared_vertex_count": 0,
+        "triangle_pair_zero_based": [
+          0,
+          1
+        ]
+      },
+      "byte_length": 184,
+      "derivation": "newly authored coordinates in exporter; serialized using historical binary helper semantics",
+      "encoding": "binary-little-endian",
+      "expected_metrics": {},
+      "expected_metrics_source": "newly authored mathematical expectation; not historical and not validator output",
+      "expected_rejection": false,
+      "historical_test": null,
+      "id": "coplanar-disjoint-overlapping-bounds",
+      "is_lattice_artifact": false,
+      "is_v04_bytes": false,
+      "origin": "newly-authored-regression",
+      "path": "authored/coplanar-disjoint-overlapping-bounds.stl",
+      "sha256": "b1bf467404c4ddf7cb294e13c2b4bbd7d2dda0d110a50144e8a7e804c043c207",
+      "synthetic_regression_fixture": true
+    },
+    {
+      "authored_expectations": {
+        "axis_aligned_bounds_overlap": true,
+        "coplanar": true,
+        "expected_self_intersection_pair_count": 1,
+        "positive_area_overlap": true,
+        "proof": "Triangle 1 is contained in triangle 0 (x>=0,y>=0,x+y<=4), shares only (0,0,0), and has positive area 0.375.",
+        "shared_vertex_count": 1,
+        "triangle_pair_zero_based": [
+          0,
+          1
+        ]
+      },
+      "byte_length": 184,
+      "derivation": "newly authored coordinates in exporter; serialized using historical binary helper semantics",
+      "encoding": "binary-little-endian",
+      "expected_metrics": {},
+      "expected_metrics_source": "newly authored mathematical expectation; not historical and not validator output",
+      "expected_rejection": false,
+      "historical_test": null,
+      "id": "contained-overlap-sharing-vertex",
+      "is_lattice_artifact": false,
+      "is_v04_bytes": false,
+      "origin": "newly-authored-regression",
+      "path": "authored/contained-overlap-sharing-vertex.stl",
+      "sha256": "44e6f89f3ab40a5c7dcfe6fd45bbc2e97ad8f0798904dd55ebd858d0a6b5217a",
+      "synthetic_regression_fixture": true
+    }
+  ],
+  "geometry_repair_performed": false,
+  "historical_expectations_policy": "explicit preserved test assertions only; never current validator output",
+  "lattice_artifact": false,
+  "node_byte_equivalence": {
+    "comparison": "complete byte-for-byte equality, including negative-zero coordinates and NaN payload",
+    "fixture_count": 16,
+    "reference": "fixed reviewed JavaScript helper bodies with TypeScript signatures removed; no historical TS executed",
+    "reference_sha256": "8d89a93d0ee8dbb86f6929c8246c5da8a127046d61d5b3d714cc619a48300f7b",
+    "status": "passed",
+    "validator_executed": false
+  },
+  "omitted_historical_cases": [
+    "5*1024*1024+1 byte oversize rejection",
+    "Rocky extraction integration assertions"
+  ],
+  "purpose": "synthetic mesh parser/topology/self-intersection regression tests only",
+  "schema_version": 1,
+  "source": {
+    "ascii_helper_source_lines": [
+      10,
+      10
+    ],
+    "binary_helper_source_lines": [
+      6,
+      9
+    ],
+    "commit": "16b58878ddecf1dcbb3a0220b8bb30d9f766902a",
+    "coordinate_extraction": "json.loads of one hash-pinned JSON numeric array; no TS execution",
+    "git_blob_sha1": "2c0c1aa0ab89d76331b9663f1eebad99573824d1",
+    "path": "server/stlGeometryReview.test.ts",
+    "sha256": "b788320a3db73968479d52794d6086d4f2ddc4833e81ddd2aca41e5881a9a105",
+    "snapshot_path": "provenance/stlGeometryReview.test.ts.txt",
+    "tetra_coordinates_path": "provenance/tetra-coordinates.json",
+    "tetra_coordinates_sha256": "16b53c654c948dcaa99291f300d0c0f0765fc3accf06f10b370c4d3677e97d10",
+    "tetra_source_lines": [
+      5,
+      5
+    ]
+  },
+  "supporting_files": [
+    {
+      "byte_length": 3310,
+      "path": "README.md",
+      "sha256": "b36bfe7beccb53869b995ffad3130d2cadb890f47f95391148d1ba1df82ba566"
+    },
+    {
+      "byte_length": 4763,
+      "path": "provenance/stlGeometryReview.test.ts.txt",
+      "sha256": "b788320a3db73968479d52794d6086d4f2ddc4833e81ddd2aca41e5881a9a105"
+    },
+    {
+      "byte_length": 503,
+      "path": "provenance/tetra-coordinates.json",
+      "sha256": "16b53c654c948dcaa99291f300d0c0f0765fc3accf06f10b370c4d3677e97d10"
+    }
+  ],
+  "v04_bytes": false
+}

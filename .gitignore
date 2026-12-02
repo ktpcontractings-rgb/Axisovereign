@@ -5,3 +5,5 @@ dist/
 .DS_Store
 .project-config.json
 .venv-engineering/
+__pycache__/
+*.py[cod]
