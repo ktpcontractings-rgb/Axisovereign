@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { jsPDF } from "jspdf";
 import { patentSceneSchema, type PatentScene } from "../shared/patentDrawing";
+import { renderPatentVectorDraftV2, type PatentVectorDraftV2 } from "./patentVectorRendererV2";
 
 const MARGINS = { top: 25, left: 25, right: 15, bottom: 10 } as const;
 const TITLE_RESERVE_MM = 22;
@@ -188,7 +189,8 @@ function arrowWings(tip: Point, toward: Point): Point[] {
  * normalized scene plus its hashes. A supplied source hash/registry/provenance is
  * an assertion, never source authentication or legal correspondence approval.
  */
-export function renderPatentVectorDraft(input: unknown): PatentVectorDraft {
+export function renderPatentVectorDraft(input: unknown): PatentVectorDraft | PatentVectorDraftV2 {
+  if (input !== null && typeof input === "object" && (input as { version?: unknown }).version === 2) return renderPatentVectorDraftV2(input);
   const scene = normalize(patentSceneSchema.parse(input));
   // Revalidate after quantization so circles and short polylines cannot silently change validity.
   patentSceneSchema.parse(scene);

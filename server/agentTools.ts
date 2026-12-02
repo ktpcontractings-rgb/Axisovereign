@@ -14,7 +14,7 @@ import { searchOnlinePhones } from "./phoneRelay";
 import { RockyArtifactError, reviewOwnedVaultArtifact } from "./rockyArtifactReview";
 import { importPhoneArtifact, validPhoneRelativePath } from "./phoneArtifactRelay";
 import { MER_APPROVED_FIELDS, readMasterEvidenceForAgent, type MerApprovedField } from "./masterEvidenceReadCapability";
-import { PATENT_SCENE_JSON_SCHEMA } from "../shared/patentDrawing";
+import { PATENT_DRAWING_INPUT_JSON_SCHEMA } from "../shared/patentDrawingInput";
 import { PATENT_ILLUSTRATOR_SLUG, PATENT_ILLUSTRATOR_TOOL_NAMES, createOwnedPatentDraft } from "./patentIllustration";
 
 const AUTHORIZED_LEDGER_AGENTS = new Set(["sigma", "archimedes", "sarah-mitchell", "david-thompson"]);
@@ -31,7 +31,7 @@ export const APPROVED_AGENT_TOOLS = [
     function: {
       name: "render_patent_vector_draft",
       description: "Patent illustrator only, authorized owner and active owned session only. Render an explicit bounded typed scene to editable black-white SVG and true vector PDF; persist the typed source and hashes in a private handoff. Returns its handoff ID for authenticated downloads, never a public storage URL. Mechanical preflight is not independent semantic review or USPTO approval. Include source-passage provenance; do not invent technical relationships.",
-      parameters: { type: "object", properties: { scene: PATENT_SCENE_JSON_SCHEMA }, required: ["scene"], additionalProperties: false },
+      parameters: { type: "object", properties: { scene: PATENT_DRAWING_INPUT_JSON_SCHEMA }, required: ["scene"], additionalProperties: false },
     },
   },
   {
