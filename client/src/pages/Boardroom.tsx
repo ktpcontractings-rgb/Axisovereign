@@ -343,34 +343,11 @@ function CollaborationHandoffPanel({ handoffs, isLoading, onRetry, onSelect, ret
   );
 }
 
-function HandoffDetailDrawer({ detail, sessionId, isLoading, error, onClose }: { detail?: HandoffDetail; sessionId: number; isLoading: boolean; error?: string; onClose: () => void }) {
-  const utils = trpc.useUtils();
-  const [downloadFormat, setDownloadFormat] = useState<"svg" | "pdf" | "log" | null>(null);
-  const [downloadError, setDownloadError] = useState<string | null>(null);
-  const downloadDraft = async (format: "svg" | "pdf" | "log") => {
-    if (!detail || downloadFormat) return;
-    setDownloadFormat(format);
-    setDownloadError(null);
-    try {
-      const file = await utils.boardroom.exportPatentDrawing.fetch({ sessionId, handoffId: detail.handoff.id, format });
-      const bytes = Uint8Array.from(atob(file.base64), char => char.charCodeAt(0));
-      const url = URL.createObjectURL(new Blob([bytes], { type: file.mimeType }));
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = file.filename;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 30_000);
-    } catch {
-      setDownloadError("Draft download failed: owner/session access or recorded integrity could not be verified.");
-    } finally {
-      setDownloadFormat(null);
-    }
-  };
+function HandoffDetailDrawer({ detail, isLoading, error, onClose }: { detail?: HandoffDetail; isLoading: boolean; error?: string; onClose: () => void }) {
   return <div className="fixed inset-y-0 right-0 z-50 flex w-full max-w-md flex-col border-l border-cyan-500/30 bg-background/95 shadow-2xl backdrop-blur-md" role="dialog" aria-label="Handoff detail" aria-modal="true">
     <div className="flex items-center justify-between border-b border-border/40 px-4 py-3"><div><p className="text-[10px] font-mono font-bold tracking-wider text-cyan-200">HANDOFF DETAIL</p><p className="text-[9px] font-mono text-muted-foreground/60">Evidence metadata and review history</p></div><button type="button" onClick={onClose} className="rounded px-2 py-1 text-muted-foreground hover:bg-muted hover:text-foreground" aria-label="Close handoff detail">✕</button></div>
     {isLoading ? <div className="p-4 text-xs font-mono text-muted-foreground">Loading handoff record…</div> : error ? <div className="p-4 text-xs font-mono text-rose-300">{error}</div> : detail ? <div className="flex-1 space-y-4 overflow-y-auto p-4">
       <div className="rounded border border-border/40 bg-card/30 p-3"><div className="flex items-center justify-between gap-2"><span className="text-sm font-semibold text-foreground">{detail.handoff.fromAgentSlug} → {detail.handoff.toAgentSlug}</span><Badge variant="outline" className="text-[9px]">{detail.handoff.status}</Badge></div><p className="mt-2 text-xs text-muted-foreground">{detail.handoff.objective}</p><dl className="mt-3 grid grid-cols-2 gap-2 text-[9px] font-mono"><div><dt className="text-muted-foreground/50">HANDOFF HASH</dt><dd className="break-all text-cyan-200">{detail.handoff.handoffHash}</dd></div><div><dt className="text-muted-foreground/50">TYPE</dt><dd>{detail.handoff.collaborationType}</dd></div><div><dt className="text-muted-foreground/50">CREATED</dt><dd>{new Date(detail.handoff.createdAt).toLocaleString()}</dd></div><div><dt className="text-muted-foreground/50">SOURCE REF</dt><dd className="break-all">{detail.handoff.sourceRef ?? "none"}</dd></div></dl></div>
-      {detail.handoff.sourceRef?.startsWith("axi-patent-vector:v1:") ? <section className="rounded border border-cyan-500/25 p-3"><h3 className="text-[10px] font-mono font-bold text-cyan-200">PRIVATE VECTOR DRAFT</h3><p className="mt-1 text-xs text-muted-foreground">Hash-checked editable SVG, vector PDF and independently recorded discrepancy log. Draft completion is not semantic approval or USPTO acceptance.</p><div className="mt-3 flex flex-wrap gap-2">{(["svg", "pdf", "log"] as const).map(format => <Button key={format} type="button" size="sm" variant="outline" disabled={!!downloadFormat} onClick={() => void downloadDraft(format)}>{downloadFormat === format ? "Downloading…" : format === "log" ? "Discrepancy log" : `Download ${format.toUpperCase()}`}</Button>)}</div>{downloadError ? <p role="alert" className="mt-2 text-xs text-rose-300">{downloadError}</p> : null}</section> : null}
       <section><h3 className="mb-2 text-[10px] font-mono font-bold tracking-wider text-violet-200">LINKED EVIDENCE EVENTS</h3><div className="space-y-1">{detail.relatedEvents.length ? detail.relatedEvents.map(event => <div key={event.id} className="rounded border border-border/30 p-2 text-[10px] font-mono"><div className="flex justify-between gap-2"><span className="text-violet-200">{event.label}</span><span className="text-muted-foreground/50">{new Date(event.createdAt).toLocaleString()}</span></div><p className="mt-1 text-muted-foreground">{event.detail}</p>{event.evidenceRef ? <p className="mt-1 break-all text-cyan-300/70">ref: {event.evidenceRef}</p> : null}</div>) : <p className="text-xs text-muted-foreground/60">No linked lifecycle events recorded.</p>}</div></section>
       <section><h3 className="mb-2 text-[10px] font-mono font-bold tracking-wider text-amber-200">REVIEW HISTORY</h3><div className="space-y-1">{detail.reviewHistory.map(review => <div key={review.id} className="flex items-center justify-between gap-2 rounded border border-border/30 p-2 text-[10px] font-mono"><span>{review.fromAgentSlug} → {review.toAgentSlug}</span><Badge variant="outline" className="text-[9px]">{review.status}</Badge><span className="text-muted-foreground/50">{new Date(review.updatedAt).toLocaleString()}</span></div>)}</div></section>
     </div> : null}
@@ -2446,7 +2423,7 @@ export default function Boardroom() {
         <p className="text-[9px] text-muted-foreground/40 font-mono mt-2 text-center">
           AXI-SOVEREIGN &middot; SIGMA Command Center &middot; Voice Synthesis &middot; Cross-Referral Routing &middot; &copy; 2025 Axi-Sovereign
         </p>
-        {selectedHandoffId && sessionId ? <HandoffDetailDrawer detail={handoffDetailQuery.data as HandoffDetail | undefined} sessionId={sessionId} isLoading={handoffDetailQuery.isLoading} error={handoffDetailQuery.error?.message} onClose={() => setSelectedHandoffId(null)} /> : null}
+        {selectedHandoffId ? <HandoffDetailDrawer detail={handoffDetailQuery.data as HandoffDetail | undefined} isLoading={handoffDetailQuery.isLoading} error={handoffDetailQuery.error?.message} onClose={() => setSelectedHandoffId(null)} /> : null}
       </div>
     </div>
   );

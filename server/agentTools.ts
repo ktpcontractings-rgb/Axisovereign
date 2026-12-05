@@ -1,8 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { invokeLLM, type InvokeLLMInput, type LLMMessage, type LLMResponse } from "./_core/llm";
-import { buildReadOnlyLedgerContext, completeRockyFileHandoff, createAgentCollaborationHandoff, getHiveWorkerJobByOwner, getOwnedSession, getRecoveredAgents, getUserByOpenId, recordLicensingInteraction, recomputeLedgerArtifactHashes } from "./db";
-import { ENV } from "./_core/env";
-import { G2_ROOT_REVIEW_ACCESS, isG2RootReviewGrantAuthorized } from "./g2RootReviewAccess";
+import { buildReadOnlyLedgerContext, completeRockyFileHandoff, createAgentCollaborationHandoff, getHiveWorkerJobByOwner, getOwnedSession, getRecoveredAgents, recordLicensingInteraction, recomputeLedgerArtifactHashes } from "./db";
 import { CHIEF_SLUG, createChiefMission, requestsExternalAction } from "./autonomyChief";
 import { runTdaSequenceAnalysis } from "./tda/sequenceAnalysis";
 import { DynamicRootMonolith } from "./dynamic-root/dynamicRootMonolith";
@@ -14,8 +12,6 @@ import { searchOnlinePhones } from "./phoneRelay";
 import { RockyArtifactError, reviewOwnedVaultArtifact } from "./rockyArtifactReview";
 import { importPhoneArtifact, validPhoneRelativePath } from "./phoneArtifactRelay";
 import { MER_APPROVED_FIELDS, readMasterEvidenceForAgent, type MerApprovedField } from "./masterEvidenceReadCapability";
-import { PATENT_DRAWING_INPUT_JSON_SCHEMA } from "../shared/patentDrawingInput";
-import { PATENT_ILLUSTRATOR_SLUG, PATENT_ILLUSTRATOR_TOOL_NAMES, createOwnedPatentDraft } from "./patentIllustration";
 
 const AUTHORIZED_LEDGER_AGENTS = new Set(["sigma", "archimedes", "sarah-mitchell", "david-thompson"]);
 const AUTHORIZED_ROOT_AGENTS = new Set(["sigma", "archimedes", "lattice-engineering-agent", "lattice-engineer", "molecular-engineer", "quantum-materials-integrator", "additive-manufacturing-engineer", "fea-simulation-engineer", "computational-am-scientist", "systems-architect-mbse"]);
@@ -26,14 +22,6 @@ const MAX_LICENSE_TEXT = 4_000;
 const MAX_QUERY_LENGTH = 240;
 
 export const APPROVED_AGENT_TOOLS = [
-  {
-    type: "function",
-    function: {
-      name: "render_patent_vector_draft",
-      description: "Patent illustrator only, authorized owner and active owned session only. Render an explicit bounded typed scene to editable black-white SVG and true vector PDF; persist the typed source and hashes in a private handoff. Returns its handoff ID for authenticated downloads, never a public storage URL. Mechanical preflight is not independent semantic review or USPTO approval. Include source-passage provenance; do not invent technical relationships.",
-      parameters: { type: "object", properties: { scene: PATENT_DRAWING_INPUT_JSON_SCHEMA }, required: ["scene"], additionalProperties: false },
-    },
-  },
   {
     type: "function",
     function: {
@@ -777,28 +765,8 @@ export function reviewGcodeProgram(gcode: string, machineProfile = "unspecified"
 
 export async function executeApprovedTool(agentSlug: string, userId: number, call: ToolCall, sessionId?: number) {
   const name = call.function?.name;
-  if (agentSlug === PATENT_ILLUSTRATOR_SLUG && (!name || !PATENT_ILLUSTRATOR_TOOL_NAMES.has(name))) {
-    return { ok: false, error: "Tool denied: the patent illustrator is restricted to vector drafts and bounded internal source/referral handoffs; no Root, Ledger, MER mutations or engineering execution." };
-  }
-  if (name === "render_patent_vector_draft") {
-    try {
-      const args = JSON.parse(call.function?.arguments || "{}");
-      if (!args || typeof args !== "object" || Object.keys(args).some(key => key !== "scene") || !args.scene) throw new Error("Exactly one typed scene is required.");
-      return { ok: true, tool: name, authorization: "owner-session-scoped-vector-draft", result: await createOwnedPatentDraft(agentSlug, userId, sessionId, args.scene) };
-    } catch (error) {
-      return { ok: false, tool: name, error: error instanceof Error ? error.message.slice(0, 500) : "Vector draft validation or persistence failed." };
-    }
-  }
   if (name === "apply_dynamic_root") {
-    let g2ReviewGrant = false;
-    if (!AUTHORIZED_ROOT_AGENTS.has(agentSlug.toLowerCase())) {
-      if (!(G2_ROOT_REVIEW_ACCESS.agents as readonly string[]).includes(agentSlug.toLowerCase()) || sessionId !== G2_ROOT_REVIEW_ACCESS.sessionId) return { ok: false, error: "Tool denied: this agent is not authorized for the restricted Root-backed operation." };
-      const owner = await getUserByOpenId(ENV.ownerOpenId);
-      g2ReviewGrant = isG2RootReviewGrantAuthorized({ agentSlug, userId, ownerId: owner?.id ?? null,
-        ownerIsAdmin: owner?.role === "admin", sessionId,
-        ownedSession: !!owner && userId === owner.id && !!await getOwnedSession(sessionId, userId) });
-      if (!g2ReviewGrant) return { ok: false, error: "Tool denied: the G2 Root review grant requires the authorized owner and owned review session." };
-    }
+    if (!AUTHORIZED_ROOT_AGENTS.has(agentSlug.toLowerCase())) return { ok: false, error: "Tool denied: this agent is not authorized for the restricted Root-backed operation." };
     let args: Record<string, unknown> = {};
     try { args = JSON.parse(call.function?.arguments || "{}"); } catch { return { ok: false, error: "Tool denied: malformed Root operation arguments." }; }
     const required = ["machineProfile", "material", "process", "toolpathObjective", "units", "parameters"] as const;
@@ -811,8 +779,7 @@ export async function executeApprovedTool(agentSlug: string, userId: number, cal
       units: args.units as string,
       parameters: args.parameters as string,
     });
-    return { ok: result.status === "derived-output-generated-requires-qualified-review", tool: name,
-      ...(g2ReviewGrant ? { accessGrantId: G2_ROOT_REVIEW_ACCESS.id } : {}), ...result };
+    return { ok: result.status === "derived-output-generated-requires-qualified-review", tool: name, ...result };
   }
   if (name === "analyze_engineering_text") {
     let args: Record<string, unknown> = {};
@@ -1315,15 +1282,12 @@ export async function runAgentWithApprovedTools(input: {
 }) {
   let messages: ToolAwareMessage[] = [...input.messages];
   let lastResponse: ToolAwareResponse | null = null;
-  const availableTools = input.agentSlug === PATENT_ILLUSTRATOR_SLUG
-    ? APPROVED_AGENT_TOOLS.filter(tool => PATENT_ILLUSTRATOR_TOOL_NAMES.has(tool.function.name))
-    : APPROVED_AGENT_TOOLS.filter(tool => tool.function.name !== "render_patent_vector_draft");
   for (let round = 0; round <= MAX_TOOL_ROUNDS; round += 1) {
     const request: InvokeLLMInput = {
       model: input.model,
       maxTokens: round === MAX_TOOL_ROUNDS ? Math.max(input.maxTokens ?? 0, 2400) : input.maxTokens,
       messages,
-      tools: availableTools as unknown as unknown[],
+      tools: APPROVED_AGENT_TOOLS as unknown as unknown[],
       // The last allowed round must produce a reply, not an unexecutable
       // tool request that the Boardroom mistakes for an empty response.
       toolChoice: round === MAX_TOOL_ROUNDS ? "none" : "auto",
@@ -1341,7 +1305,7 @@ export async function runAgentWithApprovedTools(input: {
         model: input.model,
         maxTokens: Math.max(input.maxTokens ?? 0, 4000),
         messages: [...messages, { role: "user", content: "Provide your concise, complete answer now using the evidence already returned above. Attribute retrieval to Rocky; distinguish current results, historical claims and gaps. Do not call more tools, repeat retrieval, or claim unperformed actions. Keep the complete response under 900 words." }],
-        tools: availableTools as unknown as unknown[],
+        tools: APPROVED_AGENT_TOOLS as unknown as unknown[],
         toolChoice: "none",
       }) as ToolAwareResponse;
       const finalChoice = finalResponse.choices[0];
