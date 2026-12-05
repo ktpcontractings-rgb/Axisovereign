@@ -20,7 +20,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { useIsMobile } from "@/hooks/useMobile";
-import { Shield, Users, Database, BookOpen, LogOut, PanelLeft, Crown, Hexagon, Flame, Grid3x3, FileText, DollarSign, Bot, Zap, CheckSquare, Lock, Clock, TrendingUp, Calendar, Search, Smartphone, Settings } from "lucide-react";
+import { Shield, Users, Database, BookOpen, LogOut, PanelLeft, Crown, Grid3x3, FileText, DollarSign, Bot, CheckSquare, Lock, Calendar, Search, Smartphone, Settings, FileCheck, Fingerprint, Atom, ClipboardList } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from './DashboardLayoutSkeleton';
@@ -35,18 +35,15 @@ const menuItems = [
   { icon: Database, label: "Vault", path: "/vault" },
   { icon: FileText, label: "Client Intake", path: "/client-intake" },
   { icon: BookOpen, label: "Ledger", path: "/ledger" },
-  { icon: Hexagon, label: "Axi-META", path: "/axi-meta" },
-  { icon: Flame, label: "Axi-ENERGY", path: "/axi-energy" },
   { icon: Grid3x3, label: "Lattice Eng.", path: "/lattice" },
-  { icon: FileText, label: "White Papers", path: "/white-papers" },
-  { icon: DollarSign, label: "Invoices", path: "/invoices" },
-  { icon: Bot, label: "External AI API", path: "/external-api" },
-  { icon: Zap, label: "Quantum Materials", path: "/quantum-materials" },
-  { icon: CheckSquare, label: "Task Assignment", path: "/task-assignment" },
-  { icon: Lock, label: "Verification", path: "/verification" },
-  { icon: Clock, label: "Task Progress", path: "/task-progress" },
-  { icon: TrendingUp, label: "Leaderboard", path: "/ledger-filtered" },
-  { icon: Calendar, label: "Ledger Filter", path: "/ledger-filtered" },
+  { icon: FileCheck, label: "Secure Documents", path: "/secure-documents" },
+  { icon: CheckSquare, label: "Proposals", path: "/proposals" },
+  { icon: DollarSign, label: "Licensing", path: "/licensing" },
+  { icon: Fingerprint, label: "Provenance", path: "/provenance" },
+  { icon: Atom, label: "Engineering", path: "/engineering" },
+  { icon: Lock, label: "IP Evidence", path: "/ip-evidence" },
+  { icon: ClipboardList, label: "Master Evidence", path: "/master-evidence" },
+  { icon: Calendar, label: "Architecture", path: "/architecture" },
   { icon: Settings, label: "Settings", path: "/settings" },
 ];
 

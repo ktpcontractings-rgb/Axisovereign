@@ -1,3 +1,5 @@
+import { storageGet, storagePut } from "./storage";
+
 export type ExternalScope = {
   tenantKey: string;
   matterKey: string;
@@ -17,6 +19,7 @@ export type ExternalObjectRecord = {
   matterKey: string;
   contentType?: string;
   sizeBytes?: number;
+  url?: string;
 };
 
 export interface ExternalVectorAdapter {
@@ -63,11 +66,89 @@ function assertLimit(limit: number) {
     );
 }
 
-/**
- * The only vector boundary ATDAI callers should use. The vendor adapter never
- * receives an unbound request, and foreign records fail closed rather than being
- * filtered after the fact.
- */
+export function scopedNamespace(scope: ExternalScope) {
+  return `atdai_${scope.tenantKey}_${scope.matterKey}`;
+}
+
+/** Pinecone data-plane adapter. It performs read-only vector queries only. */
+export function createPineconeVectorAdapter(options: {
+  apiKey: string;
+  indexHost: string;
+  apiVersion?: string;
+  fetchImpl?: typeof fetch;
+}): ExternalVectorAdapter {
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const indexHost = options.indexHost.replace(/\/+$/, "");
+  if (!options.apiKey) throw new Error("Pinecone API key is required");
+  if (!/^https:\/\//i.test(indexHost))
+    throw new Error("Pinecone index host must use HTTPS");
+
+  return {
+    async query({ scope, embedding, limit }) {
+      assertLimit(limit);
+      if (
+        !embedding.length ||
+        embedding.some((value) => !Number.isFinite(value))
+      )
+        throw new Error("Pinecone query embedding must contain finite values");
+      const response = await fetchImpl(`${indexHost}/query`, {
+        method: "POST",
+        headers: {
+          "Api-Key": options.apiKey,
+          "Content-Type": "application/json",
+          "X-Pinecone-Api-Version": options.apiVersion ?? "2026-04",
+        },
+        body: JSON.stringify({
+          namespace: scopedNamespace(scope),
+          vector: embedding,
+          topK: limit,
+          includeValues: false,
+          includeMetadata: true,
+          filter: {
+            tenant_key: { $eq: scope.tenantKey },
+            matter_key: { $eq: scope.matterKey },
+          },
+        }),
+      });
+      if (!response.ok)
+        throw new Error(`Pinecone query failed with HTTP ${response.status}`);
+      const payload = (await response.json()) as {
+        matches?: Array<{
+          id?: unknown;
+          score?: unknown;
+          metadata?: Record<string, unknown>;
+        }>;
+      };
+      if (!Array.isArray(payload.matches))
+        throw new Error("Pinecone query response did not contain matches");
+      return payload.matches.map((match) => {
+        const metadata = match.metadata ?? {};
+        if (
+          typeof match.id !== "string" ||
+          typeof match.score !== "number" ||
+          !Number.isFinite(match.score)
+        )
+          throw new Error("Pinecone returned a malformed match");
+        if (
+          metadata.tenant_key !== scope.tenantKey ||
+          metadata.matter_key !== scope.matterKey
+        )
+          throw new Error(
+            "Pinecone returned a match with invalid scope metadata",
+          );
+        return {
+          id: match.id,
+          score: match.score,
+          tenantKey: scope.tenantKey,
+          matterKey: scope.matterKey,
+          metadata,
+        };
+      });
+    },
+  };
+}
+
+/** The only vector boundary ATDAI callers should use. */
 export function createScopedVectorAdapter(adapter: ExternalVectorAdapter) {
   return {
     async query(
@@ -83,11 +164,38 @@ export function createScopedVectorAdapter(adapter: ExternalVectorAdapter) {
   };
 }
 
-/**
- * The only object-storage boundary ATDAI callers should use. A storage key is
- * additionally bound to the requested matter prefix to prevent confused-deputy
- * access through a vendor object store.
- */
+/** Adapter over the repository's managed S3-backed storage primitive. */
+export function createManagedObjectStorageAdapter(): ExternalObjectStorageAdapter {
+  return {
+    async put({ scope, key, body, contentType }) {
+      const result = await storagePut(key, body, contentType);
+      return {
+        key: result.key,
+        url: result.url,
+        tenantKey: scope.tenantKey,
+        matterKey: scope.matterKey,
+        contentType,
+        sizeBytes: body.byteLength,
+      };
+    },
+    async get({ scope, key }) {
+      const result = await storageGet(key);
+      return {
+        key: result.key,
+        url: result.url,
+        tenantKey: scope.tenantKey,
+        matterKey: scope.matterKey,
+      };
+    },
+    async delete() {
+      throw new Error(
+        "Managed storage adapter does not expose deletion; use the authoritative application deletion workflow",
+      );
+    },
+  };
+}
+
+/** The only object-storage boundary ATDAI callers should use. */
 export function createScopedObjectStorageAdapter(
   adapter: ExternalObjectStorageAdapter,
 ) {

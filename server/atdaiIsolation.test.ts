@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
+  createManagedObjectStorageAdapter,
+  createPineconeVectorAdapter,
   createScopedObjectStorageAdapter,
   createScopedVectorAdapter,
 } from "./atdaiExternalAdapters";
@@ -104,6 +106,127 @@ describe("ATDAI external adapter isolation contracts", () => {
         "text/plain",
       ),
     ).resolves.toMatchObject({ matterKey: "MATTER_A1" });
+  });
+
+  it("binds Pinecone requests to the exact namespace and metadata filter", async () => {
+    const fetchImpl = async (_input: RequestInfo | URL, init?: RequestInit) => {
+      expect(init?.headers).toMatchObject({
+        "Api-Key": "test-key",
+        "X-Pinecone-Api-Version": "2026-04",
+      });
+      const body = JSON.parse(String(init?.body));
+      expect(body).toMatchObject({
+        namespace: "atdai_TENANT_ALPHA_MATTER_A1",
+        topK: 3,
+        includeValues: false,
+        includeMetadata: true,
+      });
+      expect(body.filter).toEqual({
+        tenant_key: { $eq: "TENANT_ALPHA" },
+        matter_key: { $eq: "MATTER_A1" },
+      });
+      return new Response(
+        JSON.stringify({
+          matches: [
+            {
+              id: "v1",
+              score: 0.9,
+              metadata: {
+                tenant_key: "TENANT_ALPHA",
+                matter_key: "MATTER_A1",
+              },
+            },
+          ],
+        }),
+        { status: 200 },
+      );
+    };
+    const adapter = createScopedVectorAdapter(
+      createPineconeVectorAdapter({
+        apiKey: "test-key",
+        indexHost: "https://index.example.test",
+        fetchImpl,
+      }),
+    );
+    await expect(
+      adapter.query(
+        { tenantKey: "TENANT_ALPHA", matterKey: "MATTER_A1" },
+        [0.1, 0.2],
+        3,
+      ),
+    ).resolves.toMatchObject([{ id: "v1", matterKey: "MATTER_A1" }]);
+  });
+});
+
+const liveAdapters = describe.skipIf(
+  process.env.ATDAI_LIVE_ADAPTER_TESTS !== "1",
+);
+liveAdapters("ATDAI opt-in live external adapters", () => {
+  it("queries the provisioned non-production Pinecone index", async () => {
+    const apiKey = process.env.ATDAI_PINECONE_API_KEY;
+    const indexHost = process.env.ATDAI_PINECONE_INDEX_HOST;
+    if (!apiKey || !indexHost) {
+      throw new Error(
+        "ATDAI_PINECONE_API_KEY and ATDAI_PINECONE_INDEX_HOST are required when live adapter tests are enabled",
+      );
+    }
+    const embedding = JSON.parse(
+      process.env.ATDAI_PINECONE_TEST_EMBEDDING ?? "[0.1,0.2]",
+    ) as number[];
+    const adapter = createScopedVectorAdapter(
+      createPineconeVectorAdapter({
+        apiKey,
+        indexHost,
+        apiVersion: process.env.ATDAI_PINECONE_API_VERSION,
+      }),
+    );
+    const rows = await adapter.query(
+      { tenantKey: "ATDAI_LIVE_TENANT", matterKey: "ATDAI_LIVE_MATTER" },
+      embedding,
+      5,
+    );
+    expect(
+      rows.every(
+        (row) =>
+          row.tenantKey === "ATDAI_LIVE_TENANT" &&
+          row.matterKey === "ATDAI_LIVE_MATTER",
+      ),
+    ).toBe(true);
+  });
+
+  it("uploads and resolves a synthetic object in managed non-production storage", async () => {
+    if (
+      !process.env.BUILT_IN_FORGE_API_URL ||
+      !process.env.BUILT_IN_FORGE_API_KEY
+    ) {
+      throw new Error(
+        "BUILT_IN_FORGE_API_URL and BUILT_IN_FORGE_API_KEY are required when live adapter tests are enabled",
+      );
+    }
+    const scope = {
+      tenantKey: "ATDAI_LIVE_TENANT",
+      matterKey: "ATDAI_LIVE_MATTER",
+    };
+    const key = `${scope.tenantKey}/${scope.matterKey}/${process.env.ATDAI_LIVE_OBJECT_KEY_PREFIX ?? "isolation"}-${Date.now()}.txt`;
+    const storage = createScopedObjectStorageAdapter(
+      createManagedObjectStorageAdapter(),
+    );
+    const uploaded = await storage.put(
+      scope,
+      key,
+      new TextEncoder().encode("ATDAI synthetic live adapter canary"),
+      "text/plain",
+    );
+    expect(uploaded).toMatchObject({
+      key,
+      tenantKey: scope.tenantKey,
+      matterKey: scope.matterKey,
+    });
+    await expect(storage.get(scope, key)).resolves.toMatchObject({
+      key,
+      tenantKey: scope.tenantKey,
+      matterKey: scope.matterKey,
+    });
   });
 });
 

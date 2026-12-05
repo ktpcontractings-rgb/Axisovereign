@@ -5,7 +5,7 @@ import { autonomyChiefRouter } from "./autonomyChiefRouter";
 import { createHash } from "crypto";
 import { z } from "zod";
 import { RECOVERY_STATUS } from "../shared/recovery";
-import { RECOVERED_AGENT_PROFILE_LOOKUP, suggestRecoveredAgentProfilesFast } from "../shared/axi";
+import { RECOVERED_AGENT_PROFILE_LOOKUP, SOURCE_BACKED_AGENT_PROFILES, suggestRecoveredAgentProfilesFast } from "../shared/axi";
 import { VISIBLE_ROSTER_SCREENSHOT_EVIDENCE } from "../shared/rosterEvidence";
 import { PORTABILITY_MANIFEST } from "../shared/portabilityManifest";
 import { buildOriginalLatticeKnowledgeContext, isLatticeDomainAgent } from "./originalLatticeKnowledge";
@@ -227,8 +227,9 @@ const agentsRouter = router({
   }),
   publicList: publicProcedure.query(async () => {
     const profiles = await getRecoveredAgents();
+    const approvedPublicSlugs = new Set(SOURCE_BACKED_AGENT_PROFILES.map(profile => profile.slug));
     return profiles
-      .filter(profile => profile.status === "active")
+      .filter(profile => profile.status === "active" && approvedPublicSlugs.has(profile.slug))
       .map(profile => ({
         slug: profile.slug,
         name: profile.name,

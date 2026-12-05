@@ -1,0 +1,43 @@
+name: ATDAI live adapter verification
+
+on:
+  workflow_dispatch:
+
+jobs:
+  live-adapters:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: atdai-ci
+    env:
+      DATABASE_URL: ${{ secrets.ATDAI_TEST_DATABASE_URL }}
+      ATDAI_LIVE_ADAPTER_TESTS: "1"
+      ATDAI_PINECONE_API_KEY: ${{ secrets.ATDAI_PINECONE_API_KEY }}
+      ATDAI_PINECONE_INDEX_HOST: ${{ secrets.ATDAI_PINECONE_INDEX_HOST }}
+      BUILT_IN_FORGE_API_URL: ${{ secrets.BUILT_IN_FORGE_API_URL }}
+      BUILT_IN_FORGE_API_KEY: ${{ secrets.BUILT_IN_FORGE_API_KEY }}
+      ATDAI_PINECONE_API_VERSION: "2026-04"
+      ATDAI_PINECONE_TEST_EMBEDDING: "[0.1,0.2]"
+      ATDAI_LIVE_OBJECT_KEY_PREFIX: "ci-isolation"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.4.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Require non-production live-test configuration
+        run: |
+          for name in DATABASE_URL ATDAI_PINECONE_API_KEY ATDAI_PINECONE_INDEX_HOST BUILT_IN_FORGE_API_URL BUILT_IN_FORGE_API_KEY; do
+            if [ -z "${!name:-}" ]; then
+              echo "$name is required for the manually invoked live adapter workflow."
+              exit 1
+            fi
+          done
+      - name: TypeScript validation
+        run: pnpm check
+      - name: Run live adapter tests
+        run: pnpm vitest run server/atdaiIsolation.test.ts --reporter=verbose

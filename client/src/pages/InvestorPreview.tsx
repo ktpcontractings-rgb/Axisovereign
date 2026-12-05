@@ -4,24 +4,39 @@ import { Badge } from "@/components/ui/badge";
 import { trpc } from "@/lib/trpc";
 import { useLocation } from "wouter";
 import { useState, useEffect, useRef, useMemo } from "react";
-import { RECOVERED_AGENT_PROFILES } from "@shared/axi";
+import { SOURCE_BACKED_AGENT_PROFILES } from "@shared/axi";
 import {
-  Crown, Shield, Lock, Eye, ChevronRight, ArrowRight, Hexagon,
-  Zap, Users, Atom, Fingerprint, Activity, Layers, Radio,
-  Cpu, BarChart3, Globe, FlaskConical, Play, CheckCircle2,
-  AlertTriangle, ChevronDown, ChevronUp, Mic, Volume2,
-  Microscope, Scale,
+  Crown,
+  Shield,
+  Lock,
+  Eye,
+  ChevronRight,
+  ArrowRight,
+  Hexagon,
+  Zap,
+  Users,
+  Atom,
+  Fingerprint,
+  Activity,
+  Layers,
+  Radio,
+  Cpu,
+  BarChart3,
+  Globe,
+  FlaskConical,
+  Play,
+  AlertTriangle,
+  ChevronDown,
+  ChevronUp,
+  Mic,
+  Volume2,
+  Microscope,
+  Scale,
 } from "lucide-react";
 
 /* --- Animated Vibration Mitigation Display -------------------------------- */
 function VibrationDisplay() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [status, setStatus] = useState<"analyzing" | "success">("analyzing");
-
-  useEffect(() => {
-    const timer = setTimeout(() => setStatus("success"), 3000);
-    return () => clearTimeout(timer);
-  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -43,15 +58,19 @@ function VibrationDisplay() {
       time += 0.03;
 
       // Draw waveform
-      const amplitude = status === "success" ? 5 + Math.sin(time) * 3 : 20 + Math.sin(time * 0.5) * 15;
-      const frequency = status === "success" ? 0.02 : 0.04;
+      const amplitude = 20 + Math.sin(time * 0.5) * 15;
+      const frequency = 0.04;
 
       ctx.beginPath();
-      ctx.strokeStyle = status === "success" ? "rgba(0, 255, 136, 0.6)" : "rgba(255, 180, 0, 0.6)";
+      ctx.strokeStyle = "rgba(255, 180, 0, 0.6)";
       ctx.lineWidth = 2;
 
       for (let x = 0; x < w; x++) {
-        const y = h / 2 + Math.sin(x * frequency + time) * amplitude * Math.sin(x * 0.005 + time * 0.3);
+        const y =
+          h / 2 +
+          Math.sin(x * frequency + time) *
+            amplitude *
+            Math.sin(x * 0.005 + time * 0.3);
         if (x === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
@@ -59,10 +78,11 @@ function VibrationDisplay() {
 
       // Second harmonic
       ctx.beginPath();
-      ctx.strokeStyle = status === "success" ? "rgba(0, 255, 136, 0.2)" : "rgba(255, 100, 0, 0.2)";
+      ctx.strokeStyle = "rgba(255, 100, 0, 0.2)";
       ctx.lineWidth = 1;
       for (let x = 0; x < w; x++) {
-        const y = h / 2 + Math.sin(x * frequency * 2.5 + time * 1.5) * amplitude * 0.4;
+        const y =
+          h / 2 + Math.sin(x * frequency * 2.5 + time * 1.5) * amplitude * 0.4;
         if (x === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
@@ -72,44 +92,38 @@ function VibrationDisplay() {
     };
     draw();
     return () => cancelAnimationFrame(animId);
-  }, [status]);
+  }, []);
 
   return (
     <div className="rounded-xl border border-border/30 bg-card/40 backdrop-blur-sm overflow-hidden">
       <div className="px-4 py-3 border-b border-border/20 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Activity className="h-4 w-4 text-primary" />
-          <span className="text-xs font-mono text-primary tracking-wider">VIBRATION MITIGATION ANALYSIS</span>
+          <span className="text-xs font-mono text-primary tracking-wider">
+            VIBRATION MITIGATION ANALYSIS
+          </span>
         </div>
-        <div className={`flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono ${
-          status === "success"
-            ? "bg-primary/10 text-primary border border-primary/20"
-            : "bg-amber-500/10 text-amber-400 border border-amber-500/20"
-        }`}>
-          {status === "success" ? (
-            <>
-              <CheckCircle2 className="h-3 w-3" />
-              SUCCESS
-            </>
-          ) : (
-            <>
-              <div className="h-2 w-2 rounded-full bg-amber-400 status-blink" />
-              ANALYZING
-            </>
-          )}
+        <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono bg-amber-500/10 text-amber-400 border border-amber-500/20">
+          <>
+            <div className="h-2 w-2 rounded-full bg-amber-400" />
+            ILLUSTRATIVE
+          </>
         </div>
       </div>
       <div className="relative h-32 md:h-40">
         <canvas ref={canvasRef} className="w-full h-full" />
         {/* Grid overlay */}
-        <div className="absolute inset-0 opacity-10" style={{
-          backgroundImage: `linear-gradient(oklch(0.72 0.19 155) 1px, transparent 1px), linear-gradient(90deg, oklch(0.72 0.19 155) 1px, transparent 1px)`,
-          backgroundSize: '40px 40px'
-        }} />
+        <div
+          className="absolute inset-0 opacity-10"
+          style={{
+            backgroundImage: `linear-gradient(oklch(0.72 0.19 155) 1px, transparent 1px), linear-gradient(90deg, oklch(0.72 0.19 155) 1px, transparent 1px)`,
+            backgroundSize: "40px 40px",
+          }}
+        />
       </div>
       <div className="px-4 py-3 border-t border-border/20 flex items-center justify-between text-[10px] font-mono text-muted-foreground">
-        <span>FREQ: 2.4 kHz &middot; AMP: {status === "success" ? "0.003mm" : "0.047mm"}</span>
-        <span>LATTICE: TPMS GYROID &middot; W-AM</span>
+        <span>ARCHIVE-REPORTED: 2.4 kHz &middot; 0.003 mm</span>
+        <span>REFERENCE: TPMS GYROID &middot; W-AM</span>
       </div>
     </div>
   );
@@ -198,7 +212,7 @@ function iconForAgentDivision(division: string) {
 }
 
 /* --- Source-backed fallback roster ----------------------------------------- */
-const PREVIEW_AGENTS = RECOVERED_AGENT_PROFILES.map((agent) => ({
+const PREVIEW_AGENTS = SOURCE_BACKED_AGENT_PROFILES.map((agent) => ({
   slug: agent.slug,
   name: agent.name,
   role: agent.specialty,
@@ -211,7 +225,9 @@ const PREVIEW_AGENTS = RECOVERED_AGENT_PROFILES.map((agent) => ({
 export default function InvestorPreview() {
   const { isAuthenticated } = useAuth();
   const [, setLocation] = useLocation();
-  const [expandedSection, setExpandedSection] = useState<string | null>("simulation");
+  const [expandedSection, setExpandedSection] = useState<string | null>(
+    "simulation",
+  );
   const agentRosterQuery = trpc.agents.publicList.useQuery();
   const previewAgents = useMemo(() => {
     if (!agentRosterQuery.data?.length) return PREVIEW_AGENTS;
@@ -230,21 +246,37 @@ export default function InvestorPreview() {
       {/* Header */}
       <header className="border-b border-border/20 backdrop-blur-md bg-background/60 sticky top-0 z-50">
         <div className="container flex h-14 items-center justify-between">
-          <button onClick={() => setLocation("/")} className="flex items-center gap-2">
+          <button
+            onClick={() => setLocation("/")}
+            className="flex items-center gap-2"
+          >
             <Crown className="h-4 w-4 text-primary" />
-            <span className="font-bold text-xs tracking-tight">AXI-SOVEREIGN</span>
+            <span className="font-bold text-xs tracking-tight">
+              AXI-SOVEREIGN
+            </span>
           </button>
           <div className="flex items-center gap-2">
-            <Badge variant="outline" className="text-[9px] font-mono border-primary/30 text-primary">
+            <Badge
+              variant="outline"
+              className="text-[9px] font-mono border-primary/30 text-primary"
+            >
               <Eye className="h-2.5 w-2.5 mr-1" />
               INVESTOR PREVIEW
             </Badge>
             {isAuthenticated ? (
-              <Button size="sm" onClick={() => setLocation("/boardroom")} className="bg-primary text-primary-foreground font-mono text-xs h-8">
+              <Button
+                size="sm"
+                onClick={() => setLocation("/boardroom")}
+                className="bg-primary text-primary-foreground font-mono text-xs h-8"
+              >
                 FULL ACCESS <ChevronRight className="ml-1 h-3 w-3" />
               </Button>
             ) : (
-              <Button size="sm" onClick={() => setLocation("/login")} className="bg-primary text-primary-foreground font-mono text-xs h-8">
+              <Button
+                size="sm"
+                onClick={() => setLocation("/login")}
+                className="bg-primary text-primary-foreground font-mono text-xs h-8"
+              >
                 <Lock className="mr-1 h-3 w-3" /> AUTHENTICATE
               </Button>
             )}
@@ -259,7 +291,7 @@ export default function InvestorPreview() {
             Technology <span className="text-primary">Preview</span>
           </h1>
           <p className="text-muted-foreground text-sm max-w-lg mx-auto">
-            Public demonstration of the Axi-Sovereign platform capabilities. 
+            Public demonstration of the Axi-Sovereign platform capabilities.
             Full access to the Command Center requires authenticated clearance.
           </p>
         </div>
@@ -267,7 +299,11 @@ export default function InvestorPreview() {
         {/* ── SECTION 1: Live Simulation ─────────────────────────────── */}
         <div className="space-y-4">
           <button
-            onClick={() => setExpandedSection(expandedSection === "simulation" ? null : "simulation")}
+            onClick={() =>
+              setExpandedSection(
+                expandedSection === "simulation" ? null : "simulation",
+              )
+            }
             className="w-full flex items-center justify-between p-4 rounded-xl border border-border/30 bg-card/30 hover:bg-card/50 transition-all"
           >
             <div className="flex items-center gap-3">
@@ -275,11 +311,20 @@ export default function InvestorPreview() {
                 <Activity className="h-5 w-5 text-primary" />
               </div>
               <div className="text-left">
-                <h2 className="font-bold text-sm tracking-wider font-mono">LIVE SIMULATION TERMINAL</h2>
-                <p className="text-[10px] text-muted-foreground font-mono">Vibration Mitigation &middot; Lattice Physics &middot; Real-Time</p>
+                <h2 className="font-bold text-sm tracking-wider font-mono">
+                  ILLUSTRATIVE REFERENCE TERMINAL
+                </h2>
+                <p className="text-[10px] text-muted-foreground font-mono">
+                  Illustrative display &middot; Archive-reported reference
+                  values
+                </p>
               </div>
             </div>
-            {expandedSection === "simulation" ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+            {expandedSection === "simulation" ? (
+              <ChevronUp className="h-4 w-4 text-muted-foreground" />
+            ) : (
+              <ChevronDown className="h-4 w-4 text-muted-foreground" />
+            )}
           </button>
 
           {expandedSection === "simulation" && (
@@ -291,12 +336,14 @@ export default function InvestorPreview() {
                 <div className="rounded-xl border border-border/30 bg-card/40 overflow-hidden">
                   <div className="px-4 py-3 border-b border-border/20 flex items-center gap-2">
                     <Hexagon className="h-4 w-4 text-primary" />
-                    <span className="text-xs font-mono text-primary tracking-wider">LATTICE NODE ARRAY</span>
+                    <span className="text-xs font-mono text-primary tracking-wider">
+                      LATTICE NODE ARRAY
+                    </span>
                   </div>
                   <div className="h-48 md:h-56 relative">
                     <LatticeNodeGrid />
                     <div className="absolute bottom-2 left-3 text-[9px] font-mono text-muted-foreground/50">
-                      8x6 INVERTED PYRAMID &middot; W-AM NODES
+                      ILLUSTRATIVE 8x6 NODE ARRAY &middot; W-AM REFERENCE
                     </div>
                   </div>
                 </div>
@@ -305,20 +352,30 @@ export default function InvestorPreview() {
                 <div className="rounded-xl border border-border/30 bg-card/40 p-4 space-y-3">
                   <div className="flex items-center gap-2 mb-2">
                     <Zap className="h-4 w-4 text-amber-400" />
-                    <span className="text-xs font-mono text-amber-400 tracking-wider">MATERIAL CONSTANTS</span>
+                    <span className="text-xs font-mono text-amber-400 tracking-wider">
+                      ARCHIVE-REPORTED REFERENCE VALUES
+                    </span>
                   </div>
                   {[
                     { param: "Melting Point", value: "3,422°C", bar: 95 },
                     { param: "Density", value: "19.3 g/cm³", bar: 85 },
                     { param: "Young's Modulus", value: "411 GPa", bar: 90 },
                     { param: "Yield Strength", value: "15,000 PSI", bar: 78 },
-                    { param: "Thermal Conductivity", value: "173 W/m·K", bar: 72 },
+                    {
+                      param: "Thermal Conductivity",
+                      value: "173 W/m·K",
+                      bar: 72,
+                    },
                     { param: "Poisson's Ratio", value: "0.28", bar: 28 },
                   ].map((prop) => (
                     <div key={prop.param} className="space-y-1">
                       <div className="flex justify-between text-[10px] font-mono">
-                        <span className="text-muted-foreground">{prop.param}</span>
-                        <span className="text-foreground font-bold">{prop.value}</span>
+                        <span className="text-muted-foreground">
+                          {prop.param}
+                        </span>
+                        <span className="text-foreground font-bold">
+                          {prop.value}
+                        </span>
                       </div>
                       <div className="h-1 rounded-full bg-border/30 overflow-hidden">
                         <div
@@ -335,10 +392,13 @@ export default function InvestorPreview() {
               <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 p-4 flex items-start gap-3">
                 <Lock className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-xs font-mono text-amber-400 mb-1">CLASSIFIED: HARMONIC FREQUENCY MATHEMATICS</p>
+                  <p className="text-xs font-mono text-amber-400 mb-1">
+                    CLASSIFIED: HARMONIC FREQUENCY MATHEMATICS
+                  </p>
                   <p className="text-[11px] text-muted-foreground">
-                    Detailed harmonic frequency calculations, recursive fold constants, and proprietary synthesis parameters 
-                    require Sovereign NDA clearance. Contact us to request access.
+                    Detailed harmonic frequency calculations, recursive fold
+                    constants, and proprietary synthesis parameters require
+                    Sovereign NDA clearance. Contact us to request access.
                   </p>
                 </div>
               </div>
@@ -349,19 +409,33 @@ export default function InvestorPreview() {
         {/* ── SECTION 2: Agent Roster ────────────────────────────────── */}
         <div className="space-y-4">
           <button
-            onClick={() => setExpandedSection(expandedSection === "agents" ? null : "agents")}
+            onClick={() =>
+              setExpandedSection(expandedSection === "agents" ? null : "agents")
+            }
             className="w-full flex items-center justify-between p-4 rounded-xl border border-border/30 bg-card/30 hover:bg-card/50 transition-all"
           >
             <div className="flex items-center gap-3">
               <div className="h-10 w-10 rounded-lg bg-[oklch(0.60_0.20_260)]/10 border border-[oklch(0.60_0.20_260)]/20 flex items-center justify-center">
-                <Users className="h-5 w-5" style={{ color: "oklch(0.60 0.20 260)" }} />
+                <Users
+                  className="h-5 w-5"
+                  style={{ color: "oklch(0.60 0.20 260)" }}
+                />
               </div>
               <div className="text-left">
-                <h2 className="font-bold text-sm tracking-wider font-mono">AI AGENT ROSTER</h2>
-                <p className="text-[10px] text-muted-foreground font-mono">{previewAgents.length} Active Operational Profiles &middot; Cross-Domain Routing &middot; Crypto Identity</p>
+                <h2 className="font-bold text-sm tracking-wider font-mono">
+                  AI AGENT ROSTER
+                </h2>
+                <p className="text-[10px] text-muted-foreground font-mono">
+                  {previewAgents.length} Source-Backed Profiles &middot;
+                  Cross-Domain Routing &middot; Evidence Scope
+                </p>
               </div>
             </div>
-            {expandedSection === "agents" ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+            {expandedSection === "agents" ? (
+              <ChevronUp className="h-4 w-4 text-muted-foreground" />
+            ) : (
+              <ChevronDown className="h-4 w-4 text-muted-foreground" />
+            )}
           </button>
 
           {expandedSection === "agents" && (
@@ -384,17 +458,29 @@ export default function InvestorPreview() {
                         <agent.icon className="h-4 w-4" />
                       </div>
                       <div>
-                        <h3 className="font-bold text-sm" style={{ color: agent.color }}>{agent.name}</h3>
-                        <p className="text-[9px] font-mono text-muted-foreground">{(agent.division || "unknown").toUpperCase()} DIVISION · @{agent.slug}</p>
+                        <h3
+                          className="font-bold text-sm"
+                          style={{ color: agent.color }}
+                        >
+                          {agent.name}
+                        </h3>
+                        <p className="text-[9px] font-mono text-muted-foreground">
+                          {(agent.division || "unknown").toUpperCase()} DIVISION
+                          · @{agent.slug}
+                        </p>
                       </div>
                     </div>
-                    <p className="text-[11px] text-muted-foreground">{agent.role}</p>
+                    <p className="text-[11px] text-muted-foreground">
+                      {agent.role}
+                    </p>
                   </div>
                 ))}
               </div>
               <div className="mt-3 text-center">
                 <p className="text-[10px] font-mono text-muted-foreground/50">
-                  {agentRosterQuery.isLoading ? "Loading live operational roster…" : `Showing all ${previewAgents.length} active operational profiles · each retains its domain identity for cross-agent referral and routing`}
+                  {agentRosterQuery.isLoading
+                    ? "Loading source-backed roster…"
+                    : `Showing ${previewAgents.length} source-backed profiles · each retains its domain identity for cross-agent referral and routing`}
                 </p>
               </div>
             </div>
@@ -404,19 +490,33 @@ export default function InvestorPreview() {
         {/* ── SECTION 3: Vault & Security ────────────────────────────── */}
         <div className="space-y-4">
           <button
-            onClick={() => setExpandedSection(expandedSection === "vault" ? null : "vault")}
+            onClick={() =>
+              setExpandedSection(expandedSection === "vault" ? null : "vault")
+            }
             className="w-full flex items-center justify-between p-4 rounded-xl border border-border/30 bg-card/30 hover:bg-card/50 transition-all"
           >
             <div className="flex items-center gap-3">
               <div className="h-10 w-10 rounded-lg bg-[oklch(0.78_0.15_85)]/10 border border-[oklch(0.78_0.15_85)]/20 flex items-center justify-center">
-                <Fingerprint className="h-5 w-5" style={{ color: "oklch(0.78 0.15 85)" }} />
+                <Fingerprint
+                  className="h-5 w-5"
+                  style={{ color: "oklch(0.78 0.15 85)" }}
+                />
               </div>
               <div className="text-left">
-                <h2 className="font-bold text-sm tracking-wider font-mono">CRYPTOGRAPHIC VAULT</h2>
-                <p className="text-[10px] text-muted-foreground font-mono">SHA-256 &middot; Chain of Custody &middot; Post-Quantum Secure</p>
+                <h2 className="font-bold text-sm tracking-wider font-mono">
+                  CRYPTOGRAPHIC VAULT
+                </h2>
+                <p className="text-[10px] text-muted-foreground font-mono">
+                  SHA-256 &middot; Chain of Custody &middot; Security scope
+                  disclosed
+                </p>
               </div>
             </div>
-            {expandedSection === "vault" ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+            {expandedSection === "vault" ? (
+              <ChevronUp className="h-4 w-4 text-muted-foreground" />
+            ) : (
+              <ChevronDown className="h-4 w-4 text-muted-foreground" />
+            )}
           </button>
 
           {expandedSection === "vault" && (
@@ -431,18 +531,20 @@ export default function InvestorPreview() {
                   {
                     icon: Layers,
                     title: "Chain of Custody",
-                    desc: "Immutable audit trail tracks every access, modification, and transfer. Each event is timestamped and cryptographically linked to the previous entry.",
+                    desc: "The governed workflow records timestamped review and custody events with hash-linked references. It does not by itself prove immutability or certification.",
                   },
                   {
                     icon: Shield,
-                    title: "Post-Quantum Security",
-                    desc: "Designed for the post-quantum era. Hybrid encryption combines classical SHA-256 with lattice-based cryptographic primitives for future-proof security.",
+                    title: "Security boundary",
+                    desc: "This preview demonstrates SHA-256 evidence receipts only. Post-quantum cryptography and future-proof security are not claimed by this deployment.",
                   },
                 ].map((feature) => (
                   <div key={feature.title} className="space-y-2">
                     <feature.icon className="h-6 w-6 text-[oklch(0.78_0.15_85)]" />
                     <h3 className="text-sm font-bold">{feature.title}</h3>
-                    <p className="text-[11px] text-muted-foreground leading-relaxed">{feature.desc}</p>
+                    <p className="text-[11px] text-muted-foreground leading-relaxed">
+                      {feature.desc}
+                    </p>
                   </div>
                 ))}
               </div>
@@ -455,11 +557,15 @@ export default function InvestorPreview() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Document:</span>
-                  <span className="text-foreground">lattice_simulation_v3.2.pdf</span>
+                  <span className="text-foreground">
+                    lattice_simulation_v3.2.pdf
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">SHA-256:</span>
-                  <span className="text-primary/80 break-all">a7f3e8d2c1b4...</span>
+                  <span className="text-primary/80 break-all">
+                    a7f3e8d2c1b4...
+                  </span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Chain ID:</span>
@@ -467,7 +573,9 @@ export default function InvestorPreview() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Status:</span>
-                  <span className="text-primary">VERIFIED &middot; IMMUTABLE</span>
+                  <span className="text-amber-300">
+                    ILLUSTRATIVE ONLY · NOT A LIVE RECORD
+                  </span>
                 </div>
               </div>
             </div>
@@ -477,19 +585,32 @@ export default function InvestorPreview() {
         {/* ── SECTION 4: Voice & Communication ───────────────────────── */}
         <div className="space-y-4">
           <button
-            onClick={() => setExpandedSection(expandedSection === "voice" ? null : "voice")}
+            onClick={() =>
+              setExpandedSection(expandedSection === "voice" ? null : "voice")
+            }
             className="w-full flex items-center justify-between p-4 rounded-xl border border-border/30 bg-card/30 hover:bg-card/50 transition-all"
           >
             <div className="flex items-center gap-3">
               <div className="h-10 w-10 rounded-lg bg-[oklch(0.55_0.22_310)]/10 border border-[oklch(0.55_0.22_310)]/20 flex items-center justify-center">
-                <Radio className="h-5 w-5" style={{ color: "oklch(0.55 0.22 310)" }} />
+                <Radio
+                  className="h-5 w-5"
+                  style={{ color: "oklch(0.55 0.22 310)" }}
+                />
               </div>
               <div className="text-left">
-                <h2 className="font-bold text-sm tracking-wider font-mono">VOICE SYNTHESIS & INPUT</h2>
-                <p className="text-[10px] text-muted-foreground font-mono">ElevenLabs TTS &middot; Whisper STT &middot; Natural Dialogue</p>
+                <h2 className="font-bold text-sm tracking-wider font-mono">
+                  VOICE SYNTHESIS & INPUT
+                </h2>
+                <p className="text-[10px] text-muted-foreground font-mono">
+                  ElevenLabs TTS &middot; Whisper STT &middot; Natural Dialogue
+                </p>
               </div>
             </div>
-            {expandedSection === "voice" ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
+            {expandedSection === "voice" ? (
+              <ChevronUp className="h-4 w-4 text-muted-foreground" />
+            ) : (
+              <ChevronDown className="h-4 w-4 text-muted-foreground" />
+            )}
           </button>
 
           {expandedSection === "voice" && (
@@ -498,11 +619,14 @@ export default function InvestorPreview() {
                 <div className="space-y-4">
                   <div className="flex items-center gap-2">
                     <Volume2 className="h-4 w-4 text-primary" />
-                    <span className="text-xs font-mono text-primary tracking-wider">AGENT VOICES</span>
+                    <span className="text-xs font-mono text-primary tracking-wider">
+                      AGENT VOICES
+                    </span>
                   </div>
                   <p className="text-sm text-muted-foreground">
-                    SIGMA speaks with a deep, commanding voice. Archimedes responds with precise, analytical clarity. 
-                    Each agent has a distinct vocal identity powered by ElevenLabs neural TTS.
+                    SIGMA speaks with a deep, commanding voice. Archimedes
+                    responds with precise, analytical clarity. Each agent has a
+                    distinct vocal identity powered by ElevenLabs neural TTS.
                   </p>
                   <div className="space-y-2">
                     <div className="flex items-center gap-3 p-3 rounded-lg bg-background/50 border border-border/20">
@@ -511,7 +635,9 @@ export default function InvestorPreview() {
                       </div>
                       <div>
                         <p className="text-xs font-bold">SIGMA</p>
-                        <p className="text-[10px] text-muted-foreground">Deep, commanding &middot; Adam voice profile</p>
+                        <p className="text-[10px] text-muted-foreground">
+                          Deep, commanding &middot; Adam voice profile
+                        </p>
                       </div>
                     </div>
                     <div className="flex items-center gap-3 p-3 rounded-lg bg-background/50 border border-border/20">
@@ -520,7 +646,9 @@ export default function InvestorPreview() {
                       </div>
                       <div>
                         <p className="text-xs font-bold">Archimedes</p>
-                        <p className="text-[10px] text-muted-foreground">Precise, analytical &middot; Daniel voice profile</p>
+                        <p className="text-[10px] text-muted-foreground">
+                          Precise, analytical &middot; Daniel voice profile
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -528,11 +656,14 @@ export default function InvestorPreview() {
                 <div className="space-y-4">
                   <div className="flex items-center gap-2">
                     <Mic className="h-4 w-4 text-primary" />
-                    <span className="text-xs font-mono text-primary tracking-wider">VOICE INPUT</span>
+                    <span className="text-xs font-mono text-primary tracking-wider">
+                      VOICE INPUT
+                    </span>
                   </div>
                   <p className="text-sm text-muted-foreground">
-                    Speak directly to the agents. Voice commands are captured via MediaRecorder, 
-                    uploaded to secure storage, and transcribed in real-time by OpenAI Whisper.
+                    Speak directly to the agents. Voice commands are captured
+                    via MediaRecorder, uploaded to secure storage, and
+                    transcribed in real-time by OpenAI Whisper.
                   </p>
                   <div className="p-4 rounded-lg bg-background/50 border border-border/20 text-center">
                     <Mic className="h-8 w-8 text-muted-foreground/30 mx-auto mb-2" />
@@ -555,26 +686,44 @@ export default function InvestorPreview() {
             Ready for Full Access?
           </h2>
           <p className="text-sm text-muted-foreground mb-6 max-w-md mx-auto">
-            Authenticate to enter the Command Center, interact with all 19 agents, 
-            and access the full lattice engineering knowledge base. Or request a live demo
-            through our Technology page.
+            Authenticate to enter the Command Center, interact with the
+            source-backed roster, and access the full lattice engineering
+            knowledge base. Or request a live demo through our Technology page.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             {isAuthenticated ? (
-              <Button size="lg" onClick={() => setLocation("/boardroom")} className="bg-primary text-primary-foreground font-mono text-sm sovereign-glow">
+              <Button
+                size="lg"
+                onClick={() => setLocation("/boardroom")}
+                className="bg-primary text-primary-foreground font-mono text-sm sovereign-glow"
+              >
                 <Shield className="mr-2 h-4 w-4" />
                 ENTER COMMAND CENTER
               </Button>
             ) : (
-              <Button size="lg" onClick={() => setLocation("/login")} className="bg-primary text-primary-foreground font-mono text-sm sovereign-glow">
+              <Button
+                size="lg"
+                onClick={() => setLocation("/login")}
+                className="bg-primary text-primary-foreground font-mono text-sm sovereign-glow"
+              >
                 <Lock className="mr-2 h-4 w-4" />
                 AUTHENTICATE
               </Button>
             )}
-            <Button size="lg" variant="outline" onClick={() => setLocation("/technology#contact")} className="font-mono text-sm border-border/50">
+            <Button
+              size="lg"
+              variant="outline"
+              onClick={() => setLocation("/technology#contact")}
+              className="font-mono text-sm border-border/50"
+            >
               REQUEST NDA ACCESS
             </Button>
-            <Button size="lg" variant="outline" onClick={() => setLocation("/technology")} className="font-mono text-sm border-border/50">
+            <Button
+              size="lg"
+              variant="outline"
+              onClick={() => setLocation("/technology")}
+              className="font-mono text-sm border-border/50"
+            >
               <FlaskConical className="mr-2 h-4 w-4" />
               VIEW TECHNOLOGY
             </Button>
