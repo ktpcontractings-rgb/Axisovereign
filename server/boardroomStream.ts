@@ -1,9 +1,11 @@
+import { getSessionMessages, assertLegacyOnly } from "./matterLegacyAccess";
+import { createContext, type MatterContextDependencies } from "./_core/context";
 import type { Request, Response } from "express";
 import { createHash } from "node:crypto";
 import { invokeLLM, type LLMMessage } from "./_core/llm";
 import { runAgentWithApprovedTools } from "./agentTools";
 import { BOARDROOM_LEADER_SLUGS, buildActiveRosterReferralPrompt, detectActiveReferralTags, isBoardroomLeader, selectIndependentSpecialists, type BoardroomLeaderSlug } from "./agentHierarchy";
-import { appendMessage, buildReadOnlyLedgerContext, buildSharedHistoricalAgentContext, createAgentCollaborationHandoff, getAgentContinuitySetting, getHistoricalAgentMemory, getOwnedSession, getOwnedVaultDocument, getRecoveredAgents, getSessionMessages, getSharedHistoricalAgentMemory, recordBoardroomSocketEvent } from "./db";
+import { appendMessage, buildReadOnlyLedgerContext, buildSharedHistoricalAgentContext, createAgentCollaborationHandoff, getAgentContinuitySetting, getHistoricalAgentMemory, getOwnedSession, getOwnedVaultDocument, getRecoveredAgents, getSharedHistoricalAgentMemory, recordBoardroomSocketEvent } from "./db";
 import { buildOriginalLatticeKnowledgeContext, isLatticeDomainAgent } from "./originalLatticeKnowledge";
 import { BoardroomAttachmentReviewError, prepareBoardroomAttachmentReview } from "./boardroomAttachmentReview";
 import { AGENT_OPERATING_CHARTER } from "./agentOperatingCharter";
@@ -151,7 +153,13 @@ async function persistSpecialistHandoff(input: { ownerId: number; sessionId: num
   });
 }
 
+export function createBoardroomStreamHandler(matter?: MatterContextDependencies) {
+  return (req: Request, res: Response) => runBoardroomStream(req, res, matter);
+}
 export async function handleBoardroomStream(req: Request, res: Response) {
+  return runBoardroomStream(req, res);
+}
+async function runBoardroomStream(req: Request, res: Response, matter?: MatterContextDependencies) {
   res.status(200);
   res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
   res.setHeader("Cache-Control", "no-cache, no-transform");
@@ -171,7 +179,11 @@ export async function handleBoardroomStream(req: Request, res: Response) {
   };
 
   try {
-    const user = await (await import("./_core/sdk")).sdk.authenticateRequest(req);
+    const streamContext = await createContext({ req, res, info: {} as never }, matter);
+    if (!streamContext.user) throw new Error("Authentication required.");
+    // Read path is migrated; the broader stream still has unmigrated writers/tools.
+    assertLegacyOnly(streamContext);
+    const user = streamContext.user;
     const body = typeof req.body === "object" && req.body !== null ? req.body as Record<string, unknown> : {};
     const sessionId = Number(body.sessionId);
     const content = typeof body.content === "string" ? body.content.trim() : "";
@@ -265,7 +277,7 @@ export async function handleBoardroomStream(req: Request, res: Response) {
       return;
     }
 
-    const sessionMessages = await getSessionMessages(sessionId);
+    const sessionMessages = await getSessionMessages(streamContext, sessionId);
     const history = sessionMessages.slice(-MAX_HISTORY).map(message => ({
       role: message.role === "assistant" ? "assistant" as const : "user" as const,
       content: message.content,

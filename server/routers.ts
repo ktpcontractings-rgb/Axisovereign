@@ -1,3 +1,4 @@
+import { getSessionMessages, listBoardroomProposals, listResearchSprints, listForensicEvents, listVaultDocuments, listLedgerEntries, updateVaultStatus, requireLegacySessionAccess, assertLegacyOnly, resolveMatterAccess } from "./matterLegacyAccess";
 import { TRPCError } from "@trpc/server";
 import { ledgerCapabilitiesRouter } from "./ledgerCapabilitiesRouter";
 import { phoneRouter } from "./phoneRouter";
@@ -57,21 +58,18 @@ import {
   getPrototypeEngagement,
   getPortabilityRecordFamilies,
   getRecoveredAgents,
-  getSessionMessages,
   searchOwnedBoardroomMessages,
   getVaultDocument,
   insertTranscript,
   insertContactRequest,
   latestForensicHash,
   latestTranscriptHash,
-  listForensicEvents,
   listHistoricalTruthTaxEntries,
   getHistoricalTruthTaxSummary,
   getHistoricalAgentMemory,
   buildHistoricalAgentContext,
   getHistoricalAgentMemorySummary,
   buildReadOnlyLedgerContext,
-  listLedgerEntries,
   listAllPrototypeEvidence,
   listLicensePackageArtifacts,
   listLicensePackages,
@@ -84,7 +82,6 @@ import {
   getHistoricalMasterEvidenceCoverage,
   listMasterEvidenceResolutionQueue,
   updateMasterEvidenceResolutionQueueStatus,
-  listBoardroomProposals,
   listEngineeringJobContracts,
   listEngineeringOutputReviews,
   listExternalToolReceipts,
@@ -93,7 +90,6 @@ import {
   listPrototypeEngagements,
   listPrototypeEvidence,
   listSimulationRecords,
-  listResearchSprints,
   listOwnedVaultDocuments,
   listUserBoardroomSessions,
   listUserMeetingTranscripts,
@@ -113,7 +109,6 @@ import {
   updateHiveWorkerSchedule,
   getResearchSprint,
   updateResearchSprintState,
-  listVaultDocuments,
   listVerifiedVaultDocumentsByIds,
   markIpEvidenceLimitedRelease,
   countVerifiedPrototypeArtifacts,
@@ -123,7 +118,6 @@ import {
   recordLicensePackageCounselReview,
   restrictLicensePackage,
   markLicensePackageSuperseded,
-  updateVaultStatus,
   attachEngineeringJobReceipt,
   ensureLicensePackageWorkItems,
   updateLicensePackageWorkItem,
@@ -259,8 +253,8 @@ const boardroomRouter = router({
   getOrCreateSession: protectedProcedure.mutation(async ({ ctx }) => getOrCreateBoardroomSession(ctx.user.id)),
   sessions: protectedProcedure.query(async ({ ctx }) => listUserBoardroomSessions(ctx.user.id)),
   messages: protectedProcedure.input(z.object({ sessionId: z.number().int().positive() })).query(async ({ ctx, input }) => {
-    requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
-    return getSessionMessages(input.sessionId);
+    await requireLegacySessionAccess(ctx, input.sessionId);
+    return getSessionMessages(ctx, input.sessionId);
   }),
   socketEvents: protectedProcedure.input(z.object({ sessionId: z.number().int().positive(), limit: z.number().int().min(1).max(500).optional(), agentSlug: z.string().trim().min(1).max(64).optional(), eventType: z.string().trim().min(1).max(64).optional(), from: z.coerce.date().optional(), to: z.coerce.date().optional() })).query(async ({ ctx, input }) => {
     requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
@@ -277,6 +271,7 @@ const boardroomRouter = router({
     return listBoardroomAgentPresence(ctx.user.id, input.sessionId);
   }),
   presenceHeartbeat: protectedProcedure.input(z.object({ sessionId: z.number().int().positive(), agentSlug: z.string().trim().min(1).max(64), status: z.enum(["online", "busy", "idle", "waiting", "offline"]), detail: z.string().max(256).optional() })).mutation(async ({ ctx, input }) => {
+    assertLegacyOnly(ctx);
     requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
     const agent = (await getRecoveredAgents()).find(candidate => candidate.slug === input.agentSlug && candidate.status === "active");
     if (!agent) throw new TRPCError({ code: "NOT_FOUND", message: "Agent is not active in the recovered roster." });
@@ -317,6 +312,7 @@ const boardroomRouter = router({
     sessionId: z.number().int().positive(),
     handoffId: z.number().int().positive(),
   })).mutation(async ({ ctx, input }) => {
+    assertLegacyOnly(ctx);
     requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
     const rows = await listAgentCollaborationHandoffs(ctx.user.id, input.sessionId);
     const original = rows.find((row) => row.id === input.handoffId);
@@ -394,14 +390,15 @@ const boardroomRouter = router({
     return { retryId, originalHandoffId: original.id, attempt: nextAttempt, status: generated ? "completed" as const : "blocked" as const, nextRetryAt, message: safeReason };
   }),
   proposals: protectedProcedure.input(z.object({ sessionId: z.number().int().positive() })).query(async ({ ctx, input }) => {
-    requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
-    return listBoardroomProposals(input.sessionId);
+    await requireLegacySessionAccess(ctx, input.sessionId);
+    return listBoardroomProposals(ctx, input.sessionId);
   }),
   recordProposal: adminProcedure.input(z.object({
     sessionId: z.number().int().positive(),
     statement: z.string().trim().min(1).max(2000),
     context: z.string().trim().max(6000).optional(),
   })).mutation(async ({ ctx, input }) => {
+    assertLegacyOnly(ctx);
     requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
     const statementHash = sha256(`${input.sessionId}:${ctx.user.id}:${input.statement}:${input.context ?? ""}`);
     const proposalId = await createBoardroomProposal({
@@ -437,6 +434,7 @@ const boardroomRouter = router({
     targetAgentSlug: z.string().min(1).max(64).optional(),
     attachmentFileId: z.number().int().positive().optional(),
   })).mutation(async ({ ctx, input }) => {
+    assertLegacyOnly(ctx);
     requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
     const attachment = input.attachmentFileId ? await getOwnedVaultDocument(input.attachmentFileId, ctx.user.id) : null;
     if (input.attachmentFileId && (!attachment || attachment.status === "rejected" || attachment.objectAvailability !== "managed")) {
@@ -468,7 +466,7 @@ const boardroomRouter = router({
     const historicalContext = buildHistoricalAgentContext(historicalMemoryRows, selectedAgent.id);
     const ledgerContext = await buildReadOnlyLedgerContext(ctx.user.id, selectedAgent.slug, effectiveContent);
 
-    const history = (await getSessionMessages(input.sessionId)).slice(-16).map(message => ({
+    const history = (await getSessionMessages(ctx, input.sessionId)).slice(-16).map(message => ({
       role: message.role === "assistant" ? "assistant" as const : "user" as const,
       content: message.content,
     }));
@@ -499,6 +497,7 @@ const boardroomRouter = router({
     content: z.string().trim().min(1).max(6000),
     agentSlugs: z.array(z.string().min(1).max(64)).min(1).max(8),
   })).mutation(async ({ ctx, input }) => {
+    assertLegacyOnly(ctx);
     requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
     await ensureRecoveredAgents();
     const selectedAgents = (await Promise.all(Array.from(new Set(input.agentSlugs)).map(slug => getAgentBySlug(slug)))).filter((agent): agent is NonNullable<typeof agent> => Boolean(agent && agent.status === "active"));
@@ -507,7 +506,7 @@ const boardroomRouter = router({
     const historicalMemoryByAgent = new Map(selectedAgents.map(agent => [agent.id, buildHistoricalAgentContext(historicalMemoryRows, agent.id)]));
     const ledgerContextByAgent = new Map(await Promise.all(selectedAgents.map(async agent => [agent.id, await buildReadOnlyLedgerContext(ctx.user.id, agent.slug, input.content)] as const)));
     await appendMessage({ sessionId: input.sessionId, userId: ctx.user.id, role: "user", content: input.content });
-    const history = (await getSessionMessages(input.sessionId)).slice(-12).map(message => ({ role: message.role === "assistant" ? "assistant" as const : "user" as const, content: message.content }));
+    const history = (await getSessionMessages(ctx, input.sessionId)).slice(-12).map(message => ({ role: message.role === "assistant" ? "assistant" as const : "user" as const, content: message.content }));
     const responses = await Promise.all(selectedAgents.map(async agent => {
       let content = continuityResponse(agent.name, agent.title, input.content);
       try {
@@ -526,9 +525,10 @@ const boardroomRouter = router({
     sessionId: z.number().int().positive(),
     objective: z.string().trim().min(1).max(6000),
   })).mutation(async ({ ctx, input }) => {
+    assertLegacyOnly(ctx);
     requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
     await ensureRecoveredAgents();
-    const activeSprints = (await listResearchSprints()).filter(sprint => sprint.accountableOwnerId === ctx.user.id && sprint.reviewState === "active");
+    const activeSprints = (await listResearchSprints(ctx)).filter(sprint => sprint.accountableOwnerId === ctx.user.id && sprint.reviewState === "active");
     if (activeSprints.length > 0) throw new TRPCError({ code: "CONFLICT", message: `An evidence-recovery sprint is already active (#${activeSprints[0].id}); complete or review it before starting another.` });
     const activeRoster = await getRecoveredAgents();
     const referralSlugs = determineEvidenceReferralSlugs(input.objective, activeRoster);
@@ -544,7 +544,7 @@ const boardroomRouter = router({
     const sprintRecord = { title: `Hive research cycle · ${input.objective.slice(0, 180)}`, hypothesis: "This objective may yield a viable research direction or licensing opportunity after cross-domain evidence review.", objective: input.objective, constraints: "No Dynamic Root substance, legal conclusion, physical execution, financial commitment, or unsupported performance claim is produced by this cycle.", evidenceManifest: [{ type: "boardroom_objective", sessionId: input.sessionId, routedAgentSlugs: selectedAgents.map(agent => agent.slug) }], reviewState: "active" as const, startedAt, completionStatement: "Open research item; completion requires human-reviewed evidence and a recorded outcome.", accountableOwnerId: ctx.user.id, leadAgentId: selectedAgents[0]?.id, createdBy: ctx.user.id };
     const sprintId = await createResearchSprint({ ...sprintRecord, sprintHash: sha256(canonicalJson(sprintRecord)) });
     await appendMessage({ sessionId: input.sessionId, role: "system", content: `Hive research sprint #${sprintId} opened for ${selectedAgents.map(agent => agent.name).join(", ")}. Agent work is being recorded as research dialogue; completion remains evidence- and human-review governed.` });
-    const history = (await getSessionMessages(input.sessionId)).slice(-12).map(message => ({ role: message.role === "assistant" ? "assistant" as const : "user" as const, content: message.content }));
+    const history = (await getSessionMessages(ctx, input.sessionId)).slice(-12).map(message => ({ role: message.role === "assistant" ? "assistant" as const : "user" as const, content: message.content }));
     const responses = await Promise.all(selectedAgents.map(async agent => {
       let content = continuityResponse(agent.name, agent.title, input.objective);
       let generated = false;
@@ -610,14 +610,16 @@ const boardroomRouter = router({
     return { sprintId, runHash, routedAgents: selectedAgents.map(agent => ({ slug: agent.slug, name: agent.name })), responses, synthesis: { agent: synthesisAgent ? { slug: synthesisAgent.slug, name: synthesisAgent.name } : null, content: synthesis, generated: synthesisGenerated }, opportunity };
   }),
   newSession: protectedProcedure.input(z.object({ title: z.string().trim().max(256).optional() })).mutation(async ({ ctx, input }) => {
+    assertLegacyOnly(ctx);
     return createBoardroomSession(ctx.user.id, input.title || "Strategy Session");
   }),
   transcripts: protectedProcedure.query(async ({ ctx }) => {
+    assertLegacyOnly(ctx);
     const [transcripts, agents] = await Promise.all([listUserMeetingTranscripts(ctx.user.id), getRecoveredAgents()]);
     const agentNames = new Map(agents.map(agent => [agent.id, agent.name]));
     return Promise.all(transcripts.map(async transcript => {
       const session = await getOwnedSession(transcript.sessionId, ctx.user.id);
-      const messages = session ? await getSessionMessages(transcript.sessionId) : [];
+      const messages = session ? await getSessionMessages(ctx, transcript.sessionId) : [];
       const summoned = Array.from(new Set(messages.map(message => message.agentId ? agentNames.get(message.agentId) : undefined).filter((name): name is string => Boolean(name))));
       const first = messages[0]?.createdAt;
       const last = messages.at(-1)?.createdAt;
@@ -641,8 +643,9 @@ const boardroomRouter = router({
     }));
   }),
   archiveSession: protectedProcedure.input(z.object({ sessionId: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
+    assertLegacyOnly(ctx);
     requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
-    const messages = await getSessionMessages(input.sessionId);
+    const messages = await getSessionMessages(ctx, input.sessionId);
     if (!messages.length) throw new TRPCError({ code: "BAD_REQUEST", message: "A session needs at least one message before it can be archived." });
     const transcript = messages.map(message => `[${message.createdAt.toISOString()}] ${message.role.toUpperCase()}: ${message.content}`).join("\n");
     const transcriptHash = sha256(transcript);
@@ -674,8 +677,9 @@ const buildBoardroomContext = (messages: Awaited<ReturnType<typeof getSessionMes
 
 const sessionRouter = router({
   getActiveSession: protectedProcedure.query(async ({ ctx }) => {
+    assertLegacyOnly(ctx);
     const session = await getOrCreateBoardroomSession(ctx.user.id);
-    const messages = await getSessionMessages(session.id);
+    const messages = await getSessionMessages(ctx, session.id);
     const context = buildBoardroomContext(messages);
     return { session, context: context ? { context } : null, recentMessages: messages.slice(-10), success: true as const };
   }),
@@ -685,12 +689,12 @@ const sessionRouter = router({
     sessionId: z.number().int().positive().optional(),
   })).query(({ ctx, input }) => searchOwnedBoardroomMessages(ctx.user.id, { ...input, limit: 100 })),
   getContextForPrompt: protectedProcedure.input(z.object({ sessionId: z.number().int().positive() })).query(async ({ ctx, input }) => {
-    requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
-    return { context: buildBoardroomContext(await getSessionMessages(input.sessionId)) };
+    await requireLegacySessionAccess(ctx, input.sessionId);
+    return { context: buildBoardroomContext(await getSessionMessages(ctx, input.sessionId)) };
   }),
   getSessionMessages: protectedProcedure.input(z.object({ sessionId: z.number().int().positive() })).query(async ({ ctx, input }) => {
-    requireOwnedSession(await getOwnedSession(input.sessionId, ctx.user.id));
-    return getSessionMessages(input.sessionId);
+    await requireLegacySessionAccess(ctx, input.sessionId);
+    return getSessionMessages(ctx, input.sessionId);
   }),
   startNewSession: protectedProcedure.mutation(async ({ ctx }) => ({ session: await createBoardroomSession(ctx.user.id), success: true as const })),
 });
@@ -716,7 +720,7 @@ const isHistoricalMetadataOnly = (document: { metadata?: unknown; originalVaultD
 };
 
 const vaultRouter = router({
-  list: adminProcedure.query(async () => (await listVaultDocuments()).map(document => ({
+  list: adminProcedure.query(async ({ ctx }) => (await listVaultDocuments(ctx)).map(document => ({
     id: document.id,
     fileName: document.fileName,
     fileType: document.fileType,
@@ -760,11 +764,20 @@ const vaultRouter = router({
     status: z.enum(["verified", "rejected"]),
     reviewNote: z.string().trim().min(3).max(2000),
   })).mutation(async ({ ctx, input }) => {
+    const access = resolveMatterAccess(ctx);
+    if (access) {
+      const document = (await listVaultDocuments(ctx)).find(row => row.id === input.id);
+      if (!document) throw new TRPCError({ code: "NOT_FOUND", message: "Vault document not found in this matter." });
+      if (document.objectAvailability !== "managed") throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Historical metadata cannot be verified without recovered managed bytes and a confirmed checksum." });
+      const reviewHash = sha256(canonicalJson({ scope: access.scope, input }));
+      await updateVaultStatus(ctx, input.id, input.status, { legacyDocumentId: input.id, reviewNote: input.reviewNote, reviewHash });
+      return { success: true, reviewHash, status: input.status };
+    }
     const document = await getVaultDocument(input.id);
     if (!document) throw new TRPCError({ code: "NOT_FOUND", message: "Vault document not found." });
     if (document.objectAvailability !== "managed") throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Historical metadata cannot be verified as an available Vault document until the original object bytes are recovered into managed storage and their checksum is confirmed." });
     const previousStatus = document.status;
-    await updateVaultStatus(input.id, input.status);
+    await updateVaultStatus(ctx, input.id, input.status);
     const previousHash = await latestForensicHash();
     const reviewHash = sha256(`${previousHash ?? "GENESIS"}:VAULT_DOCUMENT_${input.status.toUpperCase()}:${document.id}:${document.sha256Hash}:${input.reviewNote}`);
     await appendForensicEvent({ action: `VAULT_DOCUMENT_${input.status.toUpperCase()}`, entityType: "vault_document", entityId: document.id, hash: reviewHash, previousHash, performedBy: ctx.user.id, details: { previousStatus, status: input.status, documentSha256: document.sha256Hash, reviewNote: input.reviewNote, technicalValidation: false, legalApproval: false } });
@@ -850,9 +863,13 @@ const filesRouter = router({
     }
   }),
   deleteFile: protectedProcedure.input(z.object({ fileId: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
+    if (resolveMatterAccess(ctx)) {
+      await updateVaultStatus(ctx, input.fileId, "rejected");
+      return { success: true as const };
+    }
     const document = await getOwnedVaultDocument(input.fileId, ctx.user.id);
     if (!document) throw new TRPCError({ code: "NOT_FOUND", message: "File not found." });
-    await updateVaultStatus(document.id, "rejected");
+    await updateVaultStatus(ctx, document.id, "rejected");
     const previousHash = await latestForensicHash();
     const removalHash = sha256(`${previousHash ?? "GENESIS"}:BOARDROOM_FILE_REMOVED:${document.id}:${document.sha256Hash}`);
     await appendForensicEvent({ action: "BOARDROOM_FILE_REMOVED", entityType: "vault_document", entityId: document.id, hash: removalHash, previousHash, performedBy: ctx.user.id, details: { reversibleMetadataRemoval: true, objectBytesDeleted: false } });
@@ -974,7 +991,7 @@ const masterEvidenceRouter = router({
 });
 
 const historicalLedgerRouter = router({
-  list: adminProcedure.query(async () => listLedgerEntries()),
+  list: adminProcedure.query(async ({ ctx }) => listLedgerEntries(ctx)),
   historicalEntries: protectedProcedure.query(async ({ ctx }) => {
     const [entries, agents] = await Promise.all([listHistoricalTruthTaxEntries(ctx.user.id), getRecoveredAgents()]);
     const agentNames = new Map(agents.map(agent => [agent.id, agent.name]));
@@ -1632,7 +1649,7 @@ const agentEvaluationsRouter = router({
 });
 
 const researchSprintsRouter = router({
-  list: adminProcedure.query(async () => listResearchSprints()),
+  list: adminProcedure.query(async ({ ctx }) => listResearchSprints(ctx)),
   create: adminProcedure.input(z.object({
     title: z.string().trim().min(3).max(256),
     hypothesis: z.string().trim().min(20).max(6000),
@@ -1724,9 +1741,10 @@ const portabilityRouter = router({
     const manifestHash = sha256(canonicalJson(PORTABILITY_MANIFEST));
     return { manifest: PORTABILITY_MANIFEST, manifestHash, secretValuesIncluded: false as const, dataMoved: false as const };
   }),
-  snapshot: adminProcedure.query(async () => {
+  snapshot: adminProcedure.query(async ({ ctx }) => {
+    assertLegacyOnly(ctx);
     const [agents, vaultDocuments, forensicRecords, ledgerRecords, externalReceipts, engineeringJobs, simulationRecords, gcodeReviews, outputReviews, licensePackages, prototypeEngagements, prototypeEvidence, ipEvidence, releaseAuthorizations] = await Promise.all([
-      getRecoveredAgents(), listVaultDocuments(), listForensicEvents(), listLedgerEntries(), listExternalToolReceipts(), listEngineeringJobContracts(), listSimulationRecords(), listMachineSpecificGcodeReviews(), listEngineeringOutputReviews(), listLicensePackages(), listPrototypeEngagements(), listAllPrototypeEvidence(), listIpEvidenceRecords(), listIpReleaseAuthorizations(),
+      getRecoveredAgents(), listVaultDocuments(ctx), listForensicEvents(ctx), listLedgerEntries(ctx), listExternalToolReceipts(), listEngineeringJobContracts(), listSimulationRecords(), listMachineSpecificGcodeReviews(), listEngineeringOutputReviews(), listLicensePackages(), listPrototypeEngagements(), listAllPrototypeEvidence(), listIpEvidenceRecords(), listIpReleaseAuthorizations(),
     ]);
     const manifestHash = sha256(canonicalJson(PORTABILITY_MANIFEST));
     const snapshot = {
