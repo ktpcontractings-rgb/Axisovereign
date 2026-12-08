@@ -837,6 +837,10 @@ export default function Boardroom() {
   const initializedRosterRef = useRef(false);
   const greetedSessionRef = useRef<number | null>(null);
   const [isStreaming, setIsStreaming] = useState(false);
+  const [pageVisible, setPageVisible] = useState(() =>
+    typeof document === "undefined" || document.visibilityState !== "hidden"
+  );
+  const pageWasHiddenRef = useRef(false);
   const [streamingAgents, setStreamingAgents] = useState<Map<string, StreamingAgent>>(new Map());
   const [liveTranscriptEntries, setLiveTranscriptEntries] = useState<LiveTranscriptEntry[]>([]);
   const [liveRoomEvents, setLiveRoomEvents] = useState<LiveRoomEvent[]>([]);
@@ -861,6 +865,17 @@ export default function Boardroom() {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [cursorPosition, setCursorPosition] = useState(0);
   const autoScrollRef = useRef(true);
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const handleVisibilityChange = () => {
+      const visible = document.visibilityState !== "hidden";
+      if (!visible) pageWasHiddenRef.current = true;
+      setPageVisible(visible);
+    };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
+  }, []);
 
   const { connectionState, send, subscribe, abort } = useBoardroomSSE();
   const [voiceState, voiceActions] = useElevenLabsVoice();
@@ -934,11 +949,11 @@ export default function Boardroom() {
 
   const messagesQuery = trpc.boardroom.messages.useQuery(
     { sessionId: sessionId! },
-    { enabled: !!sessionId, refetchInterval: isStreaming ? false : 10000 }
+    { enabled: !!sessionId, refetchInterval: isStreaming || !pageVisible ? false : 10000, refetchIntervalInBackground: false }
   );
   const handoffsQuery = trpc.boardroom.handoffs.useQuery(
     { sessionId: sessionId! },
-    { enabled: !!sessionId, refetchInterval: isStreaming ? false : 10000 }
+    { enabled: !!sessionId, refetchInterval: isStreaming || !pageVisible ? false : 10000, refetchIntervalInBackground: false }
   );
   const handoffDetailQuery = trpc.boardroom.handoffDetail.useQuery(
     { sessionId: sessionId!, handoffId: selectedHandoffId! },
@@ -954,9 +969,21 @@ export default function Boardroom() {
   }), [eventAgentFilter, eventFromFilter, eventToFilter, eventTypeFilter, sessionId]);
   const socketEventsQuery = trpc.boardroom.socketEvents.useQuery(
     eventFilterInput,
-    { enabled: !!sessionId, refetchInterval: isStreaming ? false : 10000 }
+    { enabled: !!sessionId, refetchInterval: isStreaming || !pageVisible ? false : 10000, refetchIntervalInBackground: false }
   );
-  const presenceQuery = trpc.boardroom.presence.useQuery({ sessionId: sessionId! }, { enabled: !!sessionId, refetchInterval: 5000 });
+  const presenceQuery = trpc.boardroom.presence.useQuery({ sessionId: sessionId! }, { enabled: !!sessionId, refetchInterval: pageVisible ? 5000 : false, refetchIntervalInBackground: false });
+
+  useEffect(() => {
+    if (!pageVisible || !pageWasHiddenRef.current || !sessionId) return;
+    pageWasHiddenRef.current = false;
+    void Promise.all([
+      messagesQuery.refetch(),
+      handoffsQuery.refetch(),
+      socketEventsQuery.refetch(),
+      presenceQuery.refetch(),
+    ]);
+  }, [pageVisible, sessionId]);
+
   const presenceHeartbeatMutation = trpc.boardroom.presenceHeartbeat.useMutation({ onSuccess: () => void presenceQuery.refetch() });
   const retryBlockedHandoff = useCallback((handoffId: number) => {
     if (!sessionId || retryBlockedHandoffMutation.isPending) return;
@@ -980,7 +1007,7 @@ export default function Boardroom() {
   })), [agents]);
 
   useEffect(() => {
-    if (!sessionId || selectedAgents.length === 0) return;
+    if (!pageVisible || !sessionId || selectedAgents.length === 0) return;
     const heartbeat = () => selectedAgents.slice(0, 50).forEach((agentSlug) => {
       const status = streamingAgents.has(agentSlug) ? "busy" : isStreaming ? "waiting" : "online";
       presenceHeartbeatMutation.mutate({ sessionId, agentSlug, status });
@@ -988,7 +1015,7 @@ export default function Boardroom() {
     heartbeat();
     const timer = window.setInterval(heartbeat, 10000);
     return () => window.clearInterval(timer);
-  }, [isStreaming, presenceHeartbeatMutation, selectedAgents, sessionId, streamingAgents]);
+  }, [isStreaming, pageVisible, presenceHeartbeatMutation, selectedAgents, sessionId, streamingAgents]);
 
   // All restored identities remain in one room. The five department leaders speak by
   // default while specialists work behind them or speak when directly summoned.

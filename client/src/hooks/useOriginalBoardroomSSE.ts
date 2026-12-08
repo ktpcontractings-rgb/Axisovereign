@@ -35,6 +35,9 @@ type ConnectionState = "connecting" | "connected" | "disconnected" | "error" | "
 
 export function useBoardroomSSE() {
   const [connectionState, setConnectionState] = useState<ConnectionState>("connecting");
+  const [pageVisible, setPageVisible] = useState(() =>
+    typeof document === "undefined" || document.visibilityState !== "hidden"
+  );
   const listenersRef = useRef<Set<(msg: SSEMessage) => void>>(new Set());
   const abortRef = useRef<AbortController | null>(null);
   const pingTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -54,14 +57,36 @@ export function useBoardroomSSE() {
     return false;
   }, []);
 
-  // --- Start health check polling on mount ---
+  // --- Pause background health checks while the Boardroom is hidden ---
   useEffect(() => {
-    checkHealth();
-    pingTimerRef.current = setInterval(checkHealth, 30000);
-    return () => {
-      if (pingTimerRef.current) clearInterval(pingTimerRef.current);
+    if (typeof document === "undefined") return;
+    const handleVisibilityChange = () => {
+      const visible = document.visibilityState !== "hidden";
+      setPageVisible(visible);
+      if (visible) void checkHealth();
     };
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
   }, [checkHealth]);
+
+  useEffect(() => {
+    if (!pageVisible) {
+      if (pingTimerRef.current) {
+        clearInterval(pingTimerRef.current);
+        pingTimerRef.current = null;
+      }
+      return;
+    }
+
+    void checkHealth();
+    pingTimerRef.current = setInterval(() => void checkHealth(), 30000);
+    return () => {
+      if (pingTimerRef.current) {
+        clearInterval(pingTimerRef.current);
+        pingTimerRef.current = null;
+      }
+    };
+  }, [checkHealth, pageVisible]);
 
   // --- Emit to listeners ---
   const emit = useCallback((msg: SSEMessage) => {
