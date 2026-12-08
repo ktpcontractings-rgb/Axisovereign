@@ -13,6 +13,25 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 
+export type AudioContextResumeTarget = {
+  state: AudioContextState;
+  resume: () => Promise<void>;
+};
+
+/** Resume an audio context without turning a rejected browser unlock into a false success. */
+export async function tryResumeAudioContext(
+  context: AudioContextResumeTarget | null,
+): Promise<boolean> {
+  if (!context || context.state === "closed") return false;
+  if (context.state !== "suspended") return true;
+  try {
+    await context.resume();
+    return context.state !== "suspended" && context.state !== "closed";
+  } catch {
+    return false;
+  }
+}
+
 /* --- Types (same interface as useVoiceSynthesis) ------------------------- */
 export interface VoiceSynthesisState {
   globalEnabled: boolean;
@@ -297,11 +316,9 @@ export function useElevenLabsVoice(): [VoiceSynthesisState, VoiceSynthesisAction
   const unlockVoice = useCallback(() => {
     if (voiceUnlockedRef.current) return;
 
-    // Create and resume AudioContext (requires user gesture on mobile)
+    // Create and resume AudioContext (requires user gesture on mobile). Do not
+    // mark the queue unlocked until the browser confirms that playback can run.
     const ctx = getAudioContext();
-    if (ctx && ctx.state === "suspended") {
-      ctx.resume();
-    }
 
     // Also unlock Web Speech API as fallback
     if (window.speechSynthesis) {
@@ -317,13 +334,15 @@ export function useElevenLabsVoice(): [VoiceSynthesisState, VoiceSynthesisAction
       } catch { /* ignore */ }
     }
 
-    voiceUnlockedRef.current = true;
-    setVoiceUnlocked(true);
+    void tryResumeAudioContext(ctx).then((audioReady) => {
+      const speechReady = Boolean(window.speechSynthesis);
+      const unlocked = audioReady || speechReady;
+      voiceUnlockedRef.current = unlocked;
+      setVoiceUnlocked(unlocked);
 
-    // Process any queued items
-    if (queueRef.current.length > 0) {
-      processQueue();
-    }
+      // Process any queued items after a real playback path is available.
+      if (unlocked && queueRef.current.length > 0) processQueue();
+    });
   }, [getAudioContext, processQueue]);
 
   // Auto-unlock on desktop
@@ -335,6 +354,13 @@ export function useElevenLabsVoice(): [VoiceSynthesisState, VoiceSynthesisAction
       // Desktop: auto-unlock
       const ctx = getAudioContext();
       if (ctx) {
+        void tryResumeAudioContext(ctx).then((audioReady) => {
+          if (audioReady) {
+            voiceUnlockedRef.current = true;
+            setVoiceUnlocked(true);
+          }
+        });
+      } else if (window.speechSynthesis) {
         voiceUnlockedRef.current = true;
         setVoiceUnlocked(true);
       }
@@ -412,12 +438,7 @@ export function useElevenLabsVoice(): [VoiceSynthesisState, VoiceSynthesisAction
       if (next) {
         // Turning on - also unlock if needed
         if (!voiceUnlockedRef.current) {
-          const ctx = getAudioContext();
-          if (ctx && ctx.state === "suspended") {
-            ctx.resume();
-          }
-          voiceUnlockedRef.current = true;
-          setVoiceUnlocked(true);
+          unlockVoice();
         }
       } else {
         // Turning off - stop everything
@@ -425,7 +446,7 @@ export function useElevenLabsVoice(): [VoiceSynthesisState, VoiceSynthesisAction
       }
       return next;
     });
-  }, [getAudioContext, stopAll]);
+  }, [stopAll, unlockVoice]);
 
   // Toggle per-agent
   const toggleAgent = useCallback((slug: string) => {
