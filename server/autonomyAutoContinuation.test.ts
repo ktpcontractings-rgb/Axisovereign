@@ -22,7 +22,7 @@ function decide(overrides: Partial<Parameters<typeof decideChiefAutoContinuation
 }
 
 describe("Chief automatic continuation policy", () => {
-  it("queues only a clear transient model/service failure below the three-observed-cycle cap", () => {
+  it("queues only a clear transient model/service failure below the finite cycle cap", () => {
     expect(isClearTransientChiefFailure(new Error("Managed LLM request failed (503)"))).toBe(true);
     expect(decide()).toMatchObject({ queue: true, reason: "transient-retry" });
     expect(decide().retryNote).toContain("same task");
@@ -41,10 +41,10 @@ describe("Chief automatic continuation policy", () => {
   });
 
   it("continues below the durable safety ceiling and stops at the ceiling", () => {
-    expect(CHIEF_AUTO_CONTINUATION_MAX_CYCLES).toBe(100);
+    expect(CHIEF_AUTO_CONTINUATION_MAX_CYCLES).toBe(200);
     expect(decide({ runCount: 1 })).toMatchObject({ queue: true, reason: "transient-retry" });
-    expect(decide({ runCount: 98 })).toMatchObject({ queue: true, reason: "transient-retry" });
-    expect(decide({ runCount: 99 })).toEqual({ queue: false, reason: "retry-cap-reached" });
+    expect(decide({ runCount: 198 })).toMatchObject({ queue: true, reason: "transient-retry" });
+    expect(decide({ runCount: 199 })).toEqual({ queue: false, reason: "retry-cap-reached" });
   });
 
   it("does not use retry to create a no-progress or repeated-run loop", () => {

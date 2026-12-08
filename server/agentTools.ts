@@ -12,6 +12,8 @@ import { searchOnlinePhones } from "./phoneRelay";
 import { RockyArtifactError, reviewOwnedVaultArtifact } from "./rockyArtifactReview";
 import { importPhoneArtifact, validPhoneRelativePath } from "./phoneArtifactRelay";
 import { MER_APPROVED_FIELDS, readMasterEvidenceForAgent, type MerApprovedField } from "./masterEvidenceReadCapability";
+import { TRPCError } from "@trpc/server";
+import { assertLegacyOnly, type MatterRequestContext } from "./matterLegacyAccess";
 
 const AUTHORIZED_LEDGER_AGENTS = new Set(["sigma", "archimedes", "sarah-mitchell", "david-thompson"]);
 const AUTHORIZED_ROOT_AGENTS = new Set(["sigma", "archimedes", "lattice-engineering-agent", "lattice-engineer", "molecular-engineer", "quantum-materials-integrator", "additive-manufacturing-engineer", "fea-simulation-engineer", "computational-am-scientist", "systems-architect-mbse"]);
@@ -763,7 +765,17 @@ export function reviewGcodeProgram(gcode: string, machineProfile = "unspecified"
   };
 }
 
-export async function executeApprovedTool(agentSlug: string, userId: number, call: ToolCall, sessionId?: number) {
+function assertAgentLegacyExecution(userId: number, ctx?: MatterRequestContext): void {
+  // Omitted context preserves the explicitly non-canonical deployment baseline.
+  if (ctx === undefined) return;
+  assertLegacyOnly(ctx);
+  if (userId !== ctx.user!.id) {
+    throw new TRPCError({ code: "FORBIDDEN", message: "Agent execution user does not match the authenticated request user." });
+  }
+}
+
+export async function executeApprovedTool(agentSlug: string, userId: number, call: ToolCall, sessionId?: number, ctx?: MatterRequestContext) {
+  assertAgentLegacyExecution(userId, ctx);
   const name = call.function?.name;
   if (name === "apply_dynamic_root") {
     if (!AUTHORIZED_ROOT_AGENTS.has(agentSlug.toLowerCase())) return { ok: false, error: "Tool denied: this agent is not authorized for the restricted Root-backed operation." };
@@ -895,7 +907,7 @@ export async function executeApprovedTool(agentSlug: string, userId: number, cal
     const missionId = await createChiefMission({ ownerId: userId, workerId: job.id, sessionId, createdBy: userId, objective,
       constraints: constraints || "Internal R&D only; evidence and Chairman approval gates apply.", dedupeKey: `conversation:${sessionId}:${randomUUID()}` });
     return { ok: true, tool: name, missionId, status: "queued", executed: false, externalActionPerformed: false,
-      nextExecution: "existing-four-hour-hive-schedule" };
+      nextExecution: "existing-hive-schedule", cronExpression: job.cronExpression };
   }
   if (name === "request_rocky_phone_artifact") {
     let args: Record<string, unknown>;
@@ -1272,6 +1284,16 @@ export async function executeApprovedTool(agentSlug: string, userId: number, cal
   };
 }
 
+export type ApprovedToolReceipt = {
+  tool: string;
+  callId: string;
+  executed: boolean;
+  ok: boolean;
+  argumentsSha256: string;
+  resultSha256: string;
+  outcome?: "exception-completion-unknown";
+};
+
 export async function runAgentWithApprovedTools(input: {
   agentSlug: string;
   userId: number;
@@ -1279,7 +1301,10 @@ export async function runAgentWithApprovedTools(input: {
   model?: string;
   maxTokens?: number;
   messages: LLMMessage[];
+  requestContext?: MatterRequestContext;
+  onToolResult?: (receipt: ApprovedToolReceipt) => void | Promise<void>;
 }) {
+  assertAgentLegacyExecution(input.userId, input.requestContext);
   let messages: ToolAwareMessage[] = [...input.messages];
   let lastResponse: ToolAwareResponse | null = null;
   for (let round = 0; round <= MAX_TOOL_ROUNDS; round += 1) {
@@ -1318,9 +1343,28 @@ export async function runAgentWithApprovedTools(input: {
     for (const [index, call] of toolCalls.entries()) {
       // Every declared tool call needs a matching tool response. Limit actual
       // operations to three per round; skipped calls are explicit non-actions.
-      const result = index < 3
-        ? await executeApprovedTool(input.agentSlug, input.userId, call, input.sessionId)
-        : { ok: false, error: "Tool not executed: per-round execution limit reached. Request this operation in a later allowed round, or report the evidence gap." };
+      let result: Awaited<ReturnType<typeof executeApprovedTool>>;
+      try {
+        result = index < 3
+          ? await executeApprovedTool(input.agentSlug, input.userId, call, input.sessionId, input.requestContext)
+          : { ok: false, error: "Tool not executed: per-round execution limit reached. Request this operation in a later allowed round, or report the evidence gap." };
+      } catch (error) {
+        await input.onToolResult?.({
+          tool: call.function?.name || "unknown", callId: call.id ?? "unreported",
+          executed: true, ok: false, outcome: "exception-completion-unknown",
+          argumentsSha256: createHash("sha256").update(call.function?.arguments || "{}").digest("hex"),
+          resultSha256: createHash("sha256").update(JSON.stringify({ outcome: "exception-completion-unknown", error: error instanceof Error ? error.message : String(error) })).digest("hex"),
+        });
+        throw error; // No automatic replay: the operation may already have persisted a side effect.
+      }
+      await input.onToolResult?.({
+        tool: call.function?.name || "unknown",
+        callId: call.id ?? "unreported",
+        executed: index < 3,
+        ok: result.ok === true,
+        argumentsSha256: createHash("sha256").update(call.function?.arguments || "{}").digest("hex"),
+        resultSha256: createHash("sha256").update(JSON.stringify(result)).digest("hex"),
+      });
       messages.push({ role: "tool", tool_call_id: call.id, content: JSON.stringify(result) });
     }
   }
