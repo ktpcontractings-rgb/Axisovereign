@@ -14,6 +14,7 @@ import { registerTtsRoutes } from "../ttsRoutes";
 import { registerPhoneRoutes } from "../phoneRoutes";
 import { runAutomaticIntakeCallback } from '../clientIntakeAutomation';
 import { INTAKE_AUTOMATION_VERSION } from '../clientIntakeSchedule';
+import { installBoardroomSocket } from "../boardroomSocket";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -37,6 +38,7 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 async function startServer() {
   const app = express();
   const server = createServer(app);
+  installBoardroomSocket(server);
   // Phone search uses a small JSON parser; one-file imports use a separate 5-MB binary parser. Mount both before general uploads.
   registerPhoneRoutes(app);
   // Configure body parser with larger size limit for file uploads

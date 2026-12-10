@@ -16,6 +16,7 @@ import { FileManager } from "@/components/FileManager";
 import { useState, useRef, useEffect, useMemo, useCallback } from "react";
 import { Streamdown } from "streamdown";
 import { useBoardroomSSE, type SSEMessage } from "@/hooks/useOriginalBoardroomSSE";
+import { useBoardroomSocket } from "@/hooks/useBoardroomSocket";
 import { useLiveMeeting } from "@/hooks/useLiveMeeting";
 import { isInterruptCommand } from "@shared/originalInterruptDetection";
 import { useElevenLabsVoice } from "@/hooks/useElevenLabsVoice";
@@ -937,6 +938,7 @@ export default function Boardroom() {
 
   const [sessionId, setSessionId] = useState<number | null>(null);
   const [sessionContext, setSessionContext] = useState<string>("");
+  const { connectionState: socketConnectionState, subscribe: subscribeSocket } = useBoardroomSocket(sessionId, pageVisible);
 
   // Session persistence: auto-resume previous session
   const getActiveSessionQuery = trpc.session.getActiveSession.useQuery(undefined, {
@@ -972,6 +974,13 @@ export default function Boardroom() {
     { enabled: !!sessionId, refetchInterval: isStreaming || !pageVisible ? false : 10000, refetchIntervalInBackground: false }
   );
   const presenceQuery = trpc.boardroom.presence.useQuery({ sessionId: sessionId! }, { enabled: !!sessionId, refetchInterval: pageVisible ? 5000 : false, refetchIntervalInBackground: false });
+
+  useEffect(() => {
+    if (!sessionId) return;
+    return subscribeSocket((message) => {
+      if (message.type === "room_event") void socketEventsQuery.refetch();
+    });
+  }, [sessionId, socketEventsQuery.refetch, subscribeSocket]);
 
   useEffect(() => {
     if (!pageVisible || !pageWasHiddenRef.current || !sessionId) return;
@@ -1663,7 +1672,12 @@ export default function Boardroom() {
               {sessionId && <span className="ml-2 text-muted-foreground/40">#{sessionId}</span>}
             </p>
           </div>
-          <ConnectionStatus state={connectionState} />
+          <div className="flex flex-col items-end gap-1">
+            <ConnectionStatus state={connectionState} />
+            <span className={`text-[8px] font-mono ${socketConnectionState === "connected" ? "text-cyan-400" : socketConnectionState === "error" ? "text-red-400" : "text-muted-foreground"}`}>
+              SOCKET {socketConnectionState.toUpperCase()}
+            </span>
+          </div>
         </div>
 
         {/* Controls row: session buttons + voice */}

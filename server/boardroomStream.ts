@@ -5,7 +5,8 @@ import { createHash } from "node:crypto";
 import { invokeLLM, type LLMMessage } from "./_core/llm";
 import { runAgentWithApprovedTools } from "./agentTools";
 import { BOARDROOM_LEADER_SLUGS, buildActiveRosterReferralPrompt, detectActiveReferralTags, isBoardroomLeader, selectIndependentSpecialists, type BoardroomLeaderSlug } from "./agentHierarchy";
-import { appendMessage, buildReadOnlyLedgerContext, buildSharedHistoricalAgentContext, createAgentCollaborationHandoff, getAgentContinuitySetting, getHistoricalAgentMemory, getOwnedSession, getOwnedVaultDocument, getRecoveredAgents, getSharedHistoricalAgentMemory, recordBoardroomSocketEvent } from "./db";
+import { appendMessage, buildReadOnlyLedgerContext, buildSharedHistoricalAgentContext, createAgentCollaborationHandoff, getAgentContinuitySetting, getBoardroomSocketEvent, getHistoricalAgentMemory, getOwnedSession, getOwnedVaultDocument, getRecoveredAgents, getSharedHistoricalAgentMemory, recordBoardroomSocketEvent } from "./db";
+import { publishBoardroomSocketEvent } from "./boardroomSocket";
 import { buildOriginalLatticeKnowledgeContext, isLatticeDomainAgent } from "./originalLatticeKnowledge";
 import { BoardroomAttachmentReviewError, prepareBoardroomAttachmentReview } from "./boardroomAttachmentReview";
 import { AGENT_OPERATING_CHARTER } from "./agentOperatingCharter";
@@ -214,7 +215,11 @@ async function runBoardroomStream(req: Request, res: Response, matter?: MatterCo
 
     const emitRoomEvent = async (event: string, data: Record<string, unknown>, presentation: { label: string; detail: string; agentSlug?: string }) => {
       const eventHash = createHash("sha256").update(JSON.stringify({ ownerId: user.id, sessionId, event, data })).digest("hex");
-      await recordBoardroomSocketEvent({ ownerId: user.id, sessionId, eventType: event, label: presentation.label, detail: presentation.detail, agentSlug: presentation.agentSlug, eventHash });
+      const eventId = await recordBoardroomSocketEvent({ ownerId: user.id, sessionId, eventType: event, label: presentation.label, detail: presentation.detail, agentSlug: presentation.agentSlug, eventHash });
+      if (eventId) {
+        const persistedEvent = await getBoardroomSocketEvent(user.id, sessionId, eventId);
+        if (persistedEvent) publishBoardroomSocketEvent(persistedEvent);
+      }
       if (!finished) sendEvent(res, event, data);
     };
 

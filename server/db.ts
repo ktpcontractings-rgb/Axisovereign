@@ -1,4 +1,4 @@
-import { and, count, desc, eq, gte, inArray, isNotNull, isNull, like, lte, notInArray, or } from "drizzle-orm";
+import { and, count, desc, eq, gt, gte, inArray, isNotNull, isNull, like, lte, notInArray, or } from "drizzle-orm";
 import { createHash, createHmac } from "node:crypto";
 import { drizzle } from "drizzle-orm/mysql2";
 import {
@@ -351,11 +351,22 @@ export async function recordBoardroomSocketEvent(input: {
   return Number(result[0].insertId);
 }
 
-export async function listBoardroomSocketEvents(ownerId: number, sessionId: number, input: { limit?: number; agentSlug?: string; eventType?: string; from?: Date; to?: Date } = {}) {
+export async function getBoardroomSocketEvent(ownerId: number, sessionId: number, id: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  return (await db.select().from(boardroomSocketEvents).where(and(
+    eq(boardroomSocketEvents.id, id),
+    eq(boardroomSocketEvents.ownerId, ownerId),
+    eq(boardroomSocketEvents.sessionId, sessionId),
+  )).limit(1))[0];
+}
+
+export async function listBoardroomSocketEvents(ownerId: number, sessionId: number, input: { limit?: number; afterId?: number; agentSlug?: string; eventType?: string; from?: Date; to?: Date } = {}) {
   const db = await getDb();
   if (!db) return [];
   const boundedLimit = Math.max(1, Math.min(500, Math.trunc(input.limit ?? 200)));
   const filters = [eq(boardroomSocketEvents.ownerId, ownerId), eq(boardroomSocketEvents.sessionId, sessionId)];
+  if (input.afterId !== undefined) filters.push(gt(boardroomSocketEvents.id, input.afterId));
   if (input.agentSlug) filters.push(eq(boardroomSocketEvents.agentSlug, input.agentSlug));
   if (input.eventType) filters.push(eq(boardroomSocketEvents.eventType, input.eventType));
   if (input.from) filters.push(gte(boardroomSocketEvents.createdAt, input.from));
