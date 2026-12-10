@@ -10,6 +10,7 @@
     "check": "tsc --noEmit",
     "format": "prettier --write .",
     "test": "vitest run",
+    "test:boardroom:load": "tsx scripts/run-boardroom-socket-load-test.ts",
     "test:atdai-isolation": "vitest run server/atdaiIsolation.test.ts",
     "ci:atdai-isolation": "test -n \"${DATABASE_URL+x}\" && test -n \"$DATABASE_URL\" || (echo 'DATABASE_URL is required; refusing to skip ATDAI isolation tests' >&2; exit 1); pnpm check && pnpm vitest run server/atdaiIsolation.test.ts",
     "db:push": "drizzle-kit generate && drizzle-kit migrate",
