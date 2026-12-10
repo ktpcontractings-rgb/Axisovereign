@@ -1,0 +1,188 @@
+{
+  "manifestType": "axi-order-150001-new-design-baseline-intake",
+  "manifestVersion": "1.0",
+  "createdAt": "2026-12-10",
+  "matter": {
+    "orderId": "150001",
+    "workstream": "15,000-psi lattice preparation",
+    "status": "OPEN / NOT READY"
+  },
+  "baseline": {
+    "baselineId": "AXI-150001-NEW-DESIGN-001",
+    "revision": "INTAKE-0.1",
+    "lane": "new-design",
+    "status": "proposed_not_accepted",
+    "historicalLineageClaimed": false,
+    "historicalArtifactReplacement": false,
+    "ownerApprovalForGeometryGeneration": false,
+    "technicalAcceptance": false,
+    "practitionerAcceptance": false
+  },
+  "sourceContext": [
+    {
+      "sourceId": "SRC-194",
+      "databaseDocumentId": 194,
+      "sourceClass": "exact_database_text_export",
+      "useInThisBaseline": "design_context_only",
+      "sha256": "0f5c0e25bae289ffd6257fbbd6b2d525fb1202e2de084d63e5f9ca87db9c6fa9",
+      "originalStoredObjectRetrieved": false
+    },
+    {
+      "sourceId": "SRC-674",
+      "databaseDocumentId": 674,
+      "sourceClass": "exact_database_text_export",
+      "useInThisBaseline": "design_context_only",
+      "sha256": "fc3273780b6beda539a55a3cfbf2a5506e0fb5b3c10c7c9ed9e7e574c6d7663e",
+      "originalStoredObjectRetrieved": false
+    }
+  ],
+  "designDefinition": {
+    "topology": {
+      "historicalLabel": "TPMS gyroid",
+      "controlledMathematicalDefinition": null,
+      "representation": null,
+      "status": "unresolved"
+    },
+    "featureConvention": {
+      "mode": null,
+      "allowedValues": ["wall_based", "strut_based", "other_defined_representation"],
+      "status": "unselected"
+    },
+    "units": null,
+    "coordinateSystem": null,
+    "envelope": null,
+    "cellPeriod": null,
+    "relativeDensity": null,
+    "featureSize": null,
+    "tolerances": null,
+    "closureRules": null
+  },
+  "candidateParametersNotSelected": {
+    "cellSizeMm": {
+      "candidateValue": 2.0,
+      "source": "SRC-194-P04",
+      "classification": "nominal_historical_candidate",
+      "selectedForNewDesign": false
+    },
+    "relativeDensity": {
+      "candidateValue": 0.25,
+      "source": "SRC-194-P04",
+      "classification": "nominal_historical_candidate",
+      "selectedForNewDesign": false
+    },
+    "wallThicknessMm": {
+      "candidateValue": 0.25,
+      "source": "SRC-194-P04",
+      "classification": "nominal_historical_candidate",
+      "selectedForNewDesign": false
+    },
+    "strutDiameterMm": {
+      "candidateValue": 0.5,
+      "source": "REL-678/REL-680",
+      "classification": "later_related_metadata_candidate",
+      "selectedForNewDesign": false
+    },
+    "conflict": "The 0.25 mm wall and 0.5 mm strut descriptions are not treated as equivalent and are not selected."
+  },
+  "material": {
+    "candidateMaterial": "Ti-6Al-4V Grade 5",
+    "source": "SRC-194-P03/SRC-674-P02",
+    "selectionStatus": "candidate_only",
+    "condition": null,
+    "supplier": null,
+    "lot": null,
+    "powderOrStockCertification": null,
+    "handlingHistory": null
+  },
+  "manufacturing": {
+    "processCandidate": "Selective Laser Melting",
+    "machineCandidate": "EOS M290",
+    "processSelectionStatus": "candidate_only",
+    "laserPower": null,
+    "scanSpeed": null,
+    "hatchSpacing": null,
+    "layerThickness": null,
+    "atmosphere": null,
+    "orientation": null,
+    "supports": null,
+    "postProcessing": null,
+    "buildRecord": null
+  },
+  "analysisAndValidation": {
+    "performanceValuePsi": {
+      "value": 15000,
+      "classification": "historical_target_only",
+      "achieved": false
+    },
+    "safetyFactor": {
+      "value": 2.0,
+      "classification": "proposed_historical_requirement_only",
+      "demonstrated": false
+    },
+    "solver": null,
+    "solverVersion": null,
+    "materialModel": null,
+    "mesh": null,
+    "convergenceEvidence": null,
+    "loadCase": null,
+    "boundaryConditions": null,
+    "acceptanceCriteria": null,
+    "physicalSpecimen": null,
+    "fixture": null,
+    "calibration": null,
+    "rawMeasurements": null,
+    "uncertainty": null,
+    "validationStatus": "not_started"
+  },
+  "artifacts": {
+    "geometryGenerated": false,
+    "geometryArtifactId": null,
+    "geometryRevision": null,
+    "stlArtifactId": null,
+    "stlSha256": null,
+    "gcodeArtifactId": null,
+    "gcodeSha256": null,
+    "parameterManifestHash": null,
+    "executionEnvironmentDigest": null,
+    "sourceToOutputReceipt": null
+  },
+  "acceptanceGates": {
+    "controlledTopologyDefinition": "OPEN",
+    "selectedUnitsAndCoordinateSystem": "OPEN",
+    "selectedParameters": "OPEN",
+    "sourceAndRevisionIdentity": "OPEN",
+    "reproducibleExecutionEnvironment": "OPEN",
+    "artifactHashAndReceipt": "OPEN",
+    "technicalReview": "OPEN",
+    "practitionerReview": "OPEN"
+  },
+  "authorizationBoundaries": {
+    "geometryGenerationAuthorized": false,
+    "geometryRepairAuthorized": false,
+    "feaExecutionAuthorized": false,
+    "fabricationAuthorized": false,
+    "externalReleaseAuthorized": false,
+    "patentFilingAuthorized": false
+  },
+  "openIssues": [
+    "Define and review a controlled topology representation.",
+    "Select wall-based or strut-based feature convention without conflating historical alternatives.",
+    "Select units, coordinate system, envelope, cell period, density, feature size, tolerances, and closure rules.",
+    "Identify the source revision and deterministic execution environment.",
+    "Create a complete parameter manifest before any geometry generation.",
+    "Define the analysis and physical-validation plan before treating 15,000 PSI as anything other than a target.",
+    "Obtain qualified technical review and registered-practitioner review before downstream claim or filing use."
+  ],
+  "prohibitedInterpretations": [
+    "This manifest is not the recovered historical STL.",
+    "This manifest does not select the 0.25 mm wall or 0.5 mm strut value.",
+    "This manifest does not establish a qualified gyroid topology.",
+    "This manifest does not establish 15,000 PSI performance.",
+    "This manifest does not authorize FEA, fabrication, external release, or patent filing."
+  ],
+  "references": {
+    "intakeRecord": "docs/axi-150001-controlled-design-baseline-intake-20261210.md",
+    "claimSupportMatrix": "docs/axi-150001-preliminary-claim-support-matrix-20261210.md",
+    "evidenceIndex": "docs/axi-150001-practitioner-evidence-index-20261210.md"
+  }
+}

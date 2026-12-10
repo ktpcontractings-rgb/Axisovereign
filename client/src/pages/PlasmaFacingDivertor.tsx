@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useAuth } from "@/_core/hooks/useAuth";
 import {
   Shield, Zap, Atom, Layers, Activity, Hexagon,
   CheckCircle2, ArrowRight, Lock, Microscope,
@@ -71,8 +72,36 @@ function PerformanceBar({ label, value, max, unit, color = "#10b981" }: {
   );
 }
 
+function PrivateTechnicalBoundary() {
+  return (
+    <div className="min-h-screen bg-background text-foreground">
+      <nav className="sticky top-0 z-50 border-b border-border/20 bg-background/80 backdrop-blur-xl">
+        <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between">
+          <a href="/" className="text-xs font-bold tracking-[0.2em] uppercase text-foreground hover:text-primary transition-colors">Axi-Sovereign</a>
+          <a href="/login" className="text-[10px] font-mono text-primary border border-primary/30 px-3 py-1.5 rounded-lg hover:bg-primary/10 transition-colors tracking-wider uppercase">Client login</a>
+        </div>
+      </nav>
+      <main className="max-w-2xl mx-auto px-4 py-24">
+        <div className="rounded-2xl border border-border/30 bg-card/40 p-8 md:p-10">
+          <Lock className="h-8 w-8 text-primary mb-6" />
+          <p className="text-[10px] font-mono tracking-[0.25em] text-primary uppercase mb-4">Controlled technical material</p>
+          <h1 className="text-3xl font-bold tracking-tight mb-4">This page is not part of the public services site.</h1>
+          <p className="text-sm leading-7 text-muted-foreground">Detailed internal technical material is available only within an authorized client session. Public visitors should use the services and review-method pages for Axi-Sovereign&apos;s current commercial offer.</p>
+          <div className="mt-8 flex flex-col sm:flex-row gap-3">
+            <a href="/technology" className="inline-flex items-center justify-center rounded-lg bg-primary px-5 py-3 text-xs font-bold text-primary-foreground hover:bg-primary/90">View services</a>
+            <a href="/preview" className="inline-flex items-center justify-center rounded-lg border border-border/40 px-5 py-3 text-xs font-bold text-foreground hover:bg-card/50">Review method</a>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
+
 /* ── Main Page ────────────────────────────────────────────────────── */
 export default function PlasmaFacingDivertor() {
+  const { isAuthenticated } = useAuth();
+  if (!isAuthenticated) return <PrivateTechnicalBoundary />;
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       {/* ── Navigation Bar ──────────────────────────────────────── */}

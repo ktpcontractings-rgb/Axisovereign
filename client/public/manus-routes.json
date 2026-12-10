@@ -1,0 +1,33 @@
+{
+  "routes": [
+    { "path": "/", "title": "Axi-Sovereign" },
+    { "path": "/login", "title": "Client login" },
+    { "path": "/preview", "title": "Review method" },
+    { "path": "/technology", "title": "Services" },
+    { "path": "/plasma-divertor", "title": "Plasma-facing divertor" },
+    { "path": "/boardroom", "title": "Boardroom" },
+    { "path": "/transcripts", "title": "Transcripts" },
+    { "path": "/phone-files", "title": "Phone files" },
+    { "path": "/recovery-boardroom", "title": "Recovery boardroom" },
+    { "path": "/proposals", "title": "Proposals" },
+    { "path": "/client-intake", "title": "Client intake" },
+    { "path": "/secure-documents", "title": "Secure documents" },
+    { "path": "/licensing", "title": "Licensing" },
+    { "path": "/license-opportunities", "title": "License opportunities" },
+    { "path": "/provenance", "title": "Provenance" },
+    { "path": "/engineering", "title": "Engineering" },
+    { "path": "/ip-evidence", "title": "IP evidence" },
+    { "path": "/architecture", "title": "Platform architecture" },
+    { "path": "/research-sprints", "title": "Research sprints" },
+    { "path": "/agent-evaluations", "title": "Agent evaluations" },
+    { "path": "/cryptology", "title": "Cryptology" },
+    { "path": "/agents", "title": "Agents" },
+    { "path": "/lattice", "title": "Lattice" },
+    { "path": "/vault", "title": "Vault" },
+    { "path": "/ledger", "title": "Ledger" },
+    { "path": "/master-evidence", "title": "Master evidence" },
+    { "path": "/settings", "title": "Settings" },
+    { "path": "/recovery", "title": "Recovery" },
+    { "path": "/admin", "title": "Admin" }
+  ]
+}

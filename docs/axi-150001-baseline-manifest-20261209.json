@@ -1,0 +1,83 @@
+{
+  "workOrder": "150001",
+  "preparedUtc": "2026-12-09T18:20:21Z",
+  "scope": "Read-only evidence baseline after exact database-text export recovery",
+  "executionStateChanged": false,
+  "externalAccessPerformed": true,
+  "productionChanged": false,
+  "sourceBytesChanged": false,
+  "entries": [
+    {
+      "path": "/home/ubuntu/hive-cc-recovery/docs/axi-150001-source-evidence-ledger-20261209.md",
+      "exists": true,
+      "bytes": 9256,
+      "sha256": "d12d2213055048c1873f0f6d85b3720a0405aa617bd33976529aff10c2dc5175"
+    },
+    {
+      "path": "/home/ubuntu/hive-cc-recovery/docs/recovered-gyroid-database-text-manifest.json",
+      "exists": true,
+      "bytes": 2715,
+      "sha256": "7f36232f0eab8a302f7c3b87a402c1dc2fb6a4246051007bdfc912bd06775426"
+    },
+    {
+      "path": "/home/ubuntu/hive-cc-recovery/docs/lattice-source-comparison-registration.json",
+      "exists": true,
+      "bytes": 1873,
+      "sha256": "707fa616fdf9931386ffe210c98b4a16542c6f0fc618b9bdd25f5de6b8957cce"
+    },
+    {
+      "path": "/home/ubuntu/hive-cc-recovery/docs/lattice-source-recovery-specification-comparison.md",
+      "exists": true,
+      "bytes": 14062,
+      "sha256": "d601f25a7f9efb49119eff2b22f500738ff7aaafff4f823e9bc19ae49573d413"
+    },
+    {
+      "path": "/home/ubuntu/hive-cc-recovery/docs/validation-packages/lattice-materials-v1/README.md",
+      "exists": true,
+      "bytes": 11231,
+      "sha256": "dac82380d66df4b703a619ffd3bd9f6019090a5d23aa32a56dbc86a821a35956"
+    },
+    {
+      "path": "/home/ubuntu/hive-cc-recovery/docs/source-baseline-review-lattice-engineer.md",
+      "exists": true,
+      "bytes": 5344,
+      "sha256": "48066240b4389c9b5250a407152abd952cd17ef137ac1c4a8823584210bd2f1b"
+    },
+    {
+      "path": "/home/ubuntu/hive-cc-recovery/docs/source-baseline-review-archimedes.md",
+      "exists": true,
+      "bytes": 5031,
+      "sha256": "6aef0f4ca538656305eaa8de0cb5c5cef02f4f5924f82f659cf4469f25a92d72"
+    },
+    {
+      "path": "/home/ubuntu/hive-cc-recovery/docs/source-baseline-review-receipts.json",
+      "exists": true,
+      "bytes": 3962,
+      "sha256": "59075d247e5838870d8953031b8e1a642ffb563582f36c2555931e6ffe89dbcf"
+    },
+    {
+      "path": "/home/ubuntu/exports/axi-patent-official-intake-20261202/PATENT-DOCKET-UPDATE.md",
+      "exists": true,
+      "bytes": 15540,
+      "sha256": "56944a80486a3e18f3b24fffadcfb1dc4f5234ad171cfb7f071592f5f5c3ff2e"
+    },
+    {
+      "path": "/home/ubuntu/exports/axi-patent-official-intake-20261202/NEXT-DOWNLOADS.md",
+      "exists": true,
+      "bytes": 7158,
+      "sha256": "164f24f5dfea6274b28f85e04d9660cb339d68c51650b9a4451eefca8b46f323"
+    },
+    {
+      "path": "/home/ubuntu/exports/lattice-source-recovery-2026-12-09/database-text-original-agent-document-194.md",
+      "exists": true,
+      "bytes": 3788,
+      "sha256": "0f5c0e25bae289ffd6257fbbd6b2d525fb1202e2de084d63e5f9ca87db9c6fa9"
+    },
+    {
+      "path": "/home/ubuntu/exports/lattice-source-recovery-2026-12-09/database-text-original-agent-document-674.md",
+      "exists": true,
+      "bytes": 1376,
+      "sha256": "fc3273780b6beda539a55a3cfbf2a5506e0fb5b3c10c7c9ed9e7e574c6d7663e"
+    }
+  ]
+}

@@ -9,11 +9,17 @@ describe("mobile workspace defensive rendering", () => {
   it("guards recovered referral and ledger labels before uppercase conversion", () => {
     const boardroom = read("client/src/pages/Boardroom.tsx");
     const ledger = read("client/src/pages/HistoricalLedger.tsx");
-    const preview = read("client/src/pages/InvestorPreview.tsx");
     expect(boardroom).toContain('(ref.division || "unknown").toUpperCase()');
     expect(ledger).toContain('value?: string | null');
     expect(ledger).toContain('"unknown_event"');
-    expect(preview).toContain('(agent.division || "unknown").toUpperCase()');
+  });
+});
+
+describe("public preview defensive rendering", () => {
+  it("keeps illustrative evidence content free of recovered agent labels", () => {
+    const preview = read("client/src/pages/InvestorPreview.tsx");
+    expect(preview).toContain("It contains no client data");
+    expect(preview).not.toContain("agent.division");
   });
 });
 
