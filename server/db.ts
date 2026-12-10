@@ -758,6 +758,12 @@ function evidenceReceiptSourceId(receiptId: string) {
   return Math.max(1, Number.parseInt(digest, 16) % 2_147_483_647);
 }
 
+function isEvidenceRegisterDuplicateError(error: unknown) {
+  if (!error || typeof error !== "object") return false;
+  const code = "code" in error ? String(error.code) : "";
+  return code === "ER_DUP_ENTRY" || code === "23505";
+}
+
 export async function listMasterEvidenceRegister(ownerId: number, filters?: { registerVersion?: string; productTrack?: MasterEvidenceProductTrack; recordStatus?: MasterEvidenceRecordStatus; evidenceLabel?: MasterEvidenceLabel; sourceFamily?: string; productLine?: MasterEvidenceProductTrack }) {
   const db = await getDb();
   if (!db) return [];
@@ -829,7 +835,19 @@ export async function registerEvidenceHashReceipt(ownerId: number, receipt: Evid
     createdBy: ownerId,
   };
   const entryHash = masterEvidenceEntryHash(candidate);
-  const inserted = await db.insert(masterEvidenceRegister).values({ ...candidate, entryHash });
+  let inserted;
+  try {
+    inserted = await db.insert(masterEvidenceRegister).values({ ...candidate, entryHash });
+  } catch (error) {
+    if (!isEvidenceRegisterDuplicateError(error)) throw error;
+    const concurrent = (await db.select().from(masterEvidenceRegister).where(and(
+      eq(masterEvidenceRegister.ownerId, ownerId),
+      eq(masterEvidenceRegister.registerVersion, registerVersion),
+      eq(masterEvidenceRegister.sourceKey, sourceKey),
+    )).limit(1))[0];
+    if (concurrent) return { registerRecord: concurrent, idempotent: true, forensicEventId: null };
+    throw error;
+  }
   const registerRecordId = Number(inserted[0].insertId);
   const previousHash = await latestForensicHash();
   const eventHash = createHash("sha256").update(`${previousHash ?? "GENESIS"}:MASTER_EVIDENCE_HASH_RECEIPT:${registerRecordId}:${receipt.receiptHash}`).digest("hex");
