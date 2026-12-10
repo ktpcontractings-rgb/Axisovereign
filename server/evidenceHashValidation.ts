@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { registerEvidenceHashReceipt, MASTER_EVIDENCE_REGISTER_VERSION } from "./db";
 
 export type EvidenceReceiptStatus = "active" | "superseded";
 export type EvidenceVerification = "match" | "mismatch";
@@ -168,6 +169,12 @@ export class EvidenceHashValidationService {
   auditTrail(ownerId: string): EvidenceAuditEvent[] {
     assertOwner(ownerId);
     return this.events.filter(event => event.ownerId === ownerId).map(event => ({ ...event, details: { ...event.details } }));
+  }
+
+  async persistToMasterEvidenceRegister(ownerId: number, receiptId: string, registerVersion = MASTER_EVIDENCE_REGISTER_VERSION) {
+    const receipt = this.getOwnedReceipt(String(ownerId), receiptId);
+    if (!receipt) throw new Error("Evidence receipt not found in the owner scope.");
+    return registerEvidenceHashReceipt(ownerId, receipt, registerVersion);
   }
 
   verifyAuditChain(ownerId: string): boolean {

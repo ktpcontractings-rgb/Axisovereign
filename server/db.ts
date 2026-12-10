@@ -48,6 +48,7 @@ import {
 import { AXI_SYSTEM_GUARDRAILS, RECOVERED_AGENT_PROFILES } from "../shared/axi";
 import { ENV } from "./_core/env";
 import { storageGet } from "./storage";
+import type { EvidenceReceipt } from "./evidenceHashValidation";
 
 let cachedDb: ReturnType<typeof drizzle> | null = null;
 
@@ -751,10 +752,100 @@ function masterEvidenceEntryHash(entry: Omit<typeof masterEvidenceRegister.$infe
   return createHash("sha256").update(JSON.stringify(entry)).digest("hex");
 }
 
+function evidenceReceiptSourceId(receiptId: string) {
+  const digest = createHash("sha256").update(receiptId).digest("hex").slice(0, 8);
+  return Math.max(1, Number.parseInt(digest, 16) % 2_147_483_647);
+}
+
 export async function listMasterEvidenceRegister(ownerId: number, filters?: { registerVersion?: string; productTrack?: MasterEvidenceProductTrack; recordStatus?: MasterEvidenceRecordStatus; evidenceLabel?: MasterEvidenceLabel; sourceFamily?: string; productLine?: MasterEvidenceProductTrack }) {
   const db = await getDb();
   if (!db) return [];
   return db.select().from(masterEvidenceRegister).where(masterEvidencePredicate(ownerId, filters)).orderBy(desc(masterEvidenceRegister.id));
+}
+
+/**
+ * Persist one source-only byte receipt into the existing owner-scoped register.
+ * This records byte integrity and provenance only; it does not retrieve an
+ * artifact, certify its claims, or change technical/legal/release status.
+ */
+export async function registerEvidenceHashReceipt(ownerId: number, receipt: EvidenceReceipt, registerVersion = MASTER_EVIDENCE_REGISTER_VERSION) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const sourceKey = `evidence_hash_receipt:${receipt.id}`;
+  const existing = (await db.select().from(masterEvidenceRegister).where(and(
+    eq(masterEvidenceRegister.ownerId, ownerId),
+    eq(masterEvidenceRegister.registerVersion, registerVersion),
+    eq(masterEvidenceRegister.sourceKey, sourceKey),
+  )).limit(1))[0];
+  if (existing) return { registerRecord: existing, idempotent: true, forensicEventId: null };
+  if (receipt.supersedesReceiptId) {
+    const priorSourceKey = `evidence_hash_receipt:${receipt.supersedesReceiptId}`;
+    const prior = (await db.select().from(masterEvidenceRegister).where(and(
+      eq(masterEvidenceRegister.ownerId, ownerId),
+      eq(masterEvidenceRegister.registerVersion, registerVersion),
+      eq(masterEvidenceRegister.sourceKey, priorSourceKey),
+    )).limit(1))[0];
+    if (prior) {
+      const { id: _priorId, createdAt: _priorCreatedAt, entryHash: _priorEntryHash, ...priorEntry } = prior;
+      const supersededEntry = { ...priorEntry, recordStatus: "superseded" as const };
+      await db.update(masterEvidenceRegister).set({ recordStatus: "superseded", entryHash: masterEvidenceEntryHash(supersededEntry) }).where(and(
+        eq(masterEvidenceRegister.id, prior.id),
+        eq(masterEvidenceRegister.ownerId, ownerId),
+        eq(masterEvidenceRegister.registerVersion, registerVersion),
+      ));
+    }
+  }
+  const supersessionNote = receipt.supersedesReceiptId ? ` Supersedes receipt ${receipt.supersedesReceiptId} within the same owner namespace.` : "";
+  const candidate = {
+    ownerId,
+    registerVersion,
+    sourceKind: "evidence_hash_receipt",
+    sourceId: evidenceReceiptSourceId(receipt.id),
+    sourceKey,
+    artifactResolution: "not_applicable" as const,
+    title: `Byte integrity receipt ${receipt.sourceKey}`,
+    sourceFamily: "hash_validation",
+    productLine: "secure_documents" as const,
+    productTrack: "secure_documents" as const,
+    recordStatus: receipt.status === "superseded" ? "superseded" as const : "pending_review" as const,
+    evidenceLabel: "byte_integrity_verified_claim_unvalidated" as const,
+    sha256Hash: receipt.sha256,
+    sourceRef: receipt.sourceKey,
+    classification: "internal",
+    notes: `Original bytes were hashed by the source-only Evidence Core contract at ${receipt.createdAt}; byte length=${receipt.byteLength}. This receipt does not establish the truth of the source contents, engineering performance, legal status, clinical safety, manufacturing qualification, or external release.${supersessionNote}`,
+    createdBy: ownerId,
+  };
+  const entryHash = masterEvidenceEntryHash(candidate);
+  const inserted = await db.insert(masterEvidenceRegister).values({ ...candidate, entryHash });
+  const registerRecordId = Number(inserted[0].insertId);
+  const previousHash = await latestForensicHash();
+  const eventHash = createHash("sha256").update(`${previousHash ?? "GENESIS"}:MASTER_EVIDENCE_HASH_RECEIPT:${registerRecordId}:${receipt.receiptHash}`).digest("hex");
+  const forensicEventId = await appendForensicEvent({
+    action: "MASTER_EVIDENCE_HASH_RECEIPT_REGISTERED",
+    entityType: "master_evidence_register",
+    entityId: registerRecordId,
+    hash: eventHash,
+    previousHash,
+    performedBy: ownerId,
+    details: {
+      ownerId,
+      registerVersion,
+      sourceKey,
+      receiptId: receipt.id,
+      receiptSha256: receipt.sha256,
+      entryHash,
+      receiptHash: receipt.receiptHash,
+      byteLength: receipt.byteLength,
+      technicalQualification: false,
+      legalApproval: false,
+      externalReleaseAuthorized: false,
+    },
+  });
+  const registerRecord = (await db.select().from(masterEvidenceRegister).where(and(
+    eq(masterEvidenceRegister.id, registerRecordId),
+    eq(masterEvidenceRegister.ownerId, ownerId),
+  )).limit(1))[0];
+  return { registerRecord, idempotent: false, forensicEventId, auditHash: eventHash };
 }
 
 export async function listMasterEvidenceRegisterPage(ownerId: number, filters: { registerVersion?: string; productTrack?: MasterEvidenceProductTrack; recordStatus?: MasterEvidenceRecordStatus; evidenceLabel?: MasterEvidenceLabel; sourceFamily?: string; productLine?: MasterEvidenceProductTrack }, page: number, pageSize: number) {
