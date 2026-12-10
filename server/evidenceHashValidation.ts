@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { registerEvidenceHashReceipt, MASTER_EVIDENCE_REGISTER_VERSION } from "./db";
+import { listEvidenceHashReceiptRecoveryRows, registerEvidenceHashReceipt, MASTER_EVIDENCE_REGISTER_VERSION } from "./db";
+import { decodeEvidenceReceiptRecoveryRef } from "./evidenceReceiptRecovery";
 
 export type EvidenceReceiptStatus = "active" | "superseded";
 export type EvidenceVerification = "match" | "mismatch";
@@ -175,6 +176,28 @@ export class EvidenceHashValidationService {
     const receipt = this.getOwnedReceipt(String(ownerId), receiptId);
     if (!receipt) throw new Error("Evidence receipt not found in the owner scope.");
     return registerEvidenceHashReceipt(ownerId, receipt, registerVersion);
+  }
+
+  async restoreFromMasterEvidenceRegister(ownerId: number, registerVersion = MASTER_EVIDENCE_REGISTER_VERSION) {
+    const rows = await listEvidenceHashReceiptRecoveryRows(ownerId, registerVersion);
+    let restored = 0;
+    let skipped = 0;
+    for (const row of rows) {
+      const receipt = row.sourceRef ? decodeEvidenceReceiptRecoveryRef(row.sourceRef, String(ownerId)) : null;
+      if (!receipt || row.sourceKey !== `evidence_hash_receipt:${receipt.id}`) {
+        skipped += 1;
+        continue;
+      }
+      const existing = this.receipts.get(receipt.id);
+      if (existing && existing.receiptHash !== receipt.receiptHash) throw new Error(`Conflicting persisted evidence receipt ${receipt.id}.`);
+      if (!existing) {
+        this.receipts.set(receipt.id, receipt);
+        const numericId = Number(receipt.id.replace(/^ehr_/, ""));
+        if (Number.isSafeInteger(numericId)) this.nextId = Math.max(this.nextId, numericId + 1);
+        restored += 1;
+      } else skipped += 1;
+    }
+    return { restored, skipped, inspected: rows.length };
   }
 
   verifyAuditChain(ownerId: string): boolean {

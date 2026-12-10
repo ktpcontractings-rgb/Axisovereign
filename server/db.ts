@@ -49,6 +49,7 @@ import { AXI_SYSTEM_GUARDRAILS, RECOVERED_AGENT_PROFILES } from "../shared/axi";
 import { ENV } from "./_core/env";
 import { storageGet } from "./storage";
 import type { EvidenceReceipt } from "./evidenceHashValidation";
+import { encodeEvidenceReceiptRecoveryRef } from "./evidenceReceiptRecovery";
 
 let cachedDb: ReturnType<typeof drizzle> | null = null;
 
@@ -763,6 +764,18 @@ export async function listMasterEvidenceRegister(ownerId: number, filters?: { re
   return db.select().from(masterEvidenceRegister).where(masterEvidencePredicate(ownerId, filters)).orderBy(desc(masterEvidenceRegister.id));
 }
 
+export async function listEvidenceHashReceiptRecoveryRows(ownerId: number, registerVersion = MASTER_EVIDENCE_REGISTER_VERSION) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  return db.select({ sourceKey: masterEvidenceRegister.sourceKey, sourceRef: masterEvidenceRegister.sourceRef })
+    .from(masterEvidenceRegister)
+    .where(and(
+      eq(masterEvidenceRegister.ownerId, ownerId),
+      eq(masterEvidenceRegister.registerVersion, registerVersion),
+      eq(masterEvidenceRegister.sourceKind, "evidence_hash_receipt"),
+    ));
+}
+
 /**
  * Persist one source-only byte receipt into the existing owner-scoped register.
  * This records byte integrity and provenance only; it does not retrieve an
@@ -810,7 +823,7 @@ export async function registerEvidenceHashReceipt(ownerId: number, receipt: Evid
     recordStatus: receipt.status === "superseded" ? "superseded" as const : "pending_review" as const,
     evidenceLabel: "byte_integrity_verified_claim_unvalidated" as const,
     sha256Hash: receipt.sha256,
-    sourceRef: receipt.sourceKey,
+    sourceRef: encodeEvidenceReceiptRecoveryRef(receipt),
     classification: "internal",
     notes: `Original bytes were hashed by the source-only Evidence Core contract at ${receipt.createdAt}; byte length=${receipt.byteLength}. This receipt does not establish the truth of the source contents, engineering performance, legal status, clinical safety, manufacturing qualification, or external release.${supersessionNote}`,
     createdBy: ownerId,
