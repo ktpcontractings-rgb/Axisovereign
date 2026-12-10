@@ -11,6 +11,12 @@ describe("Boardroom background activity controls", () => {
     expect(boardroom).toContain("refetchIntervalInBackground: false");
   });
 
+  it("uses the authenticated socket as the event-history live path and coalesces event bursts", () => {
+    expect(boardroom).toContain('socketConnectionState === "connected" ? false : isStreaming || !pageVisible ? false : 10000');
+    expect(boardroom).toContain("socketEventRefreshTimerRef");
+    expect(boardroom).toContain("}, 150);");
+  });
+
   it("does not send presence heartbeats while the page is hidden", () => {
     expect(boardroom).toContain("if (!pageVisible || !sessionId || selectedAgents.length === 0) return;");
     expect(boardroom).toContain('document.addEventListener("visibilitychange"');

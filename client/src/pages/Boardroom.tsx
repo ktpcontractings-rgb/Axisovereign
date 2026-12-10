@@ -866,6 +866,7 @@ export default function Boardroom() {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [cursorPosition, setCursorPosition] = useState(0);
   const autoScrollRef = useRef(true);
+  const socketEventRefreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -971,15 +972,26 @@ export default function Boardroom() {
   }), [eventAgentFilter, eventFromFilter, eventToFilter, eventTypeFilter, sessionId]);
   const socketEventsQuery = trpc.boardroom.socketEvents.useQuery(
     eventFilterInput,
-    { enabled: !!sessionId, refetchInterval: isStreaming || !pageVisible ? false : 10000, refetchIntervalInBackground: false }
+    { enabled: !!sessionId, refetchInterval: socketConnectionState === "connected" ? false : isStreaming || !pageVisible ? false : 10000, refetchIntervalInBackground: false }
   );
   const presenceQuery = trpc.boardroom.presence.useQuery({ sessionId: sessionId! }, { enabled: !!sessionId, refetchInterval: pageVisible ? 5000 : false, refetchIntervalInBackground: false });
 
   useEffect(() => {
     if (!sessionId) return;
-    return subscribeSocket((message) => {
-      if (message.type === "room_event") void socketEventsQuery.refetch();
+    const unsubscribe = subscribeSocket((message) => {
+      if (message.type !== "room_event" || socketEventRefreshTimerRef.current) return;
+      socketEventRefreshTimerRef.current = setTimeout(() => {
+        socketEventRefreshTimerRef.current = null;
+        void socketEventsQuery.refetch();
+      }, 150);
     });
+    return () => {
+      unsubscribe();
+      if (socketEventRefreshTimerRef.current) {
+        clearTimeout(socketEventRefreshTimerRef.current);
+        socketEventRefreshTimerRef.current = null;
+      }
+    };
   }, [sessionId, socketEventsQuery.refetch, subscribeSocket]);
 
   useEffect(() => {
