@@ -87,13 +87,13 @@ describe("Chief of Autonomy: real agent, safe internal work orders", () => {
     }
   });
 
-  it("actually integrates the Chief before specialists and after SIGMA in the scheduled Hive path", () => {
+  it("integrates the Chief before specialists and preserves owner-triggered synthesis", () => {
     const worker = readFileSync(new URL("./hiveWorker.ts", import.meta.url), "utf8");
     expect(worker).toContain("claimChiefMission(");
     expect(worker).toContain("planChiefMission(mission, activeAgents");
     expect(worker).toContain("leaderForSpecialist(agent)");
     expect(worker).toContain("reviewChiefMission({ mission, sprintId");
-    expect(worker).toContain("const departmentReports = await Promise.all(");
+    expect(worker).toContain("const departmentReports = scheduledCycle ? [] : await Promise.all(");
     expect(worker).toContain("if (report.result.generated) await appendMessage(");
     expect(worker).toContain("recordHiveWorkerRun(");
     expect(worker).toContain("rockyRequiredForArtifacts: true");

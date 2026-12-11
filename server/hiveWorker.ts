@@ -132,6 +132,7 @@ export async function runHiveWorkerForOwner(input: { ownerId: number; workerId: 
 
 async function runHiveWorkerCycle(job: NonNullable<Awaited<ReturnType<typeof getHiveWorkerJobByTaskUid>>>, res: Response, expectedMissionId?: number) {
   const startedAt = new Date();
+  const scheduledCycle = expectedMissionId === undefined;
   let claimedMission: Mission | null = null;
   try {
     if (job.status !== "active") return res.status(200).json({ ok: true, skipped: job.status });
@@ -216,7 +217,10 @@ async function runHiveWorkerCycle(job: NonNullable<Awaited<ReturnType<typeof get
     }));
 
     const assignedLeaderSlugs = new Set<BoardroomLeaderSlug>(specialistAssignments.map(item => item.leaderSlug));
-    const departmentReports = await Promise.all(leaders.filter(agent => agent.slug !== "sigma" && assignedLeaderSlugs.has(agent.slug as BoardroomLeaderSlug)).map(async leader => {
+    // Scheduled callbacks have a strict two-minute platform limit. The specialist
+    // packet and Chief review remain authoritative for the cycle; department and
+    // SIGMA synthesis stay available to the explicit owner-triggered path.
+    const departmentReports = scheduledCycle ? [] : await Promise.all(leaders.filter(agent => agent.slug !== "sigma" && assignedLeaderSlugs.has(agent.slug as BoardroomLeaderSlug)).map(async leader => {
       const assigned = specialistResults.filter(result => result.leaderSlug === leader.slug);
       let content = `Department leader ${leader.slug} unavailable; no synthesis was generated.`;
       let generated = false;
@@ -249,7 +253,7 @@ async function runHiveWorkerCycle(job: NonNullable<Awaited<ReturnType<typeof get
       if (report.result.generated) await appendMessage({ sessionId: session.id, agentId: report.agentId, role: "assistant", content: `[Scheduled department report · ${report.result.name}] ${report.result.content}` });
     }
 
-    const sigma = leaders.find(agent => agent.slug === "sigma");
+    const sigma = scheduledCycle ? undefined : leaders.find(agent => agent.slug === "sigma");
     let synthesisGenerated = false;
     let synthesis = "SIGMA synthesis unavailable; department packets remain separately recorded.";
     let synthesisModel = LEADER_MODEL;
@@ -293,7 +297,7 @@ async function runHiveWorkerCycle(job: NonNullable<Awaited<ReturnType<typeof get
     }
     const chiefReview = await reviewChiefMission({ mission, sprintId, sessionId: session.id, runHash, artifactHash, artifactOutcome, results: allResults });
     claimedMission = null;
-    if (synthesisGenerated && generatedSpecialists) await updateResearchSprintState({ id: sprintId, reviewState: "completed", completedAt: new Date() });
+    if (generatedSpecialists) await updateResearchSprintState({ id: sprintId, reviewState: "completed", completedAt: new Date() });
     await appendMessage({ sessionId: session.id, role: "system", content: `[Chief of Autonomy · work order ${mission.id}] ${chiefReview.status === "queued" ? "Next internal action queued for the next scheduled cycle" : chiefReview.status === "review" ? "Owner/qualified review required" : chiefReview.status === "completed" ? "Internal research work order completed; no technical validation or release implied" : "Blocked pending evidence or service restoration"}. Observed: ${chiefReview.observed.slice(0, 800)}. Next: ${chiefReview.nextAction.slice(0, 600)}. No external action was performed.` });
     if (synthesisGenerated && specialistResults.some(result => result.generated) && chiefReview.status === "review") {
       const normalizedObjective = objective.toLowerCase();
