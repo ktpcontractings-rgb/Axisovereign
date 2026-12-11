@@ -16,6 +16,11 @@ import { assertHiveExploration, buildHiveExploratoryArtifact, HIVE_EXPLORATION_D
 const MAX_OBJECTIVE_LENGTH = 6000;
 const SPECIALIST_MODEL = "gpt-5-mini";
 const LEADER_MODEL = "claude-haiku-4-5";
+// Heartbeat callbacks have a bounded execution window. One specialist plus
+// its assigned department leader and SIGMA still produces a complete,
+// attributable research packet while allowing the next scheduled cycle to
+// rotate to another specialist instead of timing out mid-mission.
+const SCHEDULED_MAX_SPECIALISTS_PER_RUN = 1;
 type ActiveAgent = Awaited<ReturnType<typeof getRecoveredAgents>>[number];
 type WorkerResult = { slug: string; name: string; content: string; generated: boolean; model: string; leaderSlug?: BoardroomLeaderSlug; toolReceipts: ApprovedToolReceipt[] };
 
@@ -141,7 +146,7 @@ async function runHiveWorkerCycle(job: NonNullable<Awaited<ReturnType<typeof get
     const db = await getDb();
     if (!db) throw new Error("Database unavailable");
     const activeAgents = await db.select().from(agents).where(eq(agents.status, "active"));
-    const plan = await planChiefMission(mission, activeAgents, Math.min(Math.max(job.maxAgentsPerRun, 1), 4));
+    const plan = await planChiefMission(mission, activeAgents, Math.min(Math.max(job.maxAgentsPerRun, 1), SCHEDULED_MAX_SPECIALISTS_PER_RUN));
     const specialistAssignments = plan.tasks.map(task => {
       const agent = activeAgents.find(candidate => candidate.slug === task.agentSlug);
       if (!agent) throw new Error("Chief assigned an agent absent from the live roster.");
@@ -210,7 +215,8 @@ async function runHiveWorkerCycle(job: NonNullable<Awaited<ReturnType<typeof get
       return workerResult;
     }));
 
-    const departmentReports = await Promise.all(leaders.filter(agent => agent.slug !== "sigma").map(async leader => {
+    const assignedLeaderSlugs = new Set<BoardroomLeaderSlug>(specialistAssignments.map(item => item.leaderSlug));
+    const departmentReports = await Promise.all(leaders.filter(agent => agent.slug !== "sigma" && assignedLeaderSlugs.has(agent.slug as BoardroomLeaderSlug)).map(async leader => {
       const assigned = specialistResults.filter(result => result.leaderSlug === leader.slug);
       let content = `Department leader ${leader.slug} unavailable; no synthesis was generated.`;
       let generated = false;

@@ -196,6 +196,7 @@ describe("scheduled Hive exploration orchestration (offline DB/model doubles, re
     });
     expect(m.bootstrap).not.toHaveBeenCalled();
     expect(m.recordPlan.mock.calls[0][4]).toBe(mission);
+    expect(m.plan).toHaveBeenCalledWith(mission, m.roster, 1);
     const handoff = m.handoff.mock.calls
       .map((c) => c[0])
       .find((p) => p.sourceRef === "hive-rnd-artifact:42:1");
