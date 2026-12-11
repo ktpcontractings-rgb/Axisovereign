@@ -790,8 +790,9 @@ export async function listEvidenceHashReceiptRecoveryRows(ownerId: number, regis
 export async function registerEvidenceHashReceipt(ownerId: number, receipt: EvidenceReceipt, registerVersion = MASTER_EVIDENCE_REGISTER_VERSION) {
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
+  return db.transaction(async tx => {
   const sourceKey = `evidence_hash_receipt:${receipt.id}`;
-  const existing = (await db.select().from(masterEvidenceRegister).where(and(
+  const existing = (await tx.select().from(masterEvidenceRegister).where(and(
     eq(masterEvidenceRegister.ownerId, ownerId),
     eq(masterEvidenceRegister.registerVersion, registerVersion),
     eq(masterEvidenceRegister.sourceKey, sourceKey),
@@ -799,7 +800,7 @@ export async function registerEvidenceHashReceipt(ownerId: number, receipt: Evid
   if (existing) return { registerRecord: existing, idempotent: true, forensicEventId: null };
   if (receipt.supersedesReceiptId) {
     const priorSourceKey = `evidence_hash_receipt:${receipt.supersedesReceiptId}`;
-    const prior = (await db.select().from(masterEvidenceRegister).where(and(
+    const prior = (await tx.select().from(masterEvidenceRegister).where(and(
       eq(masterEvidenceRegister.ownerId, ownerId),
       eq(masterEvidenceRegister.registerVersion, registerVersion),
       eq(masterEvidenceRegister.sourceKey, priorSourceKey),
@@ -807,7 +808,7 @@ export async function registerEvidenceHashReceipt(ownerId: number, receipt: Evid
     if (prior) {
       const { id: _priorId, createdAt: _priorCreatedAt, entryHash: _priorEntryHash, ...priorEntry } = prior;
       const supersededEntry = { ...priorEntry, recordStatus: "superseded" as const };
-      await db.update(masterEvidenceRegister).set({ recordStatus: "superseded", entryHash: masterEvidenceEntryHash(supersededEntry) }).where(and(
+      await tx.update(masterEvidenceRegister).set({ recordStatus: "superseded", entryHash: masterEvidenceEntryHash(supersededEntry) }).where(and(
         eq(masterEvidenceRegister.id, prior.id),
         eq(masterEvidenceRegister.ownerId, ownerId),
         eq(masterEvidenceRegister.registerVersion, registerVersion),
@@ -837,10 +838,10 @@ export async function registerEvidenceHashReceipt(ownerId: number, receipt: Evid
   const entryHash = masterEvidenceEntryHash(candidate);
   let inserted;
   try {
-    inserted = await db.insert(masterEvidenceRegister).values({ ...candidate, entryHash });
+    inserted = await tx.insert(masterEvidenceRegister).values({ ...candidate, entryHash });
   } catch (error) {
     if (!isEvidenceRegisterDuplicateError(error)) throw error;
-    const concurrent = (await db.select().from(masterEvidenceRegister).where(and(
+    const concurrent = (await tx.select().from(masterEvidenceRegister).where(and(
       eq(masterEvidenceRegister.ownerId, ownerId),
       eq(masterEvidenceRegister.registerVersion, registerVersion),
       eq(masterEvidenceRegister.sourceKey, sourceKey),
@@ -849,9 +850,9 @@ export async function registerEvidenceHashReceipt(ownerId: number, receipt: Evid
     throw error;
   }
   const registerRecordId = Number(inserted[0].insertId);
-  const previousHash = await latestForensicHash();
+  const previousHash = (await tx.select({ hash: forensicEvents.hash }).from(forensicEvents).orderBy(desc(forensicEvents.id)).limit(1))[0]?.hash;
   const eventHash = createHash("sha256").update(`${previousHash ?? "GENESIS"}:MASTER_EVIDENCE_HASH_RECEIPT:${registerRecordId}:${receipt.receiptHash}`).digest("hex");
-  const forensicEventId = await appendForensicEvent({
+  const eventInsert = await tx.insert(forensicEvents).values({
     action: "MASTER_EVIDENCE_HASH_RECEIPT_REGISTERED",
     entityType: "master_evidence_register",
     entityId: registerRecordId,
@@ -872,11 +873,13 @@ export async function registerEvidenceHashReceipt(ownerId: number, receipt: Evid
       externalReleaseAuthorized: false,
     },
   });
-  const registerRecord = (await db.select().from(masterEvidenceRegister).where(and(
+  const forensicEventId = Number(eventInsert[0].insertId);
+  const registerRecord = (await tx.select().from(masterEvidenceRegister).where(and(
     eq(masterEvidenceRegister.id, registerRecordId),
     eq(masterEvidenceRegister.ownerId, ownerId),
   )).limit(1))[0];
   return { registerRecord, idempotent: false, forensicEventId, auditHash: eventHash };
+  });
 }
 
 export async function listMasterEvidenceRegisterPage(ownerId: number, filters: { registerVersion?: string; productTrack?: MasterEvidenceProductTrack; recordStatus?: MasterEvidenceRecordStatus; evidenceLabel?: MasterEvidenceLabel; sourceFamily?: string; productLine?: MasterEvidenceProductTrack }, page: number, pageSize: number) {
