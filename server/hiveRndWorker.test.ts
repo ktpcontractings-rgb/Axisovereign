@@ -17,6 +17,7 @@ const m = vi.hoisted(() => ({
   bootstrap: vi.fn(),
   llm: vi.fn(),
   roster: [] as any[],
+  archive: vi.fn(),
 }));
 vi.mock("./_core/sdk", () => ({
   sdk: { authenticateRequest: m.authenticate },
@@ -46,6 +47,7 @@ vi.mock("./autonomyChief", async (original) => ({
   reviewChiefMission: m.review,
   releaseChiefMissionOnError: m.release,
 }));
+vi.mock("./vaultArchival", () => ({ archiveToVault: m.archive }));
 import { runHiveWorker } from "./hiveWorker";
 import { BOARDROOM_LEADER_SLUGS } from "./agentHierarchy";
 import { isClearTransientChiefFailure } from "./autonomyChief";
@@ -139,6 +141,7 @@ describe("scheduled Hive exploration orchestration (offline DB/model doubles, re
     });
     m.sprint.mockResolvedValue(17);
     m.handoff.mockResolvedValue(91);
+    m.archive.mockResolvedValue({ vaultDocumentId: 777, retrievalReference: "vault:777", status: "archived" });
     m.release.mockResolvedValue(undefined);
     m.llm.mockImplementation(async (input) => {
       const specialist = String(input.messages[0].content).includes(
@@ -193,10 +196,19 @@ describe("scheduled Hive exploration orchestration (offline DB/model doubles, re
       toolExecutions: 1,
       generatedSpecialists: 1,
       synthesisGenerated: false,
+      artifactVaultDocumentId: 777,
+      artifactRetrievalReference: "vault:777",
+      artifactArchiveStatus: "archived",
     });
+    expect(m.archive).toHaveBeenCalledWith(expect.objectContaining({
+      ownerId: 1,
+      missionId: 42,
+      sprintId: 17,
+      mimeType: "application/json",
+    }));
     expect(m.bootstrap).not.toHaveBeenCalled();
     expect(m.recordPlan.mock.calls[0][4]).toBe(mission);
-    expect(m.plan).toHaveBeenCalledWith(mission, m.roster, 1);
+    expect(m.plan).toHaveBeenCalledWith(mission, m.roster, 4);
     const handoff = m.handoff.mock.calls
       .map((c) => c[0])
       .find((p) => p.sourceRef === "hive-rnd-artifact:42:1");

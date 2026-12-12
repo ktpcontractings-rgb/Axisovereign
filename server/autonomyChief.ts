@@ -313,17 +313,19 @@ export async function planChiefMission(mission: Mission, roster: HierarchyAgent[
   return validateChiefPlan(plan, roster, limit);
 }
 
-export async function recordChiefPlan(ownerId: number, missionId: number, plan: Plan, sprintId: number, mission: Mission) {
+type SupervisorMissionRef = { phase: string; waveIndex: number; lane: string; missionNamespace: string; openBlockers?: number };
+
+export async function recordChiefPlan(ownerId: number, missionId: number, plan: Plan, sprintId: number, mission: Mission, supervisor?: SupervisorMissionRef) {
   if (mission.ownerId !== ownerId || mission.id !== missionId) throw new Error("Hive R&D plan scope mismatch.");
   const rnd = assertHiveExploration(mission);
   const db = await getDb(); if (!db) throw new Error("Database unavailable");
   const updated = await db.update(autonomyMissions).set({ assignments: plan.tasks, sourceSprintId: sprintId, nextAction: plan.nextAction,
-    evidenceRefs: [...hiveRndReferences(rnd, "running"), { type: "research_sprint", id: sprintId, status: "active_not_validated" }] })
+    evidenceRefs: [...hiveRndReferences(rnd, "running"), { type: "research_sprint", id: sprintId, status: "active_not_validated" }, ...(supervisor ? [{ type: "hive_supervisor_phase", id: supervisor.waveIndex, status: `${supervisor.phase}|${supervisor.lane}|${supervisor.missionNamespace}|${supervisor.openBlockers ?? 0}` }] : [])] })
     .where(and(eq(autonomyMissions.id, missionId), eq(autonomyMissions.ownerId, ownerId), eq(autonomyMissions.state, "active")));
   if (!updated[0].affectedRows) throw new Error("Chief work order no longer active; assignments were not recorded.");
 }
 
-export async function reviewChiefMission(input: { mission: Mission; sprintId: number; sessionId: number; runHash: string; artifactHash?: string; artifactOutcome?: "exploratory_result" | "failed_iteration"; results: Array<{ slug: string; generated: boolean; content: string; toolReceipts?: Array<Pick<ApprovedToolReceipt, "executed"> & Partial<ApprovedToolReceipt>> }> }) {
+export async function reviewChiefMission(input: { mission: Mission; sprintId: number; sessionId: number; runHash: string; artifactHash?: string; artifactOutcome?: "exploratory_result" | "failed_iteration"; results: Array<{ slug: string; generated: boolean; content: string; toolReceipts?: Array<Pick<ApprovedToolReceipt, "executed"> & Partial<ApprovedToolReceipt>> }>; supervisor?: SupervisorMissionRef }) {
   const { mission } = input;
   assertHiveExploration(mission);
   const observed = input.results.filter(r => r.generated);
@@ -360,7 +362,7 @@ export async function reviewChiefMission(input: { mission: Mission; sprintId: nu
   const db = await getDb(); if (!db) throw new Error("Database unavailable");
   const updated = await db.update(autonomyMissions).set({ state: status, nextAction, blocker,
     lastReport: review.observed, lastRunHash: input.runHash, leaseExpiresAt: null, runCount: mission.runCount + 1,
-    evidenceRefs: [...hiveRndReferences(rndReview.context, rndReview.state, input.artifactHash, input.artifactOutcome), { type: "research_sprint", id: input.sprintId, status: "internal_analysis" }, { type: "boardroom_session", id: input.sessionId, status: "internal_analysis" }, { type: "run_hash", sha256: input.runHash, status: "integrity_only" }] })
+    evidenceRefs: [...hiveRndReferences(rndReview.context, rndReview.state, input.artifactHash, input.artifactOutcome), { type: "research_sprint", id: input.sprintId, status: "internal_analysis" }, { type: "boardroom_session", id: input.sessionId, status: "internal_analysis" }, { type: "run_hash", sha256: input.runHash, status: "integrity_only" }, ...(input.supervisor ? [{ type: "hive_supervisor_phase", id: input.supervisor.waveIndex, status: `${input.supervisor.phase}|${input.supervisor.lane}|${input.supervisor.missionNamespace}|${input.supervisor.openBlockers ?? 0}` }] : [])] })
     .where(and(eq(autonomyMissions.id, mission.id), eq(autonomyMissions.ownerId, mission.ownerId), eq(autonomyMissions.state, "active")));
     if (!updated[0].affectedRows) throw new Error("Mission was not active; review was not recorded.");
   try {

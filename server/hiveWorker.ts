@@ -1,4 +1,5 @@
 import type { Request, Response } from "express";
+import { readFile } from "node:fs/promises";
 import { and, eq } from "drizzle-orm";
 import { users, autonomyMissions, agents } from "../drizzle/schema";
 import { createHash } from "crypto";
@@ -12,15 +13,18 @@ import { AGENT_OPERATING_CHARTER } from "./agentOperatingCharter";
 import { CHIEF_SLUG, claimChiefMission, determineEvidenceReferralSlugs, planChiefMission, recordChiefPlan, releaseChiefMissionOnError, reviewChiefMission, type Mission, isClearTransientChiefFailure } from "./autonomyChief";
 
 import { assertHiveExploration, buildHiveExploratoryArtifact, HIVE_EXPLORATION_DIRECTIVE, hiveRndReferences } from "./hiveRndRuntime";
+import { archiveToVault } from "./vaultArchival";
+import { inferHiveLane, initialHiveSupervisorState } from "./hiveSupervisor";
 
 const MAX_OBJECTIVE_LENGTH = 6000;
 const SPECIALIST_MODEL = "gpt-5-mini";
 const LEADER_MODEL = "claude-haiku-4-5";
-// Heartbeat callbacks have a bounded execution window. One specialist plus
-// its assigned department leader and SIGMA still produces a complete,
-// attributable research packet while allowing the next scheduled cycle to
-// rotate to another specialist instead of timing out mid-mission.
-const SCHEDULED_MAX_SPECIALISTS_PER_RUN = 1;
+const OWNER_LATTICE_WORKSHEET = "/home/ubuntu/hive-cc-recovery/docs/axi-150001-lattice-candidate-parameterization-v0.1-20261211.md";
+// Heartbeat callbacks have a bounded execution window. The focused runtime
+// uses one four-agent lane-bounded specialist wave per callback. Department
+// and SIGMA review remain on the explicit owner-triggered path until their
+// persisted continuation phases are deployed.
+const SCHEDULED_MAX_SPECIALISTS_PER_RUN = 4;
 type ActiveAgent = Awaited<ReturnType<typeof getRecoveredAgents>>[number];
 type WorkerResult = { slug: string; name: string; content: string; generated: boolean; model: string; leaderSlug?: BoardroomLeaderSlug; toolReceipts: ApprovedToolReceipt[] };
 
@@ -99,6 +103,18 @@ function evidenceRecoveryInstructions(objective: string, task: string, activeAge
   return instructions.join("\n");
 }
 
+async function readBoundedOwnerWorksheet(objective: string, task: string) {
+  const combined = `${objective}\n${task}`;
+  if (!combined.includes(OWNER_LATTICE_WORKSHEET)) return "";
+  try {
+    const source = await readFile(OWNER_LATTICE_WORKSHEET, "utf8");
+    if (source.length > 80_000) return "Owner worksheet was present but exceeded the bounded prompt limit; do not infer its contents.";
+    return `Owner-provided local worksheet bytes retrieved by the Hive runner (source path: ${OWNER_LATTICE_WORKSHEET}). Treat this as declared planning input, not independent evidence:\n--- BEGIN WORKSHEET ---\n${source}\n--- END WORKSHEET ---`;
+  } catch {
+    return "The referenced owner-provided local worksheet was not readable by the Hive runner; do not infer its contents.";
+  }
+}
+
 export async function runHiveWorker(req: Request, res: Response) {
   try {
     const user = await sdk.authenticateRequest(req);
@@ -144,6 +160,7 @@ async function runHiveWorkerCycle(job: NonNullable<Awaited<ReturnType<typeof get
     const mission = claimedMission;
     const rnd = assertHiveExploration(mission);
     const objective = (mission.nextAction || mission.objective).slice(0, MAX_OBJECTIVE_LENGTH);
+    const supervisorState = { ...initialHiveSupervisorState({ lane: inferHiveLane(objective), missionNamespace: `hive:${job.ownerId}:${mission.id}` }), phase: "specialist_wave" as const };
     const db = await getDb();
     if (!db) throw new Error("Database unavailable");
     const activeAgents = await db.select().from(agents).where(eq(agents.status, "active"));
@@ -169,7 +186,7 @@ async function runHiveWorkerCycle(job: NonNullable<Awaited<ReturnType<typeof get
       sprintHash,
       createdBy: job.ownerId,
     });
-    await recordChiefPlan(job.ownerId, mission.id, plan, sprintId, mission);
+    await recordChiefPlan(job.ownerId, mission.id, plan, sprintId, mission, { ...supervisorState, openBlockers: supervisorState.openBlockers.length });
     await appendMessage({ sessionId: session.id, role: "system", content: `[Chief of Autonomy · work order ${mission.id}] Internal specialist cycle started. Objective: ${objective}. Research sprint ${sprintId} opened for evidence review. Assigned: ${plan.tasks.map(task => task.agentSlug).join(", ")}. No external actions authorized.` });
 
     const leaders = BOARDROOM_LEADER_SLUGS.map(slug => activeAgents.find(agent => agent.slug === slug)).filter((agent): agent is ActiveAgent => Boolean(agent));
@@ -180,13 +197,14 @@ async function runHiveWorkerCycle(job: NonNullable<Awaited<ReturnType<typeof get
 
     const specialistResults: WorkerResult[] = await Promise.all(specialistAssignments.map(async ({ agent, leaderSlug, task }) => {
       const routing = determineEvidenceReferralSlugs(`${objective} ${task.task}`, activeAgents);
-      const workOrder = JSON.stringify({ missionId: mission.id, task: task.task, evidenceRequired: task.evidenceRequired, dependency: plan.dependency, routing, rockyRequiredForArtifacts: true, status: "assigned-not-completed" });
+      const workOrder = JSON.stringify({ missionId: mission.id, task: task.task, evidenceRequired: task.evidenceRequired, dependency: plan.dependency, routing, rockyRequiredForArtifacts: true, supervisor: supervisorState, lane: supervisorState.lane, leaderSlug, status: "assigned-not-completed" });
       await createAgentCollaborationHandoff({ ownerId: job.ownerId, sessionId: session.id, fromAgentSlug: CHIEF_SLUG, toAgentSlug: agent.slug, collaborationType: "handoff", objective: task.task, packet: workOrder, status: "accepted", handoffHash: createHash("sha256").update(workOrder).digest("hex"), sourceRef: `autonomy-mission:${mission.id}:sprint:${sprintId}` });
       let content = `Agent ${agent.slug} unavailable; no finding was generated.`;
       let generated = false;
       let model = SPECIALIST_MODEL;
       let toolReceipts: ApprovedToolReceipt[] = [];
       try {
+        const localWorksheet = await readBoundedOwnerWorksheet(objective, task.task);
         const result = await runWorkerAgent({
           agent,
           userId: job.ownerId,
@@ -196,7 +214,7 @@ async function runHiveWorkerCycle(job: NonNullable<Awaited<ReturnType<typeof get
           maxTokens: Math.min(Math.max(job.maxTokensPerAgent, 256), 650),
           messages: [
             { role: "system", content: `${agentPrompt(agent, buildHistoricalAgentContext(memoryRows, agent.id), ledgerContexts.get(agent.slug) ?? "", activeAgents)}\n\nWork silently and independently. Return an internal packet for ${leaderSlug}: analysis performed, evidence used, uncertainties, referrals, and the next bounded R&D action.` },
-            { role: "user", content: `Mission objective: ${objective}\nYour assigned task: ${task.task}\nEvidence needed: ${task.evidenceRequired}\nDependency: ${plan.dependency}\n\n${evidenceRecoveryInstructions(objective, task.task, activeAgents)}` },
+            { role: "user", content: `Mission objective: ${objective}\nYour assigned task: ${task.task}\nEvidence needed: ${task.evidenceRequired}\nDependency: ${plan.dependency}\n\n${evidenceRecoveryInstructions(objective, task.task, activeAgents)}\n\n${localWorksheet}` },
           ],
         });
         content = result.content;
@@ -284,18 +302,31 @@ async function runHiveWorkerCycle(job: NonNullable<Awaited<ReturnType<typeof get
 
     const allResults = [...specialistResults, ...leaderResults, ...(sigma ? [{ slug: sigma.slug, name: sigma.name, content: synthesis, generated: synthesisGenerated, model: synthesisModel, toolReceipts: synthesisToolReceipts }] : [])];
     const runHash = hashRun(job.id, objective, allResults.map(result => ({ slug: result.slug, content: result.content })).sort((a, b) => a.slug.localeCompare(b.slug)));
-    const packet = JSON.stringify({ objective, missionId: mission.id, sprintId, sessionId: session.id, results: allResults });
+    const packet = JSON.stringify({ objective, missionId: mission.id, sprintId, sessionId: session.id, supervisor: supervisorState, results: allResults });
     const generatedSpecialists = specialistResults.filter(result => result.generated).length;
     const artifact = generatedSpecialists ? buildHiveExploratoryArtifact({ mission, sprintId, sessionId: session.id, packet, models: allResults.map(result => result.model), generatedSpecialists }) : null;
     const artifactHash = artifact?.artifactHash ?? createHash("sha256").update(packet).digest("hex");
     const artifactOutcome = artifact ? "exploratory_result" : "failed_iteration";
     const artifactPacket = JSON.stringify({ contract: "axi-rnd-lanes/1", outcome: artifactOutcome, artifact, packet });
+    const archive = await archiveToVault({
+      ownerId: job.ownerId,
+      bytes: Buffer.from(artifactPacket),
+      fileName: `hive-rnd-mission-${mission.id}-run-${mission.runCount + 1}.json`,
+      mimeType: "application/json",
+      classification: "internal",
+      archiveReason: artifact ? "owner-scoped Hive exploratory R&D artifact packet" : "owner-scoped Hive failure packet and tool-receipt custody record",
+      missionId: mission.id,
+      sprintId,
+      sourceRef: `hive-rnd-artifact:${mission.id}:${mission.runCount + 1}`,
+      metadata: { artifactOutcome, generatedSpecialists, evidenceStatus: "internal-analysis-not-qualified-validation" },
+    });
     const artifactHandoffId = await createAgentCollaborationHandoff({ ownerId: job.ownerId, sessionId: session.id, fromAgentSlug: CHIEF_SLUG, toAgentSlug: "sigma", collaborationType: "handoff", objective: objective.slice(0, 6000), packet: artifactPacket, status: artifact ? "completed" : "blocked", handoffHash: createHash("sha256").update(artifactPacket).digest("hex"), sourceRef: `hive-rnd-artifact:${mission.id}:${mission.runCount + 1}` });
     if (!allResults.some(result => result.generated)) {
       const anyToolAttempted = allResults.some(result => result.toolReceipts.some(receipt => receipt.executed));
       throw new Error(!anyToolAttempted && specialistResults.every(result => isClearTransientChiefFailure(result.content)) ? "Managed model service unavailable; failure packet recorded, no finding generated." : "No agent report generated; failure packet and actual tool receipts recorded. Inspect outcomes before retrying.");
     }
-    const chiefReview = await reviewChiefMission({ mission, sprintId, sessionId: session.id, runHash, artifactHash, artifactOutcome, results: allResults });
+    const persistedSupervisorState = { ...supervisorState, phase: scheduledCycle ? "department_review" as const : "sigma_reconciliation" as const };
+    const chiefReview = await reviewChiefMission({ mission, sprintId, sessionId: session.id, runHash, artifactHash, artifactOutcome, results: allResults, supervisor: { ...persistedSupervisorState, openBlockers: persistedSupervisorState.openBlockers.length } });
     claimedMission = null;
     if (generatedSpecialists) await updateResearchSprintState({ id: sprintId, reviewState: "completed", completedAt: new Date() });
     await appendMessage({ sessionId: session.id, role: "system", content: `[Chief of Autonomy · work order ${mission.id}] ${chiefReview.status === "queued" ? "Next internal action queued for the next scheduled cycle" : chiefReview.status === "review" ? "Owner/qualified review required" : chiefReview.status === "completed" ? "Internal research work order completed; no technical validation or release implied" : "Blocked pending evidence or service restoration"}. Observed: ${chiefReview.observed.slice(0, 800)}. Next: ${chiefReview.nextAction.slice(0, 600)}. No external action was performed.` });
@@ -315,7 +346,7 @@ async function runHiveWorkerCycle(job: NonNullable<Awaited<ReturnType<typeof get
 
     const summary = `Chief mission ${mission.id}: ${chiefReview.status}. ${generatedSpecialists}/${specialistResults.length} independent specialists produced internal packets; ${leaderResults.filter(result => result.generated).length}/4 department leaders reported; SIGMA synthesis ${synthesisGenerated ? "generated" : "unavailable"}. Next: ${chiefReview.nextAction.slice(0, 180)}`;
     await recordHiveWorkerRun({ id: job.id, lastRunAt: startedAt, lastRunHash: runHash, lastRunSummary: summary });
-    return res.status(200).json({ ok: true, runHash, missionId: mission.id, missionState: chiefReview.status, lane: chiefReview.lane, rndState: chiefReview.rndState, artifactHandoffId, artifactHash, artifactOutcome, sprintId, toolExecutions: allResults.flatMap(result => result.toolReceipts).filter(receipt => receipt.executed && receipt.ok).length, specialistCount: specialistResults.length, generatedSpecialists, leaderReports: leaderResults.length, synthesisGenerated, sessionId: session.id });
+    return res.status(200).json({ ok: true, runHash, missionId: mission.id, missionState: chiefReview.status, lane: chiefReview.lane, rndState: chiefReview.rndState, artifactHandoffId, artifactHash, artifactOutcome, artifactVaultDocumentId: archive.vaultDocumentId, artifactRetrievalReference: archive.retrievalReference, artifactArchiveStatus: archive.status, sprintId, toolExecutions: allResults.flatMap(result => result.toolReceipts).filter(receipt => receipt.executed && receipt.ok).length, specialistCount: specialistResults.length, generatedSpecialists, leaderReports: leaderResults.length, synthesisGenerated, sessionId: session.id });
   } catch (error) {
     if (claimedMission) await releaseChiefMissionOnError(claimedMission, error).catch(releaseError => console.error("[Hive worker] mission release failed", releaseError));
     console.error("[Hive worker] callback failed", error);
