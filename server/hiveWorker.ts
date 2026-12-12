@@ -14,7 +14,7 @@ import { CHIEF_SLUG, claimChiefMission, determineEvidenceReferralSlugs, planChie
 
 import { assertHiveExploration, buildHiveExploratoryArtifact, HIVE_EXPLORATION_DIRECTIVE, hiveRndReferences } from "./hiveRndRuntime";
 import { archiveToVault } from "./vaultArchival";
-import { inferHiveLane, initialHiveSupervisorState } from "./hiveSupervisor";
+import { buildSupervisorSummon, classifyBlocker, inferHiveLane, initialHiveSupervisorState, selectSummonAgent } from "./hiveSupervisor";
 
 const MAX_OBJECTIVE_LENGTH = 6000;
 const SPECIALIST_MODEL = "gpt-5-mini";
@@ -302,6 +302,15 @@ async function runHiveWorkerCycle(job: NonNullable<Awaited<ReturnType<typeof get
 
     const allResults = [...specialistResults, ...leaderResults, ...(sigma ? [{ slug: sigma.slug, name: sigma.name, content: synthesis, generated: synthesisGenerated, model: synthesisModel, toolReceipts: synthesisToolReceipts }] : [])];
     const runHash = hashRun(job.id, objective, allResults.map(result => ({ slug: result.slug, content: result.content })).sort((a, b) => a.slug.localeCompare(b.slug)));
+    const blockedSpecialists = specialistResults.filter(result => !result.generated);
+    await Promise.all(blockedSpecialists.map(async result => {
+      const blocker = classifyBlocker({ blocker: result.content, agentSlug: result.slug, lane: supervisorState.lane });
+      const requestedAgentSlug = selectSummonAgent({ blockerClass: blocker.class, lane: supervisorState.lane, activeRoster: activeAgents });
+      if (!requestedAgentSlug || blocker.class === "protected-action") return;
+      const summon = buildSupervisorSummon({ missionId: mission.id, runHash, blocker: result.content.slice(0, 700), blockerClass: blocker.class, requiredLane: blocker.requiredLane, requestedAgentSlug, sourceReferences: [{ type: "autonomy_mission", id: mission.id, status: "owner_scoped" }, { type: "research_sprint", id: sprintId, status: "internal_analysis" }] });
+      const packet = JSON.stringify(summon);
+      await createAgentCollaborationHandoff({ ownerId: job.ownerId, sessionId: session.id, fromAgentSlug: CHIEF_SLUG, toAgentSlug: requestedAgentSlug, collaborationType: "summon", objective: `Unblock Hive mission ${mission.id}: ${result.slug}`, packet, status: "accepted", handoffHash: createHash("sha256").update(packet).digest("hex"), sourceRef: `autonomy-mission:${mission.id}:summon:${runHash}` });
+    }));
     const packet = JSON.stringify({ objective, missionId: mission.id, sprintId, sessionId: session.id, supervisor: supervisorState, results: allResults });
     const generatedSpecialists = specialistResults.filter(result => result.generated).length;
     const artifact = generatedSpecialists ? buildHiveExploratoryArtifact({ mission, sprintId, sessionId: session.id, packet, models: allResults.map(result => result.model), generatedSpecialists }) : null;
@@ -325,8 +334,8 @@ async function runHiveWorkerCycle(job: NonNullable<Awaited<ReturnType<typeof get
       const anyToolAttempted = allResults.some(result => result.toolReceipts.some(receipt => receipt.executed));
       throw new Error(!anyToolAttempted && specialistResults.every(result => isClearTransientChiefFailure(result.content)) ? "Managed model service unavailable; failure packet recorded, no finding generated." : "No agent report generated; failure packet and actual tool receipts recorded. Inspect outcomes before retrying.");
     }
-    const persistedSupervisorState = { ...supervisorState, phase: scheduledCycle ? "department_review" as const : "sigma_reconciliation" as const };
-    const chiefReview = await reviewChiefMission({ mission, sprintId, sessionId: session.id, runHash, artifactHash, artifactOutcome, results: allResults, supervisor: { ...persistedSupervisorState, openBlockers: persistedSupervisorState.openBlockers.length } });
+    const persistedSupervisorState = { ...supervisorState, phase: scheduledCycle ? (blockedSpecialists.length ? "blocker_triage" as const : "department_review" as const) : "sigma_reconciliation" as const, openBlockers: blockedSpecialists.length };
+    const chiefReview = await reviewChiefMission({ mission, sprintId, sessionId: session.id, runHash, artifactHash, artifactOutcome, results: allResults, supervisor: { ...persistedSupervisorState, openBlockers: persistedSupervisorState.openBlockers } });
     claimedMission = null;
     if (generatedSpecialists) await updateResearchSprintState({ id: sprintId, reviewState: "completed", completedAt: new Date() });
     await appendMessage({ sessionId: session.id, role: "system", content: `[Chief of Autonomy · work order ${mission.id}] ${chiefReview.status === "queued" ? "Next internal action queued for the next scheduled cycle" : chiefReview.status === "review" ? "Owner/qualified review required" : chiefReview.status === "completed" ? "Internal research work order completed; no technical validation or release implied" : "Blocked pending evidence or service restoration"}. Observed: ${chiefReview.observed.slice(0, 800)}. Next: ${chiefReview.nextAction.slice(0, 600)}. No external action was performed.` });
