@@ -31,13 +31,13 @@ export function boundedEvidenceLimit(value: unknown) {
     : MAX_PER_SOURCE;
 }
 
-export function evidenceExcerpt(value: string | null | undefined) {
+export function evidenceExcerpt(value: string | null | undefined, maxLength = MAX_EXCERPT) {
   if (!value) return null;
   // The Root implementation is not an allowed output of this retrieval tool.
   if (/dynamic[\s_-]*root/i.test(value)) return "[Protected Dynamic Root text withheld; ask the authorized engineering workflow for a derived, non-disclosing result.]";
   return value.replace(/-----BEGIN [^-]+PRIVATE KEY-----[\s\S]*?-----END [^-]+PRIVATE KEY-----/g, "[PRIVATE KEY WITHHELD]")
     .replace(/\b(?:sk|pk)_[a-zA-Z0-9_-]{16,}/g, "[CREDENTIAL WITHHELD]")
-    .replace(/\s+/g, " ").trim().slice(0, MAX_EXCERPT);
+    .replace(/\s+/g, " ").trim().slice(0, Math.min(Math.max(maxLength, 1), 4_000));
 }
 
 function pattern(query: string) {

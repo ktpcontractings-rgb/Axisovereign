@@ -23,6 +23,18 @@ const MAX_TOOL_ROUNDS = 2;
 const MAX_LICENSE_TEXT = 4_000;
 const MAX_QUERY_LENGTH = 240;
 
+/**
+ * A scheduled owner Hive cycle has a durable Boardroom session, but the
+ * Chairman does not need to keep the visible Boardroom page open. This is
+ * not a general bypass: the existing active worker, owner scope, caller
+ * identity, rate limits, and audit writes still gate every Rocky operation.
+ */
+async function hasOwnerHiveRelay(userId: number, session: { id: number } | null | undefined) {
+  if (!session) return false;
+  const worker = await getHiveWorkerJobByOwner(userId);
+  return worker?.ownerId === userId && worker.status === "active" && Boolean(worker.scheduleCronTaskUid);
+}
+
 export const APPROVED_AGENT_TOOLS = [
   {
     type: "function",
@@ -167,10 +179,12 @@ export const APPROVED_AGENT_TOOLS = [
     type: "function",
     function: {
       name: "request_rocky_artifact_review",
-      description: "Ask Rocky to retrieve an owner-managed Vault document by numeric ID, recompute SHA-256 from actual bytes and return a bounded PDF page/DOCX/text excerpt, local STL geometry metrics, or ZIP inventory with member hashes and bounded local member reviews. ZIP contents are never executed or extracted to the filesystem; nested archives and protected contents stay withheld. These results do not establish units, design mapping, printability, FEA or performance qualification. First use file search if the ID is unknown.",
+      description: "Ask Rocky to retrieve an owner-managed Vault document by numeric ID, recompute SHA-256 from actual bytes and return a bounded PDF page or repeatable text/DOCX chunk, local STL geometry metrics, or ZIP inventory with member hashes and bounded local member reviews. ZIP contents are never executed or extracted to the filesystem; nested archives and protected contents stay withheld. These results do not establish units, design mapping, printability, FEA or performance qualification. First use file search if the ID is unknown.",
       parameters: { type: "object", properties: {
         documentId: { type: "integer", minimum: 1 },
         page: { type: "integer", minimum: 1, maximum: 1000 },
+        chunk: { type: "integer", minimum: 1, maximum: 64, description: "For text or DOCX only: 1-based bounded content chunk. Repeat requests to cover a larger artifact." },
+        chunkSize: { type: "integer", minimum: 600, maximum: 3500, description: "For text or DOCX only: bounded characters per returned chunk; use a smaller value when the receiving packet has a tight response budget." },
         reason: { type: "string", description: "The internal team's specific evidence need, without secrets." },
       }, required: ["documentId", "reason"], additionalProperties: false },
     },
@@ -179,9 +193,9 @@ export const APPROVED_AGENT_TOOLS = [
     type: "function",
     function: {
       name: "retrieve_vault_artifact",
-      description: "Rocky only: retrieve actual owner-managed Vault bytes server-side, recompute SHA-256, and return bounded PDF/DOCX/text excerpts, STL geometry metrics or ZIP member inventory/hashes with bounded local reviews. ZIP input/expanded bytes and member count are bounded; no filesystem extraction, code execution or nested expansion. No raw mesh coordinates, storage keys, URLs or raw bytes are returned. Units, design identity and qualification remain separate; historical metadata-only records cannot be retrieved.",
+      description: "Rocky only: retrieve actual owner-managed Vault bytes server-side, recompute SHA-256, and return bounded PDF/DOCX/text excerpts (with repeatable text chunks), STL geometry metrics or ZIP member inventory/hashes with bounded local reviews. ZIP input/expanded bytes and member count are bounded; no filesystem extraction, code execution or nested expansion. No raw mesh coordinates, storage keys, URLs or raw bytes are returned. Units, design identity and qualification remain separate; historical metadata-only records cannot be retrieved.",
       parameters: { type: "object", properties: {
-        documentId: { type: "integer", minimum: 1 }, page: { type: "integer", minimum: 1, maximum: 1000 },
+          documentId: { type: "integer", minimum: 1 }, page: { type: "integer", minimum: 1, maximum: 1000 }, chunk: { type: "integer", minimum: 1, maximum: 64 }, chunkSize: { type: "integer", minimum: 600, maximum: 3500 },
       }, required: ["documentId"], additionalProperties: false },
     },
   },
@@ -923,7 +937,8 @@ export async function executeApprovedTool(agentSlug: string, userId: number, cal
       return { ok: false, tool: name, error: "Provide a device, exact indexed path, valid page, and non-protected reason." };
     const session = Number.isSafeInteger(sessionId) && sessionId! > 0 ? await getOwnedSession(sessionId!, userId) : null;
     const caller = (await getRecoveredAgents()).find(agent => agent.slug === agentSlug && agent.status === "active");
-    if (!session?.isActive || !caller) return { ok: false, tool: name, error: "Active owner consultation required." };
+    const persistentRelay = await hasOwnerHiveRelay(userId, session);
+    if (!session || (!session.isActive && !persistentRelay) || !caller) return { ok: false, tool: name, error: "Active owner consultation or an authorized Hive relay is required." };
     const delegated = agentSlug !== "research-retrieval-agent";
     let requestHandoffId: number | null = null;
     if (delegated) {
@@ -959,19 +974,24 @@ export async function executeApprovedTool(agentSlug: string, userId: number, cal
     try { args = JSON.parse(call.function?.arguments || "{}"); } catch { return { ok: false, tool: name, error: "Malformed artifact review request." }; }
     const documentId = args.documentId;
     const page = args.page;
+    const chunk = args.chunk;
+    const chunkSize = args.chunkSize;
     const reason = typeof args.reason === "string" ? args.reason.trim() : "";
     const delegated = name === "request_rocky_artifact_review";
     if (!Number.isSafeInteger(documentId) || (documentId as number) < 1 ||
         (page !== undefined && (!Number.isSafeInteger(page) || (page as number) < 1 || (page as number) > 1000)) ||
+        (chunk !== undefined && (!Number.isSafeInteger(chunk) || (chunk as number) < 1 || (chunk as number) > 64)) ||
+        (chunkSize !== undefined && (!Number.isSafeInteger(chunkSize) || (chunkSize as number) < 600 || (chunkSize as number) > 3500)) ||
         (delegated && (reason.length < 5 || reason.length > 400 || /dynamic\s+root|api[_ -]?key|private[_ -]?key|secret/i.test(reason))))
       return { ok: false, tool: name, error: "Provide a valid Vault document ID, PDF page, and bounded non-protected reason." };
     const session = Number.isSafeInteger(sessionId) && sessionId! > 0 ? await getOwnedSession(sessionId!, userId) : null;
     const caller = delegated ? (await getRecoveredAgents()).find(agent => agent.slug === agentSlug && agent.status === "active") : null;
-    if (!session?.isActive || (delegated ? !caller || agentSlug === "research-retrieval-agent" : agentSlug !== "research-retrieval-agent"))
+    const persistentRelay = await hasOwnerHiveRelay(userId, session);
+    if (!session || ((!session.isActive && !persistentRelay)) || (delegated ? !caller || agentSlug === "research-retrieval-agent" : agentSlug !== "research-retrieval-agent"))
       return { ok: false, tool: name, error: "Only Rocky or an active agent asking Rocky within an owner consultation can inspect a Vault object." };
     let requestHandoffId: number | null = null;
     if (delegated) {
-      const packet = JSON.stringify({ documentId, page: page ?? 1, reason, boundary: "managed-owner-vault-bytes-only" });
+      const packet = JSON.stringify({ documentId, page: page ?? 1, chunk: chunk ?? 1, chunkSize: chunkSize ?? 3500, reason, boundary: "managed-owner-vault-bytes-only" });
       requestHandoffId = await createAgentCollaborationHandoff({ ownerId: userId, sessionId: session.id,
         fromAgentSlug: agentSlug, toAgentSlug: "research-retrieval-agent", collaborationType: "handoff",
         objective: `Inspect managed Vault artifact ${documentId}`, packet, status: "proposed",
@@ -982,7 +1002,7 @@ export async function executeApprovedTool(agentSlug: string, userId: number, cal
     try {
       result = { ok: true, tool: name, authorization: "owner-scoped-audited-rocky-byte-review",
         review: await reviewOwnedVaultArtifact({ ownerId: userId, sessionId: session.id, agentSlug: "research-retrieval-agent",
-          documentId: documentId as number, page: page as number | undefined }) };
+          documentId: documentId as number, page: page as number | undefined, chunk: chunk as number | undefined, chunkSize: chunkSize as number | undefined }) };
       handoffStatus = "completed";
     } catch (error) {
       result = { ok: false, tool: name, documentId, page: page ?? 1,
@@ -1069,7 +1089,8 @@ export async function executeApprovedTool(agentSlug: string, userId: number, cal
       return { ok: false, tool: name, error: "Provide a specific research keyword and bounded non-protected reason." };
     const session = Number.isSafeInteger(sessionId) && sessionId! > 0 ? await getOwnedSession(sessionId!, userId) : null;
     const caller = (await getRecoveredAgents()).find(agent => agent.slug === agentSlug && agent.status === "active");
-    if (!session?.isActive || !caller || agentSlug === "research-retrieval-agent" ||
+    const persistentRelay = await hasOwnerHiveRelay(userId, session);
+    if (!session || (!session.isActive && !persistentRelay) || !caller || agentSlug === "research-retrieval-agent" ||
         !consumeLedgerRateLimit(userId, agentSlug) || !consumeLedgerRateLimit(userId, "research-retrieval-agent"))
       return { ok: false, tool: name, error: "Only another active agent in an owner consultation may ask Rocky for bounded research." };
     const requestPacket = JSON.stringify({ keyword, reason, boundary: "bounded-owner-database-leads-no-ledger-or-direct-permission" });
@@ -1202,7 +1223,8 @@ export async function executeApprovedTool(agentSlug: string, userId: number, cal
     const session = Number.isSafeInteger(sessionId) && sessionId! > 0 ? await getOwnedSession(sessionId!, userId) : null;
     const auditBase = { requestId, userId, conversationId: session?.id ?? 0, agentSlug,
       operation: "phone.search", targetRecordId: null, targetArtifactId: null };
-    if (agentSlug !== "research-retrieval-agent" || !session?.isActive || !consumeLedgerRateLimit(userId, agentSlug)) {
+    const persistentRelay = await hasOwnerHiveRelay(userId, session);
+    if (agentSlug !== "research-retrieval-agent" || !session || (!session.isActive && !persistentRelay) || !consumeLedgerRateLimit(userId, agentSlug)) {
       await appendLedgerAccessAudit({ ...auditBase, decision: "denied", reasonCode: "rocky_active_owner_session_required", retrievedCount: 0, latencyMs: 0 });
       return { ok: false, tool: name, error: "Phone search requires Rocky, an active owner Boardroom session, and available quota." };
     }
@@ -1222,7 +1244,8 @@ export async function executeApprovedTool(agentSlug: string, userId: number, cal
   if (name === "search_company_database") {
     const requestId = randomUUID();
     const session = Number.isSafeInteger(sessionId) && sessionId! > 0 ? await getOwnedSession(sessionId!, userId) : null;
-    const allowed = agentSlug === "research-retrieval-agent" && Boolean(session?.isActive) && consumeLedgerRateLimit(userId, agentSlug);
+    const persistentRelay = await hasOwnerHiveRelay(userId, session);
+    const allowed = agentSlug === "research-retrieval-agent" && Boolean(session && (session.isActive || persistentRelay)) && consumeLedgerRateLimit(userId, agentSlug);
     const auditBase = { requestId, userId, conversationId: session?.id ?? 0, agentSlug,
       operation: "research.database.search", targetRecordId: null, targetArtifactId: null };
     if (!allowed) {

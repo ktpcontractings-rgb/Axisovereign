@@ -1,0 +1,81 @@
+{
+  "recordType": "independent-planning-provenance-record",
+  "recordId": "AXI-150001-DENSITY-PLANNING-20261211-01",
+  "createdAt": "2026-12-11",
+  "scope": "EOS M290 three-relative-density by two-orientation staging matrix",
+  "status": "PROVISIONAL_EXPLORATORY_NOT_ACCEPTED",
+  "sourceManifest": {
+    "inputFile": "docs/axi-150001-eos-m290-build-matrix-orientations.csv",
+    "priorSha256": "71e531567f51ee7867d1e21e1504b7eb372f3799358baa8783e40fc037a0c5cc",
+    "updatedSha256": "082e50e9374e6879f3fd14d33412e15960519b2e7d74e87094439170623be831",
+    "baselineId": "AXI-150001-NEW-DESIGN-001",
+    "baselineRevision": "INTAKE-0.1",
+    "orientationSourceArtifactSha256": "8a74834f1aac11f1d254d542264794d5a46805b2ea315a9128a7d0e2df71cf25"
+  },
+  "authorityAndBasis": {
+    "assignmentAuthority": "Owner-directed internal planning update",
+    "basis": [
+      "Three factor levels were required by the existing 3x2 exploratory matrix.",
+      "20%, 35%, and 50% provide a simple low/mid/high planning span.",
+      "The approximately 35% value was previously recorded as historical context and is retained only as the provisional middle value."
+    ],
+    "notBasedOn": [
+      "No recovered authoritative EOS M290 build file",
+      "No EOSPRINT native job",
+      "No qualified geometry",
+      "No material certificate or powder-lot record",
+      "No FEA or physical measurement"
+    ]
+  },
+  "assignments": [
+    {
+      "relativeDensityLevel": "RD-L",
+      "plannedRelativeDensityPercent": 20,
+      "conditions": ["RD-L/O-1", "RD-L/O-2"]
+    },
+    {
+      "relativeDensityLevel": "RD-M",
+      "plannedRelativeDensityPercent": 35,
+      "conditions": ["RD-M/O-1", "RD-M/O-2"]
+    },
+    {
+      "relativeDensityLevel": "RD-H",
+      "plannedRelativeDensityPercent": 50,
+      "conditions": ["RD-H/O-1", "RD-H/O-2"]
+    }
+  ],
+  "changeDescription": {
+    "changedField": "planned_relative_density_percent",
+    "rowsChanged": 6,
+    "previousValue": "blank",
+    "newValuesByLevel": {
+      "RD-L": 20,
+      "RD-M": 35,
+      "RD-H": 50
+    }
+  },
+  "validationPerformed": {
+    "rowCount": 6,
+    "expectedConditionIds": [
+      "RD-L/O-1",
+      "RD-L/O-2",
+      "RD-M/O-1",
+      "RD-M/O-2",
+      "RD-H/O-1",
+      "RD-H/O-2"
+    ],
+    "duplicateConditionIds": false,
+    "densityValuesNumericAndInRange": true,
+    "orientationRowsPreserved": true,
+    "eosprintImportStatusPreserved": "STAGING_ONLY",
+    "reviewStatusPreserved": "PROPOSED_NOT_ACCEPTED"
+  },
+  "limitations": [
+    "These are planning assumptions, not measured relative-density values.",
+    "They are not selected material or process parameters.",
+    "They do not establish geometry, topology, manufacturability, strength, fatigue life, or qualification.",
+    "They do not authorize EOSPRINT native-job creation, fabrication, machine operation, FEA, or release.",
+    "The values require lattice, additive-manufacturing, and quality review before any downstream use."
+  ],
+  "requiredNextReview": "Confirm the density definition, calculation method, tolerance, geometry basis, and design rationale for each level before the matrix can advance beyond PROPOSED_NOT_ACCEPTED."
+}

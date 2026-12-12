@@ -1,6 +1,7 @@
 package com.axisovereign.rocky;
 
 import android.app.Activity;
+import android.Manifest;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -8,6 +9,7 @@ import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.view.View;
 import android.widget.Button;
@@ -30,7 +32,7 @@ import java.util.Date;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Only searches while visible; Android does not grant a website background access to phone files. */
+/** Owner-paired Rocky companion. The relay uses an explicit user-visible foreground service. */
 public final class MainActivity extends Activity {
     private static final String PREVIEW = "https://3000-ii0q4g0zox95bgakbor55-e9810cb5.us1.manus.computer";
     private static final String STABLE = "https://hiveccrecov-kx7skx3g.manus.space";
@@ -89,20 +91,23 @@ public final class MainActivity extends Activity {
                     JSONObject answer = request(server, "POST", "/api/phone/claim", body, null);
                     tokens.save(answer.getString("token"));
                     tokens.saveServer(server);
+                    startRelay();
                     main.post(() -> codeField.setText(""));
-                    setState("Paired. Keep this app open for Rocky to search the local index.");
+                    setState("Paired. Rocky relay enabled with a persistent notification.");
                 } catch (Exception e) { setState("Pairing failed. Create a fresh code and check the network."); }
             });
         });
         state = addText(column, "Not connected", 16, 0xfff2cc74);
-        addText(column, "3. Leave this screen open and connected. Search sends at most 20 matching filenames. When you or an internal agent request one matching file, this app may read and send that one file (up to 5 MB) to your private Axi-Sovereign Vault for hash checking and bounded review. The full index stays on this phone. Unpair to stop access.", 15, 0xffb6c4cc);
+        addText(column, "3. After pairing, Rocky can remain available through an Android foreground service with a persistent notification. Search sends at most 20 matching filenames. When you or an internal agent request one matching file, this app may read and send that one file (up to 5 MB) to your private Axi-Sovereign Vault for hash checking and bounded review. The full index stays on this phone. Unpair or stop the service to revoke local availability.", 15, 0xffb6c4cc);
         addButton(column, "Forget pairing on this phone", () -> {
-            tokens.clear(); setState("Pairing removed locally. Also select Unpair on the website to revoke the server token.");
+            stopRelay(); tokens.clear(); setState("Pairing removed locally. Also select Unpair on the website to revoke the server token.");
         });
     }
 
     @Override protected void onStart() {
         super.onStart(); active = true;
+        requestNotificationPermission();
+        if (tokens.get() != null && tokens.getServer() != null) startRelay();
         int generation = ++pollGeneration;
         if (state != null) setState("Storage permission: " + (Environment.isExternalStorageManager() ? "granted" : "not granted") +
             " · Local pairing token: " + (tokens.get() != null ? "stored" : "not paired") +
@@ -113,6 +118,15 @@ public final class MainActivity extends Activity {
     // onStop, not onPause, is the boundary for our foreground-only polling.
     @Override protected void onStop() { active = false; ++pollGeneration; super.onStop(); }
     @Override protected void onDestroy() { active = false; ++pollGeneration; work.shutdownNow(); index.close(); super.onDestroy(); }
+    private void requestNotificationPermission() {
+        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 2402);
+    }
+    private void startRelay() {
+        Intent intent = new Intent(this, RockyPollingService.class);
+        if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(intent); else startService(intent);
+    }
+    private void stopRelay() { stopService(new Intent(this, RockyPollingService.class)); }
     private void schedulePoll(long delayMs, int generation) {
         main.postDelayed(() -> {
             if (!active || generation != pollGeneration) return;

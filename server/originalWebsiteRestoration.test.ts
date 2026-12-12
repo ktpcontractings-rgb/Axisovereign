@@ -8,9 +8,9 @@ const read = (relativePath: string) => fs.readFileSync(path.join(root, relativeP
 describe("original Axi Sovereign website restoration", () => {
   it("routes the primary Boardroom to the canonical original interface and retains the recovery room only as a secondary rollback path", () => {
     const app = read("client/src/App.tsx");
-    expect(app).toContain('import OriginalBoardroom from "./pages/Boardroom"');
-    expect(app).toContain('<Route path="/boardroom" component={RestoredOriginalBoardroom}/>');
-    expect(app).toContain('<Route path="/recovery-boardroom" component={BoardroomPage}/>');
+    expect(app).toContain('const OriginalBoardroom = lazy(() => import("./pages/Boardroom"));');
+    expect(app).toContain('<Route path="/boardroom" component={RestoredOriginalBoardroom} />');
+    expect(app).toContain('<Route path="/recovery-boardroom" component={RestoredOriginalBoardroom} />');
   });
 
   it("preserves the original one-room dialogue, referral, voice, session, archive, and file controls", () => {

@@ -8,7 +8,7 @@
     { "path": "/boardroom", "title": "Boardroom" },
     { "path": "/transcripts", "title": "Transcripts" },
     { "path": "/phone-files", "title": "Phone files" },
-    { "path": "/recovery-boardroom", "title": "Recovery boardroom" },
+    { "path": "/recovery-boardroom", "title": "Boardroom compatibility alias" },
     { "path": "/proposals", "title": "Proposals" },
     { "path": "/client-intake", "title": "Client intake" },
     { "path": "/secure-documents", "title": "Secure documents" },

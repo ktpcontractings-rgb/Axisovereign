@@ -1,0 +1,32 @@
+{
+  "contract": "axi-vault-controlled-docs/1",
+  "ownerId": 1,
+  "project": "hive-cc-recovery",
+  "order": "150001",
+  "archivedAt": "2026-12-12",
+  "evidenceBoundary": "This receipt records owner-scoped managed-byte retention and hash identity only. It does not establish technical validation, qualification, safety, legal sufficiency, or release authorization.",
+  "records": [
+    {
+      "path": "docs/axi-150001-new-design-lattice-definition-contract-v0.2-20261212.md",
+      "vaultDocumentId": 4350001,
+      "retrievalReference": "vault:4350001",
+      "status": "archived",
+      "localBytes": 8765,
+      "localSha256": "078fd813511d65a80cb9a298530f5adee5d040fc8023d5dfc648817b55cafe5a",
+      "managedBytes": 8765,
+      "managedSha256": "078fd813511d65a80cb9a298530f5adee5d040fc8023d5dfc648817b55cafe5a",
+      "managedObjectVerified": true
+    },
+    {
+      "path": "docs/axi-150001-new-design-evidence-ledger-v0.2-20261212.md",
+      "vaultDocumentId": 4350002,
+      "retrievalReference": "vault:4350002",
+      "status": "archived",
+      "localBytes": 9152,
+      "localSha256": "aefbd92bbfa315d5f34af5212061a901bd528106ffa5d11d949e5215c3f6a062",
+      "managedBytes": 9152,
+      "managedSha256": "aefbd92bbfa315d5f34af5212061a901bd528106ffa5d11d949e5215c3f6a062",
+      "managedObjectVerified": true
+    }
+  ]
+}
