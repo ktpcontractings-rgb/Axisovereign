@@ -1,0 +1,45 @@
+{
+  "manifestType": "new-design-planning-baseline",
+  "manifestId": "AXI-150001-NEW-DESIGN-001-PLANNING-BASELINE-20261211",
+  "baselineId": "AXI-150001-NEW-DESIGN-001",
+  "baselineRevision": "INTAKE-0.2",
+  "createdAt": "2026-12-11",
+  "status": "PLANNING_BASELINE_ONLY",
+  "scope": "Internal exploratory 3x2 EOS M290 density/orientation planning matrix",
+  "historicalLineageStatus": "HISTORICAL_ARTIFACTS_NOT_RECOVERED_OR_VERIFIED",
+  "retentionAudit": {
+    "missionId": 240001,
+    "sprintId": 1800001,
+    "handoffId": 6570028,
+    "classification": "INCONCLUSIVE",
+    "basis": "Owner-scoped Rocky searches returned no managed-file findings or retention/purge records. The result does not establish never-ingested, renamed, archived, purged, or alternate-Vault status."
+  },
+  "controlledLocalArtifacts": [
+    {
+      "role": "six-row staging matrix",
+      "path": "docs/axi-150001-eos-m290-build-matrix-orientations.csv",
+      "sha256": "082e50e9374e6879f3fd14d33412e15960519b2e7d74e87094439170623be831",
+      "classification": "OWNER-CONTROLLED_LOCAL_PLANNING_RECORD",
+      "contentSummary": "Six rows covering RD-L/RD-M/RD-H at provisional 20/35/50 percent and O-1/O-2 orientations."
+    },
+    {
+      "role": "density provenance record",
+      "path": "docs/axi-150001-eos-m290-density-provenance-record-20261211.json",
+      "sha256": "99560bd2e3240f73150c18548b4d3eb6b8a48a9a421a25b6bbdd74f47f323843",
+      "classification": "OWNER-CONTROLLED_LOCAL_PLANNING_RECORD",
+      "contentSummary": "Independent record describing the provisional 20/35/50 percent planning assignments and their limitations."
+    }
+  ],
+  "designationBoundary": [
+    "This manifest establishes a new-design planning baseline only.",
+    "It does not replace or authenticate the missing historical AM artifacts.",
+    "It does not establish a qualified geometry, topology, density, material, process, transform, or EOSPRINT job.",
+    "It does not authorize native-job creation, FEA, fabrication, machine operation, or external release.",
+    "The EOSPRINT gate remains OPEN."
+  ],
+  "requiredReview": [
+    "Lattice Engineer review of density semantics, geometry basis, density tolerance, and orientation/load relationship.",
+    "Additive Manufacturing specialist review of document completeness, material/process prerequisites, and manufacturing traceability.",
+    "SIGMA reconciliation preserving disagreements and unresolved fields."
+  ]
+}

@@ -9,7 +9,7 @@ vi.mock("./db", () => ({ getDb: mocks.getDb, getOwnedSession: mocks.session, get
 vi.mock("./storage", () => ({ storageGet: mocks.storageGet }));
 vi.mock("./ledgerCapabilities", () => ({ consumeLedgerRateLimit: mocks.rate }));
 
-import { boundedArtifactPage, extractArtifactText, reviewOwnedVaultArtifact, verifiedArtifactBytes } from "./rockyArtifactReview";
+import { boundedArtifactChunk, boundedArtifactPage, extractArtifactText, reviewOwnedVaultArtifact, verifiedArtifactBytes } from "./rockyArtifactReview";
 
 const digest = (buffer: Buffer) => createHash("sha256").update(buffer).digest("hex");
 const request = { ownerId: 7, sessionId: 9, agentSlug: "research-retrieval-agent", documentId: 34 };
@@ -33,6 +33,8 @@ describe("Rocky owner-scoped managed artifact retrieval", () => {
     expect(() => boundedArtifactPage(0)).toThrow();
     expect(() => boundedArtifactPage(1001)).toThrow();
     expect(boundedArtifactPage(undefined)).toBe(1);
+    expect(boundedArtifactChunk(undefined)).toBe(1);
+    expect(() => boundedArtifactChunk(65)).toThrow();
   });
 
   it("extracts a single PDF page locally with a truthful page count, and rejects out-of-range pages", async () => {
@@ -91,6 +93,22 @@ describe("Rocky owner-scoped managed artifact retrieval", () => {
       const result = await reviewOwnedVaultArtifact(request);
       expect(result.content).toMatchObject({ extractionStatus: "restricted-content-withheld", excerpt: null });
       expect(JSON.stringify(result)).not.toContain("Sensitive source text");
+    } finally { global.fetch = originalFetch; }
+  });
+
+  it("returns repeatable text chunks larger than the legacy 900-character search excerpt", async () => {
+    const bytes = Buffer.from(`${"A".repeat(3_500)}SECOND-CHUNK-MARKER`);
+    mocks.document.mockResolvedValue({ id: 34, fileName: "contract.md", fileType: "text/markdown", fileSizeBytes: bytes.length,
+      sha256Hash: digest(bytes), storageKey: "owner/34", objectAvailability: "managed", classification: "internal", status: "pending" });
+    const originalFetch = global.fetch;
+    global.fetch = vi.fn(async () => new Response(bytes, { status: 200 })) as typeof fetch;
+    try {
+      const first = await reviewOwnedVaultArtifact({ ...request, chunk: 1 });
+      const second = await reviewOwnedVaultArtifact({ ...request, chunk: 2 });
+      expect(first.content.excerpt?.length).toBeGreaterThan(900);
+      expect(first.content).toMatchObject({ chunk: 1, chunkCount: 2, excerptTruncated: true });
+      expect(second.content.excerpt).toContain("SECOND-CHUNK-MARKER");
+      expect(second.content).toMatchObject({ chunk: 2, chunkCount: 2, excerptTruncated: false });
     } finally { global.fetch = originalFetch; }
   });
 

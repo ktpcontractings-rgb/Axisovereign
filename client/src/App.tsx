@@ -29,7 +29,6 @@ const SecureDocumentsPage = lazy(() => import("./pages/SecureDocuments"));
 const OriginalBoardroom = lazy(() => import("./pages/Boardroom"));
 
 const workspaceModule = () => import("./pages/AxiWorkspace");
-const BoardroomPage = lazy(() => workspaceModule().then(module => ({ default: module.BoardroomPage })));
 const ProposalsPage = lazy(() => workspaceModule().then(module => ({ default: module.ProposalsPage })));
 const AdminPage = lazy(() => workspaceModule().then(module => ({ default: module.AdminPage })));
 const AgentsPage = lazy(() => workspaceModule().then(module => ({ default: module.AgentsPage })));
@@ -62,7 +61,7 @@ function Router() {
     <Route path="/boardroom" component={RestoredOriginalBoardroom} />
     <Route path="/transcripts" component={TranscriptSearchPage} />
     <Route path="/phone-files" component={PhoneFilesPage} />
-    <Route path="/recovery-boardroom" component={BoardroomPage} />
+    <Route path="/recovery-boardroom" component={RestoredOriginalBoardroom} />
     <Route path="/proposals" component={ProposalsPage} />
     <Route path="/client-intake" component={ClientIntakePage} />
     <Route path="/secure-documents" component={SecureDocumentsPage} />

@@ -10,17 +10,34 @@ import { readBoundedZip, ZIP_REVIEW_VERSION } from "./boundedZipReview";
 
 const MAX_BYTES = 25 * 1024 * 1024;
 const MAX_EXCERPT = 4_000;
+const MAX_TEXT_CHUNK = 3_500;
+const MAX_TEXT_CHUNKS = 64;
+const MIN_TEXT_CHUNK = 600;
 const MAX_PDF_PAGES = 1000;
 const TEXT_EXT = new Set(["txt", "md", "csv", "tsv", "json", "xml", "html", "py", "ts", "tsx", "js", "log", "yaml", "yml"]);
 const TEXT_MIME = new Set(["text/plain", "text/markdown", "text/csv", "application/json", "text/xml", "text/html"]);
 
 export class RockyArtifactError extends Error {
-  constructor(public code: "denied" | "unavailable" | "integrity_mismatch" | "invalid_page", message: string) { super(message); }
+  constructor(public code: "denied" | "unavailable" | "integrity_mismatch" | "invalid_page" | "invalid_chunk", message: string) { super(message); }
 }
 
 export function boundedArtifactPage(value: unknown) {
   if (value === undefined) return 1;
   if (!Number.isSafeInteger(value) || (value as number) < 1 || (value as number) > MAX_PDF_PAGES) throw new RockyArtifactError("invalid_page", "Page must be between 1 and 1000.");
+  return value as number;
+}
+
+export function boundedArtifactChunk(value: unknown) {
+  if (value === undefined) return 1;
+  if (!Number.isSafeInteger(value) || (value as number) < 1 || (value as number) > MAX_TEXT_CHUNKS)
+    throw new RockyArtifactError("invalid_chunk", `Text chunk must be between 1 and ${MAX_TEXT_CHUNKS}.`);
+  return value as number;
+}
+
+export function boundedArtifactChunkSize(value: unknown) {
+  if (value === undefined) return MAX_TEXT_CHUNK;
+  if (!Number.isSafeInteger(value) || (value as number) < MIN_TEXT_CHUNK || (value as number) > MAX_TEXT_CHUNK)
+    throw new RockyArtifactError("invalid_chunk", `Text chunk size must be between ${MIN_TEXT_CHUNK} and ${MAX_TEXT_CHUNK}.`);
   return value as number;
 }
 
@@ -59,13 +76,20 @@ function safeExcerpt(text: string) {
   if (!cleaned) return null;
   // Protect source code/keys even when a document's DB classification is stale.
   if (/dynamic[\s_-]*root|-----BEGIN .* PRIVATE KEY-----|\b(?:sk|pk)_[a-z0-9_-]{16,}/i.test(cleaned)) return "[Protected or credential-bearing excerpt withheld; byte integrity can still be checked.]";
-  return evidenceExcerpt(cleaned.slice(0, 900)) && cleaned.length > 900
-    ? Array.from({ length: 5 }, (_, index) => evidenceExcerpt(cleaned.slice(index * 850, (index + 1) * 850)) ?? "").join(" ").slice(0, MAX_EXCERPT)
-    : evidenceExcerpt(cleaned);
+  return evidenceExcerpt(cleaned, MAX_EXCERPT);
+}
+
+function textChunk(text: string, chunk: number, chunkSize: number) {
+  const normalized = text.replace(/\u0000/g, "").replace(/\s+/g, " ").trim();
+  const chunkCount = Math.max(1, Math.ceil(normalized.length / chunkSize));
+  if (chunk > chunkCount) return { extractionStatus: "invalid-chunk" as const, excerpt: null, pages: 1, page: 1, chunk, chunkCount };
+  const start = (chunk - 1) * chunkSize;
+  const excerpt = safeExcerpt(normalized.slice(start, start + chunkSize));
+  return { extractionStatus: normalized ? "text" as const : "no-extractable-text" as const, excerpt, pages: 1, page: 1, chunk, chunkCount, chunkSize, excerptTruncated: start + chunkSize < normalized.length };
 }
 
 /** Local extraction never transmits file bytes to an LLM or an outside parser. */
-export async function extractArtifactText(buffer: Buffer, fileName: string, fileType: string, page: number) {
+export async function extractArtifactText(buffer: Buffer, fileName: string, fileType: string, page: number, chunk = 1, chunkSize = MAX_TEXT_CHUNK) {
   const ext = fileName.toLowerCase().split(".").pop() ?? "";
   const mime = fileType.split(";", 1)[0]?.toLowerCase() ?? "";
   if (mime === "application/pdf" || ext === "pdf") {
@@ -97,7 +121,7 @@ export async function extractArtifactText(buffer: Buffer, fileName: string, file
         else if (reviewed >= 12) content = { extractionStatus: "member-review-limit", excerpt: null };
         else {
           reviewed++;
-          const result = await extractArtifactText(entry.bytes, entry.name, "application/octet-stream", 1);
+          const result = await extractArtifactText(entry.bytes, entry.name, "application/octet-stream", 1, 1);
           const excerpt = result.excerpt?.slice(0, Math.min(1200, excerptBudget)) || null;
           excerptBudget -= excerpt?.length ?? 0;
           content = { ...result, excerpt, excerptTruncated: Boolean(result.excerpt && result.excerpt.length > (excerpt?.length ?? 0)) };
@@ -124,18 +148,18 @@ export async function extractArtifactText(buffer: Buffer, fileName: string, file
   if (ext === "docx" || mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
     try {
       const { value } = await mammoth.extractRawText({ buffer });
-      return { extractionStatus: value.trim() ? "docx-text" as const : "no-extractable-text" as const, excerpt: safeExcerpt(value), pages: 1, page };
+      const result = textChunk(value, chunk, chunkSize);
+      return { ...result, extractionStatus: result.extractionStatus === "text" ? "docx-text" as const : result.extractionStatus };
     } catch { return { extractionStatus: "unreadable-docx" as const, excerpt: null, pages: 1, page }; }
   }
   if (TEXT_EXT.has(ext) || TEXT_MIME.has(mime) || mime.startsWith("text/")) {
-    const text = buffer.toString("utf8");
-    return { extractionStatus: text.trim() ? "text" as const : "no-extractable-text" as const, excerpt: safeExcerpt(text), pages: 1, page };
+    return textChunk(buffer.toString("utf8"), chunk, chunkSize);
   }
   return { extractionStatus: "binary-no-local-extractor" as const, excerpt: null, pages: null, page };
 }
 
 /** Use only in an active owner consultation. Rocky is the sole byte-reading agent; requesters receive derived, bounded results. */
-export async function reviewOwnedVaultArtifact(input: { ownerId: number; sessionId: number; agentSlug: string; documentId: number; page?: number }) {
+export async function reviewOwnedVaultArtifact(input: { ownerId: number; sessionId: number; agentSlug: string; documentId: number; page?: number; chunk?: number; chunkSize?: number }) {
   const { ownerId, sessionId, agentSlug, documentId } = input;
   const requestId = randomUUID();
   const started = Date.now();
@@ -154,12 +178,14 @@ export async function reviewOwnedVaultArtifact(input: { ownerId: number; session
     if (!document || document.objectAvailability !== "managed" || document.status === "rejected" || !document.storageKey)
       throw new RockyArtifactError("unavailable", "No owner-owned managed bytes for this ID; historical metadata alone is not a file.");
     const page = boundedArtifactPage(input.page);
+    const chunk = boundedArtifactChunk(input.chunk);
+    const chunkSize = boundedArtifactChunkSize(input.chunkSize);
     const buffer = await getBoundedBytes(document.storageKey, document.fileSizeBytes);
     const computedSha256 = verifiedArtifactBytes(buffer, document.sha256Hash, document.fileSizeBytes);
     // Restricted documents are still hashed from actual bytes, but not forwarded as text to a model or another agent.
     const extraction = document.classification === "restricted"
       ? { extractionStatus: "restricted-content-withheld" as const, excerpt: null, pages: null, page }
-      : await extractArtifactText(buffer, document.fileName, document.fileType, page);
+      : await extractArtifactText(buffer, document.fileName, document.fileType, page, chunk, chunkSize);
     decision = "allowed"; reasonCode = extraction.extractionStatus; retrievedCount = 1;
     return { source: "managed_vault_bytes" as const, documentId: document.id, fileName: evidenceExcerpt(document.fileName),
       classification: document.classification, byteSize: buffer.length, computedSha256, storedSha256: document.sha256Hash,

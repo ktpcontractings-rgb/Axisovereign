@@ -48,7 +48,8 @@ describe("Rocky owner-scoped database evidence search", () => {
     expect(tools).toContain('name: "search_company_database"');
     expect(tools).toContain('agentSlug === "research-retrieval-agent"');
     expect(tools).toContain("getOwnedSession(sessionId!, userId)");
-    expect(tools).toContain("Boolean(session?.isActive)");
+    expect(tools).toContain("const persistentRelay = await hasOwnerHiveRelay(userId, session)");
+    expect(tools).toContain("Boolean(session && (session.isActive || persistentRelay))");
     expect(tools).toContain("consumeLedgerRateLimit(userId, agentSlug)");
     expect(tools).toContain("appendLedgerAccessAudit({ ...auditBase, decision: \"allowed\"");
     expect(tools).toContain("appendLedgerAccessAudit({ ...auditBase, decision: \"denied\"");

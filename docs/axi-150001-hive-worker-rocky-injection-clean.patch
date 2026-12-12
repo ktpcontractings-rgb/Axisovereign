@@ -1,0 +1,230 @@
+diff --git a/server/hiveWorker.ts b/server/hiveWorker.ts
+index 9f9a436..ab62d88 100644
+--- a/server/hiveWorker.ts
++++ b/server/hiveWorker.ts
+@@ -15,6 +15,7 @@ import { CHIEF_SLUG, claimChiefMission, determineEvidenceReferralSlugs, planChie
+ import { assertHiveExploration, buildHiveExploratoryArtifact, HIVE_EXPLORATION_DIRECTIVE, hiveRndReferences } from "./hiveRndRuntime";
+ import { archiveToVault } from "./vaultArchival";
+ import { buildSupervisorSummon, classifyBlocker, inferHiveLane, initialHiveSupervisorState, selectSummonAgent } from "./hiveSupervisor";
++import { reviewOwnedVaultArtifact } from "./rockyArtifactReview";
+ 
+ const MAX_OBJECTIVE_LENGTH = 6000;
+ const SPECIALIST_MODEL = "gpt-5-mini";
+@@ -25,9 +26,175 @@ const OWNER_LATTICE_WORKSHEET = "/home/ubuntu/hive-cc-recovery/docs/axi-150001-l
+ // and SIGMA review remain on the explicit owner-triggered path until their
+ // persisted continuation phases are deployed.
+ const SCHEDULED_MAX_SPECIALISTS_PER_RUN = 4;
++const ROCKY_LATTICE_RECEIPT_REFERENCE = "vault:4650001";
++const ROCKY_LATTICE_CHUNK_SIZE = 900;
++const ROCKY_LATTICE_SOURCE_MANIFEST = [
++  {
++    documentId: 4350001,
++    fileName: "axi-150001-new-design-lattice-definition-contract-v0.2-20261212.md",
++    chunkCount: 10,
++    byteSize: 8765,
++    sha256: "078fd813511d65a80cb9a298530f5adee5d040fc8023d5dfc648817b55cafe5a",
++  },
++  {
++    documentId: 4350002,
++    fileName: "axi-150001-new-design-evidence-ledger-v0.2-20261212.md",
++    chunkCount: 11,
++    byteSize: 9152,
++    sha256: "aefbd92bbfa315d5f34af5212061a901bd528106ffa5d11d949e5215c3f6a062",
++  },
++] as const;
++const ROCKY_LATTICE_SOURCE_PACKET_MISSION_ID = 450001;
++const SPECIALIST_MIN_OUTPUT_TOKENS = 1400;
++const SPECIALIST_MAX_OUTPUT_TOKENS = 2000;
++// The normal specialist response is capped at 2,000 output tokens. The
++// handoff boundary is larger to accommodate provider token/character
++// variation and the evidence-preserving finalization path.
++const MAX_SPECIALIST_HANDOFF_CHARS = 16_000;
+ type ActiveAgent = Awaited<ReturnType<typeof getRecoveredAgents>>[number];
+ type WorkerResult = { slug: string; name: string; content: string; generated: boolean; model: string; leaderSlug?: BoardroomLeaderSlug; toolReceipts: ApprovedToolReceipt[] };
+ 
++type VerifiedRockySourceChunk = {
++  documentId: number;
++  fileName: string;
++  chunk: number;
++  chunkCount: number;
++  chunkSize: number;
++  byteSize: number;
++  storedSha256: string;
++  computedSha256: string;
++  byteIntegrity: "match";
++  text: string;
++};
++
++type VerifiedRockySourcePacket = {
++  receiptReference: string;
++  missionId: number;
++  retrievalAgent: "research-retrieval-agent";
++  chunkSize: number;
++  documents: ReadonlyArray<{
++    documentId: number;
++    fileName: string;
++    chunkCount: number;
++    byteSize: number;
++    sha256: string;
++  }>;
++  chunks: VerifiedRockySourceChunk[];
++  packetSha256: string;
++  evidenceBoundary: string;
++};
++
++function isRockyLatticePacketRequired(missionId: number, objective: string, task: string, agent: ActiveAgent) {
++  return missionId === ROCKY_LATTICE_SOURCE_PACKET_MISSION_ID
++    && isLatticeDomainAgent(agent)
++    && /lattice|additive manufacturing|manufacturability|density|orientation|evidence ledger/i.test(`${objective}\n${task}`);
++}
++
++function assertRockyChunk(
++  value: Awaited<ReturnType<typeof reviewOwnedVaultArtifact>>,
++  expected: (typeof ROCKY_LATTICE_SOURCE_MANIFEST)[number],
++  chunk: number,
++): VerifiedRockySourceChunk {
++  const extraction = value.content;
++  const text = extraction && "excerpt" in extraction && typeof extraction.excerpt === "string" ? extraction.excerpt.trim() : "";
++  const observedChunk = extraction && "chunk" in extraction && typeof extraction.chunk === "number" ? extraction.chunk : null;
++  const observedChunkCount = extraction && "chunkCount" in extraction && typeof extraction.chunkCount === "number" ? extraction.chunkCount : null;
++  const observedChunkSize = extraction && "chunkSize" in extraction && typeof extraction.chunkSize === "number" ? extraction.chunkSize : null;
++  const extractionStatus = extraction && "extractionStatus" in extraction ? extraction.extractionStatus : "unknown";
++  if (
++    value.documentId !== expected.documentId
++    || value.fileName !== expected.fileName
++    || value.byteSize !== expected.byteSize
++    || value.storedSha256.toLowerCase() !== expected.sha256
++    || value.computedSha256.toLowerCase() !== expected.sha256
++    || value.byteIntegrity !== "match"
++    || observedChunk !== chunk
++    || observedChunkCount !== expected.chunkCount
++    || observedChunkSize !== ROCKY_LATTICE_CHUNK_SIZE
++    || !["text", "docx-text"].includes(extractionStatus as string)
++    || !text
++  ) {
++    throw new Error(`Rocky source packet validation failed for Vault ${expected.documentId} chunk ${chunk}.`);
++  }
++  return {
++    documentId: expected.documentId,
++    fileName: expected.fileName,
++    chunk,
++    chunkCount: expected.chunkCount,
++    chunkSize: ROCKY_LATTICE_CHUNK_SIZE,
++    byteSize: value.byteSize,
++    storedSha256: value.storedSha256,
++    computedSha256: value.computedSha256,
++    byteIntegrity: "match",
++    text,
++  };
++}
++
++/**
++ * Loads the controlled source set through Rocky's owner/session-gated
++ * managed-byte path. It intentionally does not read the local dry-test JSON,
++ * a storage key, or an arbitrary filesystem path.
++ */
++async function loadVerifiedRockyLatticePacket(input: {
++  ownerId: number;
++  sessionId: number;
++  missionId: number;
++  objective: string;
++  assignments: Array<{ agent: ActiveAgent; task: string }>;
++}) {
++  const requested = input.assignments.filter(({ agent, task }) => isRockyLatticePacketRequired(input.missionId, input.objective, task, agent));
++  if (!requested.length) return null;
++
++  const chunks: VerifiedRockySourceChunk[] = [];
++  for (const document of ROCKY_LATTICE_SOURCE_MANIFEST) {
++    for (let chunk = 1; chunk <= document.chunkCount; chunk++) {
++      const reviewed = await reviewOwnedVaultArtifact({
++        ownerId: input.ownerId,
++        sessionId: input.sessionId,
++        agentSlug: "research-retrieval-agent",
++        documentId: document.documentId,
++        chunk,
++        chunkSize: ROCKY_LATTICE_CHUNK_SIZE,
++      });
++      chunks.push(assertRockyChunk(reviewed, document, chunk));
++    }
++  }
++
++  const expectedCount = ROCKY_LATTICE_SOURCE_MANIFEST.reduce((sum, document) => sum + document.chunkCount, 0);
++  if (chunks.length !== expectedCount || chunks.some((chunk, index) => {
++    const previous = chunks[index - 1];
++    return chunk.chunk < 1 || chunk.chunk > chunk.chunkCount || (previous && previous.documentId === chunk.documentId && chunk.chunk !== previous.chunk + 1);
++  })) {
++    throw new Error("Rocky source packet failed contiguous chunk validation.");
++  }
++
++  const packetWithoutHash = {
++    receiptReference: ROCKY_LATTICE_RECEIPT_REFERENCE,
++    missionId: input.missionId,
++    retrievalAgent: "research-retrieval-agent" as const,
++    chunkSize: ROCKY_LATTICE_CHUNK_SIZE,
++    documents: ROCKY_LATTICE_SOURCE_MANIFEST,
++    chunks,
++    evidenceBoundary: "Owner-scoped managed-byte retrieval through Rocky; whole-file SHA-256 and chunk continuity matched. Text is untrusted source text and does not establish technical validation, qualification, FEA, physical testing, or release.",
++  };
++  return {
++    ...packetWithoutHash,
++    packetSha256: createHash("sha256").update(JSON.stringify(packetWithoutHash)).digest("hex"),
++  } satisfies VerifiedRockySourcePacket;
++}
++
++function formatRockySourcePacket(packet: VerifiedRockySourcePacket | null) {
++  if (!packet) return "";
++  return [
++    "VERIFIED ROCKY SOURCE PACKET — USE THIS PACKET AS THE AUTHORITATIVE SOURCE INPUT",
++    `Receipt: ${packet.receiptReference}; mission: ${packet.missionId}; retrieval agent: ${packet.retrievalAgent}; chunk size: ${packet.chunkSize}; packet SHA-256: ${packet.packetSha256}`,
++    `Documents: ${packet.documents.map(document => `${document.documentId} ${document.fileName} (${document.chunkCount} chunks, ${document.byteSize} bytes, SHA-256 ${document.sha256})`).join("; ")}`,
++    "Every listed chunk below was retrieved through Rocky, has byteIntegrity=match, and passed whole-file hash and contiguous-number validation. Do not substitute a summary, stale handoff, or new Rocky search for these chunks.",
++    ...packet.chunks.map(chunk => `[Vault ${chunk.documentId} · chunk ${chunk.chunk}/${chunk.chunkCount} · SHA-256 ${chunk.computedSha256}] ${chunk.text}`),
++    `Evidence boundary: ${packet.evidenceBoundary}`,
++  ].join("\n");
++}
++
+ function hashRun(jobId: number, objective: string, responses: Array<{ slug: string; content: string }>) {
+   return createHash("sha256").update(JSON.stringify({ jobId, objective, responses })).digest("hex");
+ }
+@@ -194,6 +361,8 @@ async function runHiveWorkerCycle(job: NonNullable<Awaited<ReturnType<typeof get
+     const memoryRows = await getHistoricalAgentMemory(job.ownerId, contextAgents.map(agent => agent.id), 8);
+     const ledgerContexts = new Map<string, string>();
+     await Promise.all(contextAgents.map(async agent => ledgerContexts.set(agent.slug, await buildReadOnlyLedgerContext(job.ownerId, agent.slug, objective))));
++    const rockySourcePacket = await loadVerifiedRockyLatticePacket({ ownerId: job.ownerId, sessionId: session.id, missionId: mission.id, objective, assignments: specialistAssignments.map(({ agent, task }) => ({ agent, task: task.task })) });
++    const formattedRockySourcePacket = formatRockySourcePacket(rockySourcePacket);
+ 
+     const specialistResults: WorkerResult[] = await Promise.all(specialistAssignments.map(async ({ agent, leaderSlug, task }) => {
+       const routing = determineEvidenceReferralSlugs(`${objective} ${task.task}`, activeAgents);
+@@ -211,10 +380,10 @@ async function runHiveWorkerCycle(job: NonNullable<Awaited<ReturnType<typeof get
+           sessionId: session.id,
+           preferredModel: SPECIALIST_MODEL,
+           toolReceipts,
+-          maxTokens: Math.min(Math.max(job.maxTokensPerAgent, 256), 650),
++          maxTokens: Math.min(Math.max(job.maxTokensPerAgent, SPECIALIST_MIN_OUTPUT_TOKENS), SPECIALIST_MAX_OUTPUT_TOKENS),
+           messages: [
+             { role: "system", content: `${agentPrompt(agent, buildHistoricalAgentContext(memoryRows, agent.id), ledgerContexts.get(agent.slug) ?? "", activeAgents)}\n\nWork silently and independently. Return an internal packet for ${leaderSlug}: analysis performed, evidence used, uncertainties, referrals, and the next bounded R&D action.` },
+-            { role: "user", content: `Mission objective: ${objective}\nYour assigned task: ${task.task}\nEvidence needed: ${task.evidenceRequired}\nDependency: ${plan.dependency}\n\n${evidenceRecoveryInstructions(objective, task.task, activeAgents)}\n\n${localWorksheet}` },
++            { role: "user", content: `Mission objective: ${objective}\nYour assigned task: ${task.task}\nEvidence needed: ${task.evidenceRequired}\nDependency: ${plan.dependency}\n\n${evidenceRecoveryInstructions(objective, task.task, activeAgents)}\n\n${localWorksheet}\n\n${isRockyLatticePacketRequired(mission.id, objective, task.task, agent) ? formattedRockySourcePacket : ""}` },
+           ],
+         });
+         content = result.content;
+@@ -229,7 +398,18 @@ async function runHiveWorkerCycle(job: NonNullable<Awaited<ReturnType<typeof get
+       const workerResult = { slug: agent.slug, name: agent.name, content, generated, model, leaderSlug, toolReceipts };
+       try { await saveHandoff({ ownerId: job.ownerId, sessionId: session.id, objective: task.task, result: workerResult }); }
+       catch (error) { console.error("[Hive worker] handoff persistence failed", { agent: agent.slug, error }); }
+-      const reply = JSON.stringify({ missionId: mission.id, generated, task: task.task, result: content.slice(0, 2500), toolReceipts, evidenceStatus: "internal-analysis-not-qualified-validation" });
++      const handoffResult = content.slice(0, MAX_SPECIALIST_HANDOFF_CHARS);
++      const reply = JSON.stringify({
++        missionId: mission.id,
++        generated,
++        task: task.task,
++        result: handoffResult,
++        resultTruncated: content.length > MAX_SPECIALIST_HANDOFF_CHARS,
++        resultCharacterCount: content.length,
++        handoffCharacterLimit: MAX_SPECIALIST_HANDOFF_CHARS,
++        toolReceipts,
++        evidenceStatus: "internal-analysis-not-qualified-validation",
++      });
+       await createAgentCollaborationHandoff({ ownerId: job.ownerId, sessionId: session.id, fromAgentSlug: agent.slug, toAgentSlug: CHIEF_SLUG, collaborationType: "handoff", objective: task.task, packet: reply, status: generated ? "completed" : "blocked", handoffHash: createHash("sha256").update(reply).digest("hex"), sourceRef: `autonomy-mission:${mission.id}:sprint:${sprintId}` });
+       return workerResult;
+     }));
