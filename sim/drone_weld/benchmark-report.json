@@ -2,7 +2,7 @@
   "schema": "drone-weld-sim-benchmark-v1",
   "classification": "SYNTHETIC",
   "mission_key": "DRONE-WELD-RND",
-  "generated_at_utc": "2026-12-15T17:42:36.173229+00:00",
+  "generated_at_utc": "2026-12-15T17:46:10.638539+00:00",
   "status": "PASS",
   "command": "python3 -m sim.drone_weld.run_benchmark",
   "workload": {
@@ -23,38 +23,44 @@
   },
   "latency": {
     "sealing": {
-      "average_ns": 2013196.828125,
-      "minimum_ns": 1989150,
-      "maximum_ns": 2383173,
-      "p50_ns": 2005265,
-      "p95_ns": 2032472,
-      "p99_ns": 2088407,
-      "average_ms": 2.013196828125,
-      "p95_ms": 2.032472
+      "average_ns": 2029154.9375,
+      "minimum_ns": 2001326,
+      "maximum_ns": 2275055,
+      "p50_ns": 2021372,
+      "p95_ns": 2074491,
+      "p99_ns": 2095299,
+      "average_ms": 2.0291549375,
+      "p95_ms": 2.074491
     },
     "verification": {
-      "average_ns": 743503.234375,
-      "minimum_ns": 734434,
-      "maximum_ns": 779947,
-      "p50_ns": 742852,
-      "p95_ns": 757671,
-      "p99_ns": 767763,
-      "average_ms": 0.743503234375,
-      "p95_ms": 0.757671
+      "average_ns": 738299.046875,
+      "minimum_ns": 728584,
+      "maximum_ns": 767033,
+      "p50_ns": 736387,
+      "p95_ns": 761536,
+      "p99_ns": 764055,
+      "average_ms": 0.738299046875,
+      "p95_ms": 0.761536
     },
-    "end_to_end_elapsed_ns": 176850509,
-    "end_to_end_elapsed_ms": 176.850509
+    "end_to_end_elapsed_ns": 177642564,
+    "end_to_end_elapsed_ms": 177.642564
   },
   "throughput": {
-    "sealing_packets_per_second": 496.7224198000324,
-    "verification_packets_per_second": 1344.984061623639,
-    "end_to_end_packets_per_second": 361.8875645984146
+    "sealing_packets_per_second": 492.81599030187414,
+    "verification_packets_per_second": 1354.46470401486,
+    "end_to_end_packets_per_second": 360.2740163106405
   },
   "integrity": {
     "all_packets_classified_synthetic": true,
     "all_packets_hash_verified": true,
     "first_packet_hash": "6b6e0c8899bf96ce6c6fadedc1d4fdce0f9b42a3b152ae4b56292136e4dcad47",
     "last_packet_hash": "ece17c2610196f1f6918010ec5749a61b67c892b92a73aed4ded889819ce7215"
+  },
+  "hash_cache": {
+    "hits": 510,
+    "misses": 130,
+    "maxsize": 128,
+    "currsize": 128
   },
   "environment": {
     "python": "3.12.3",

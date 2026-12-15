@@ -14,6 +14,7 @@ from .simulator import (
     ScenarioManifest,
     SensorModel,
     build_synthetic_plane,
+    hash_cache_info,
     seal_evidence_packet,
     validate_evidence_packet,
 )
@@ -34,6 +35,7 @@ def run_benchmark(iterations: int = 64, width: int = 12, height: int = 12, spaci
     verify_latencies: list[float] = []
     packet_hashes: list[str] = []
     verification_passes = 0
+    cache_before = hash_cache_info()
     started = time.perf_counter_ns()
     for index in range(iterations):
         manifest = ScenarioManifest(
@@ -59,6 +61,7 @@ def run_benchmark(iterations: int = 64, width: int = 12, height: int = 12, spaci
         verify_latencies.append(time.perf_counter_ns() - verify_start)
         verification_passes += 1
     elapsed_ns = time.perf_counter_ns() - started
+    cache_after = hash_cache_info()
 
     def metrics(values: list[float]) -> dict[str, float]:
         return {
@@ -111,6 +114,12 @@ def run_benchmark(iterations: int = 64, width: int = 12, height: int = 12, spaci
             "all_packets_hash_verified": verification_passes == iterations,
             "first_packet_hash": packet_hashes[0],
             "last_packet_hash": packet_hashes[-1],
+        },
+        "hash_cache": {
+            "hits": cache_after["hits"] - cache_before["hits"],
+            "misses": cache_after["misses"] - cache_before["misses"],
+            "maxsize": cache_after["maxsize"],
+            "currsize": cache_after["currsize"],
         },
         "environment": {
             "python": sys.version.split()[0],

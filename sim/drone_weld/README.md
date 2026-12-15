@@ -23,6 +23,7 @@ The demo writes `demo-output.json` beside the runner. The output contains a scen
 - bounded static, translation, rotation, sinusoidal, combined helical-translation-plus-vibration, and abrupt-transition/velocity-spike motion profiles;
 - correspondence-based registration residuals with missing-point accounting;
 - self-contained synthetic evidence-packet sealing with manifest, model, geometry, result, and SHA-256 integrity records;
+- bounded memoization of canonical SHA-256 payloads for repeated geometry and sensor-model hashes;
 - synthetic range residual and repeatability metrics;
 - `p_max`, `p_nominal`, nominal density, usable density, RSS/bounded error, and effective-spacing calculations;
 - Truth Tax validation requiring synthetic classification and mission/run/scenario/model/output provenance;
@@ -41,6 +42,8 @@ python3 -m sim.drone_weld.run_benchmark
 ```
 
 This writes `benchmark-report.json` using schema `drone-weld-sim-benchmark-v1`. The report includes workload parameters, counts, average/minimum/maximum/p50/p95/p99 latency in nanoseconds and milliseconds, sealing and verification throughput, packet-integrity counts, runtime metadata, and explicit CI interpretation fields. Latency thresholds are intentionally `NOT_SET` until a controlled CI baseline is approved.
+
+The benchmark report also records hash-cache hits, misses, maximum size, and current size so the sealing optimization can be reviewed without changing the packet-integrity contract.
 
 The workflow validates the report with the reusable command:
 

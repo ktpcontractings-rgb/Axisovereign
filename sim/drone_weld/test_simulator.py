@@ -13,10 +13,13 @@ from .simulator import (
     TimingModel,
     build_synthetic_plane,
     generate_timing_events,
+    geometry_hash,
+    hash_cache_info,
     metrology_derivation,
     registration_residuals,
     run_scenario,
     seal_evidence_packet,
+    sensor_model_hash,
     transform_geometry,
     validate_evidence_packet,
 )
@@ -214,6 +217,20 @@ class SimulatorTests(unittest.TestCase):
                 iterations / sum(seal_latencies),
             )
         )
+
+    def test_geometry_and_sensor_hash_memoization(self) -> None:
+        geometry = build_synthetic_plane(4, 4, 0.25)
+        sensor = SensorModel(model_id="cache-sensor", range_noise_sigma=0.01)
+        before = hash_cache_info()
+        geometry_first = geometry_hash(geometry)
+        geometry_second = geometry_hash(geometry)
+        sensor_first = sensor_model_hash(sensor)
+        sensor_second = sensor_model_hash(sensor)
+        after = hash_cache_info()
+        self.assertEqual(geometry_first, geometry_second)
+        self.assertEqual(sensor_first, sensor_second)
+        self.assertGreaterEqual(after["hits"] - before["hits"], 2)
+        self.assertLessEqual(after["currsize"], after["maxsize"])
 
 
 if __name__ == "__main__":

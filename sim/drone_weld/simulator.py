@@ -5,6 +5,7 @@ import hashlib
 import json
 import math
 import random
+from functools import lru_cache
 from typing import Any, Iterable
 
 
@@ -87,9 +88,27 @@ class SensorModel:
             raise ManifestError("noise terms cannot be negative")
 
 
+@lru_cache(maxsize=128)
+def _sha256_bytes(payload: bytes) -> str:
+    return hashlib.sha256(payload).hexdigest()
+
+
 def sha256_json(value: Any) -> str:
     payload = json.dumps(value, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    return hashlib.sha256(payload).hexdigest()
+    return _sha256_bytes(payload)
+
+
+def geometry_hash(geometry: list[dict[str, Any]]) -> str:
+    return sha256_json(geometry)
+
+
+def sensor_model_hash(sensor: SensorModel) -> str:
+    return sha256_json(asdict(sensor))
+
+
+def hash_cache_info() -> dict[str, int]:
+    info = _sha256_bytes.cache_info()
+    return {"hits": info.hits, "misses": info.misses, "maxsize": info.maxsize or 0, "currsize": info.currsize}
 
 
 def build_synthetic_plane(width: int, height: int, spacing: float, z: float = 0.0) -> list[dict[str, Any]]:
@@ -468,7 +487,7 @@ def run_scenario(manifest: ScenarioManifest, sensor: SensorModel, geometry: list
         raise ManifestError("manifest and sensor model identity mismatch")
     observations = generate_observations(geometry, sensor, manifest.seed, range_origin=range_origin)
     metrics = range_metrics(observations)
-    model_hash = sha256_json(asdict(sensor))
+    model_hash = sensor_model_hash(sensor)
     output = {
         "mission_key": manifest.mission_key,
         "mission_id": manifest.mission_id,
@@ -503,7 +522,7 @@ def seal_evidence_packet(
         "manifest": manifest.to_json(),
         "sensor_model": asdict(sensor),
         "geometry": geometry,
-        "geometry_hash": sha256_json(geometry),
+        "geometry_hash": geometry_hash(geometry),
         "scenario_result": result,
     }
     packet["packet_hash"] = sha256_json(packet)
