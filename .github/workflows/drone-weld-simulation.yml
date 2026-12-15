@@ -1,0 +1,47 @@
+name: DRONE-WELD-RND simulation benchmark
+
+on:
+  pull_request:
+    paths:
+      - "sim/**"
+      - ".github/workflows/drone-weld-simulation.yml"
+  push:
+    branches: [main]
+    paths:
+      - "sim/**"
+      - ".github/workflows/drone-weld-simulation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  simulation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run simulator test suite
+        run: python -m unittest sim.drone_weld.test_simulator -v
+
+      - name: Generate benchmark report
+        run: python -m sim.drone_weld.run_benchmark
+
+      - name: Validate CI benchmark criteria
+        run: python -m sim.drone_weld.validate_benchmark_report sim/drone_weld/benchmark-report.json
+
+      - name: Upload benchmark report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: drone-weld-simulation-benchmark-${{ github.run_id }}
+          path: sim/drone_weld/benchmark-report.json
+          if-no-files-found: error
+          retention-days: 30

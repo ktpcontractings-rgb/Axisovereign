@@ -1,0 +1,42 @@
+{
+  "scenario": {
+    "mission_key": "DRONE-WELD-RND",
+    "mission_id": "sim-demo",
+    "run_id": "sim-001",
+    "scenario_id": "SIM-001",
+    "classification": "SYNTHETIC",
+    "seed": 17,
+    "model_hash": "3c941bafa0c2f1adc51884717a7c58360804b2a74d04ee1e84c1e48b2cd83fd8",
+    "metrics": {
+      "sample_count": 64,
+      "bias": 0.11310603783880202,
+      "repeatability_sigma": 0.03334951212314817,
+      "min_residual": 0.02086974028262034,
+      "max_residual": 0.17596891053476327,
+      "usable_return_fraction": 1.0
+    },
+    "observation_count": 64,
+    "output_hash": "3128e1c67bafd0c5bcb7f9665aef50195a9e2255af45f68187668a46502eaaa3"
+  },
+  "metrology": {
+    "classification": "SYNTHETIC",
+    "sampling_convention": "intervals",
+    "interval_count": 4,
+    "p_max": 0.25,
+    "p_nominal": 0.1,
+    "rho_nominal_square": 99.99999999999999,
+    "rho_usable": 96.99999999999999,
+    "e_total": 0.03,
+    "p_effective": 0.1044030650891055,
+    "error_model": "rss",
+    "error_terms": {
+      "e_sensor": 0.03,
+      "e_cal": 0.0,
+      "e_reg": 0.0,
+      "e_motion": 0.0,
+      "e_sync": 0.0,
+      "e_model": 0.0
+    }
+  },
+  "classification": "SYNTHETIC"
+}

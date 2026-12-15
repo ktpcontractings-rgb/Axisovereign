@@ -1,0 +1,75 @@
+{
+  "schema": "drone-weld-sim-benchmark-v1",
+  "classification": "SYNTHETIC",
+  "mission_key": "DRONE-WELD-RND",
+  "generated_at_utc": "2026-12-15T17:42:36.173229+00:00",
+  "status": "PASS",
+  "command": "python3 -m sim.drone_weld.run_benchmark",
+  "workload": {
+    "iterations": 64,
+    "geometry_width": 12,
+    "geometry_height": 12,
+    "geometry_points_per_packet": 144,
+    "point_spacing": 0.25,
+    "sensor_model_id": "benchmark-sensor",
+    "processing_version": "drone-weld-sim-0.1"
+  },
+  "counts": {
+    "packets_requested": 64,
+    "packets_sealed": 64,
+    "packets_verified": 64,
+    "verification_failures": 0,
+    "unique_packet_hashes": 64
+  },
+  "latency": {
+    "sealing": {
+      "average_ns": 2013196.828125,
+      "minimum_ns": 1989150,
+      "maximum_ns": 2383173,
+      "p50_ns": 2005265,
+      "p95_ns": 2032472,
+      "p99_ns": 2088407,
+      "average_ms": 2.013196828125,
+      "p95_ms": 2.032472
+    },
+    "verification": {
+      "average_ns": 743503.234375,
+      "minimum_ns": 734434,
+      "maximum_ns": 779947,
+      "p50_ns": 742852,
+      "p95_ns": 757671,
+      "p99_ns": 767763,
+      "average_ms": 0.743503234375,
+      "p95_ms": 0.757671
+    },
+    "end_to_end_elapsed_ns": 176850509,
+    "end_to_end_elapsed_ms": 176.850509
+  },
+  "throughput": {
+    "sealing_packets_per_second": 496.7224198000324,
+    "verification_packets_per_second": 1344.984061623639,
+    "end_to_end_packets_per_second": 361.8875645984146
+  },
+  "integrity": {
+    "all_packets_classified_synthetic": true,
+    "all_packets_hash_verified": true,
+    "first_packet_hash": "6b6e0c8899bf96ce6c6fadedc1d4fdce0f9b42a3b152ae4b56292136e4dcad47",
+    "last_packet_hash": "ece17c2610196f1f6918010ec5749a61b67c892b92a73aed4ded889819ce7215"
+  },
+  "environment": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.18.38+-aarch64-with-glibc2.39"
+  },
+  "ci_interpretation": {
+    "hard_pass_criteria": [
+      "status == PASS",
+      "packets_sealed == packets_requested",
+      "packets_verified == packets_requested",
+      "verification_failures == 0",
+      "unique_packet_hashes == packets_requested"
+    ],
+    "latency_thresholds": "NOT_SET: measurements are informational until a controlled CI baseline is approved",
+    "physical_validation": false
+  }
+}
