@@ -14,6 +14,7 @@ from .simulator import (
     ScenarioManifest,
     SensorModel,
     build_synthetic_plane,
+    build_sealing_context,
     hash_cache_info,
     seal_evidence_packet_timed,
     validate_evidence_packet,
@@ -31,6 +32,7 @@ def run_benchmark(iterations: int = 64, width: int = 12, height: int = 12, spaci
         raise ValueError("iterations, geometry dimensions, and spacing must be positive")
     sensor = SensorModel(model_id="benchmark-sensor", range_bias=0.05, range_noise_sigma=0.005)
     geometry = build_synthetic_plane(width, height, spacing)
+    sealing_context = build_sealing_context(geometry, sensor)
     seal_latencies: list[float] = []
     verify_latencies: list[float] = []
     packet_hashes: list[str] = []
@@ -54,7 +56,9 @@ def run_benchmark(iterations: int = 64, width: int = 12, height: int = 12, spaci
             processing_version="drone-weld-sim-0.1",
         )
         seal_start = time.perf_counter_ns()
-        packet, phase_timings = seal_evidence_packet_timed(manifest, sensor, geometry)
+        packet, phase_timings = seal_evidence_packet_timed(
+            manifest, sensor, geometry, context=sealing_context
+        )
         seal_latencies.append(time.perf_counter_ns() - seal_start)
         for phase, elapsed in phase_timings.items():
             phase_latencies.setdefault(phase, []).append(float(elapsed))
@@ -93,6 +97,7 @@ def run_benchmark(iterations: int = 64, width: int = 12, height: int = 12, spaci
             "point_spacing": spacing,
             "sensor_model_id": sensor.model_id,
             "processing_version": "drone-weld-sim-0.1",
+            "immutable_sealing_context_reused": True,
         },
         "counts": {
             "packets_requested": iterations,

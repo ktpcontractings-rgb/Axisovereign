@@ -12,6 +12,7 @@ from .simulator import (
     SensorModel,
     TimingModel,
     build_synthetic_plane,
+    build_sealing_context,
     generate_timing_events,
     geometry_hash,
     hash_cache_info,
@@ -246,6 +247,18 @@ class SimulatorTests(unittest.TestCase):
         ):
             self.assertIn(phase, timings)
             self.assertGreater(timings[phase], 0)
+
+    def test_immutable_sealing_context_reuse_fails_closed_on_mismatch(self) -> None:
+        sensor = SensorModel(model_id="context-sensor", range_noise_sigma=0.01)
+        geometry = build_synthetic_plane(3, 3, 0.5)
+        context = build_sealing_context(geometry, sensor)
+        packet = seal_evidence_packet(
+            replace(manifest(), sensor_model_id=sensor.model_id), sensor, geometry
+        )
+        validate_evidence_packet(packet, context=context)
+        tampered = {**packet, "geometry": build_synthetic_plane(3, 3, 0.75)}
+        with self.assertRaises(ManifestError):
+            validate_evidence_packet(tampered, context=context)
 
 
 if __name__ == "__main__":

@@ -24,12 +24,13 @@ The demo writes `demo-output.json` beside the runner. The output contains a scen
 - correspondence-based registration residuals with missing-point accounting;
 - self-contained synthetic evidence-packet sealing with manifest, model, geometry, result, and SHA-256 integrity records;
 - bounded memoization of canonical SHA-256 payloads for repeated geometry and sensor-model hashes;
+- immutable sealing-context reuse across a packet batch, with context identity checks during validation;
 - synthetic range residual and repeatability metrics;
 - `p_max`, `p_nominal`, nominal density, usable density, RSS/bounded error, and effective-spacing calculations;
 - Truth Tax validation requiring synthetic classification and mission/run/scenario/model/output provenance;
 - deterministic replay: equal manifest, model, geometry, and seed produce equal output hashes.
 
-The expanded regression suite currently covers fourteen checks, including transform residuals, timing drop/reorder determinism, bounded motion profiles, helical-vibration behavior, abrupt directional-transition/velocity-spike behavior, evidence-packet tamper rejection, hash-cache memoization, timed sealing identity, and packet throughput benchmarking.
+The expanded regression suite currently covers fifteen checks, including transform residuals, timing drop/reorder determinism, bounded motion profiles, helical-vibration behavior, abrupt directional-transition/velocity-spike behavior, evidence-packet tamper rejection, hash-cache memoization, timed sealing identity, immutable-context mismatch rejection, and packet throughput benchmarking.
 
 Evidence packets can be created with `seal_evidence_packet(...)` and checked with `validate_evidence_packet(...)`. A verified example is stored as `demo-evidence-packet.json`; its packet hash is `0859330dc08c84d510660f0be2ec0ee9e22f207479f4b4955810b09b034dd252`.
 
@@ -43,7 +44,7 @@ python3 -m sim.drone_weld.run_benchmark
 
 This writes `benchmark-report.json` using schema `drone-weld-sim-benchmark-v1`. The report includes workload parameters, counts, average/minimum/maximum/p50/p95/p99 latency in nanoseconds and milliseconds, sealing and verification throughput, packet-integrity counts, runtime metadata, and explicit CI interpretation fields. Latency thresholds are intentionally `NOT_SET` until a controlled CI baseline is approved.
 
-The benchmark report also records hash-cache hits, misses, maximum size, current size, and phase-level sealing latency for scenario execution, input materialization, geometry hashing, packet assembly, packet hashing, and packet validation. This allows optimization targets to be identified without changing the packet-integrity contract.
+The benchmark report also records hash-cache hits, misses, maximum size, current size, and phase-level sealing latency for scenario execution, input materialization, geometry hashing, packet assembly, packet hashing, and packet validation. This allows optimization targets to be identified without changing the packet-integrity contract. With one immutable context reused across the 64-packet batch, one observed run reduced report-level average sealing latency from approximately 2.03 ms to 1.67 ms; repeated controlled runs are still required before treating that as a stable baseline.
 
 The workflow validates the report with the reusable command:
 

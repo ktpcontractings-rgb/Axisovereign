@@ -89,14 +89,27 @@ class SensorModel:
             raise ManifestError("noise terms cannot be negative")
 
 
+@dataclass(frozen=True)
+class SealingContext:
+    """Immutable canonical inputs for one synthetic packet-sealing batch."""
+
+    geometry_payload: bytes
+    sensor_model_payload: bytes
+    geometry_digest: str
+    sensor_model_digest: str
+
+
+def _canonical_json_bytes(value: Any) -> bytes:
+    return json.dumps(value, sort_keys=True, separators=(",", ":")).encode("utf-8")
+
+
 @lru_cache(maxsize=128)
 def _sha256_bytes(payload: bytes) -> str:
     return hashlib.sha256(payload).hexdigest()
 
 
 def sha256_json(value: Any) -> str:
-    payload = json.dumps(value, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    return _sha256_bytes(payload)
+    return _sha256_bytes(_canonical_json_bytes(value))
 
 
 def geometry_hash(geometry: list[dict[str, Any]]) -> str:
@@ -105,6 +118,18 @@ def geometry_hash(geometry: list[dict[str, Any]]) -> str:
 
 def sensor_model_hash(sensor: SensorModel) -> str:
     return sha256_json(asdict(sensor))
+
+
+def build_sealing_context(geometry: list[dict[str, Any]], sensor: SensorModel) -> SealingContext:
+    sensor.validate()
+    geometry_payload = _canonical_json_bytes(geometry)
+    sensor_model_payload = _canonical_json_bytes(asdict(sensor))
+    return SealingContext(
+        geometry_payload=geometry_payload,
+        sensor_model_payload=sensor_model_payload,
+        geometry_digest=_sha256_bytes(geometry_payload),
+        sensor_model_digest=_sha256_bytes(sensor_model_payload),
+    )
 
 
 def hash_cache_info() -> dict[str, int]:
@@ -511,10 +536,12 @@ def seal_evidence_packet(
     geometry: list[dict[str, Any]],
     *,
     range_origin: float = 100.0,
+    context: SealingContext | None = None,
 ) -> dict[str, Any]:
     """Create a self-contained synthetic packet with immutable content hashes."""
     manifest.validate()
     sensor.validate()
+    context = context or build_sealing_context(geometry, sensor)
     result = run_scenario(manifest, sensor, geometry, range_origin=range_origin)
     packet = {
         "packet_schema": "drone-weld-sim-evidence-v1",
@@ -523,11 +550,11 @@ def seal_evidence_packet(
         "manifest": manifest.to_json(),
         "sensor_model": asdict(sensor),
         "geometry": geometry,
-        "geometry_hash": geometry_hash(geometry),
+        "geometry_hash": context.geometry_digest,
         "scenario_result": result,
     }
     packet["packet_hash"] = sha256_json(packet)
-    validate_evidence_packet(packet)
+    validate_evidence_packet(packet, context=context)
     return packet
 
 
@@ -537,10 +564,12 @@ def seal_evidence_packet_timed(
     geometry: list[dict[str, Any]],
     *,
     range_origin: float = 100.0,
+    context: SealingContext | None = None,
 ) -> tuple[dict[str, Any], dict[str, int]]:
     """Seal an identical packet while returning phase timings in nanoseconds."""
     manifest.validate()
     sensor.validate()
+    context = context or build_sealing_context(geometry, sensor)
     timings: dict[str, int] = {}
 
     started = time.perf_counter_ns()
@@ -553,7 +582,7 @@ def seal_evidence_packet_timed(
     timings["packet_input_materialization_ns"] = time.perf_counter_ns() - started
 
     started = time.perf_counter_ns()
-    geometry_digest = geometry_hash(geometry)
+    geometry_digest = context.geometry_digest
     timings["geometry_hash_ns"] = time.perf_counter_ns() - started
 
     started = time.perf_counter_ns()
@@ -574,13 +603,13 @@ def seal_evidence_packet_timed(
     timings["packet_hash_ns"] = time.perf_counter_ns() - started
 
     started = time.perf_counter_ns()
-    validate_evidence_packet(packet)
+    validate_evidence_packet(packet, context=context)
     timings["packet_validation_ns"] = time.perf_counter_ns() - started
     timings["total_sealing_ns"] = sum(timings.values())
     return packet, timings
 
 
-def validate_evidence_packet(packet: dict[str, Any]) -> None:
+def validate_evidence_packet(packet: dict[str, Any], *, context: SealingContext | None = None) -> None:
     """Reject missing, altered, non-synthetic, or internally inconsistent packets."""
     required = (
         "packet_schema", "classification", "evidence_namespace", "manifest",
@@ -593,7 +622,11 @@ def validate_evidence_packet(packet: dict[str, Any]) -> None:
         raise ManifestError("unsupported evidence packet schema")
     if packet["classification"] != "SYNTHETIC":
         raise ManifestError("evidence packet classification must be SYNTHETIC")
-    if packet["geometry_hash"] != sha256_json(packet["geometry"]):
+    geometry_payload = _canonical_json_bytes(packet["geometry"])
+    expected_geometry_hash = context.geometry_digest if context is not None else _sha256_bytes(geometry_payload)
+    if context is not None and geometry_payload != context.geometry_payload:
+        raise ManifestError("geometry does not match sealing context")
+    if packet["geometry_hash"] != expected_geometry_hash:
         raise ManifestError("geometry hash mismatch")
     unsigned = {key: value for key, value in packet.items() if key != "packet_hash"}
     if packet["packet_hash"] != sha256_json(unsigned):
@@ -605,7 +638,11 @@ def validate_evidence_packet(packet: dict[str, Any]) -> None:
     manifest.validate()
     result = packet["scenario_result"]
     validate_truth_tax(result)
-    if result["model_hash"] != sha256_json(packet["sensor_model"]):
+    sensor_payload = _canonical_json_bytes(packet["sensor_model"])
+    expected_sensor_hash = context.sensor_model_digest if context is not None else _sha256_bytes(sensor_payload)
+    if context is not None and sensor_payload != context.sensor_model_payload:
+        raise ManifestError("sensor model does not match sealing context")
+    if result["model_hash"] != expected_sensor_hash:
         raise ManifestError("sensor model hash mismatch")
     if result["mission_id"] != manifest.mission_id or result["run_id"] != manifest.run_id:
         raise ManifestError("scenario result identity mismatch")
