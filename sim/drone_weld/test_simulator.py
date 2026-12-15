@@ -19,6 +19,7 @@ from .simulator import (
     registration_residuals,
     run_scenario,
     seal_evidence_packet,
+    seal_evidence_packet_timed,
     sensor_model_hash,
     transform_geometry,
     validate_evidence_packet,
@@ -231,6 +232,20 @@ class SimulatorTests(unittest.TestCase):
         self.assertEqual(sensor_first, sensor_second)
         self.assertGreaterEqual(after["hits"] - before["hits"], 2)
         self.assertLessEqual(after["currsize"], after["maxsize"])
+
+    def test_timed_sealing_preserves_packet_and_reports_phases(self) -> None:
+        sensor = SensorModel(model_id="timed-sensor", range_noise_sigma=0.01)
+        geometry = build_synthetic_plane(3, 3, 0.5)
+        scenario_manifest = replace(manifest(), sensor_model_id=sensor.model_id)
+        baseline = seal_evidence_packet(scenario_manifest, sensor, geometry)
+        timed, timings = seal_evidence_packet_timed(scenario_manifest, sensor, geometry)
+        self.assertEqual(timed, baseline)
+        for phase in (
+            "scenario_execution_ns", "packet_input_materialization_ns", "geometry_hash_ns",
+            "packet_assembly_ns", "packet_hash_ns", "packet_validation_ns", "total_sealing_ns",
+        ):
+            self.assertIn(phase, timings)
+            self.assertGreater(timings[phase], 0)
 
 
 if __name__ == "__main__":

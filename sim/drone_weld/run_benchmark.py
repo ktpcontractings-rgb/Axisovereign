@@ -15,7 +15,7 @@ from .simulator import (
     SensorModel,
     build_synthetic_plane,
     hash_cache_info,
-    seal_evidence_packet,
+    seal_evidence_packet_timed,
     validate_evidence_packet,
 )
 
@@ -34,6 +34,7 @@ def run_benchmark(iterations: int = 64, width: int = 12, height: int = 12, spaci
     seal_latencies: list[float] = []
     verify_latencies: list[float] = []
     packet_hashes: list[str] = []
+    phase_latencies: dict[str, list[float]] = {}
     verification_passes = 0
     cache_before = hash_cache_info()
     started = time.perf_counter_ns()
@@ -53,8 +54,10 @@ def run_benchmark(iterations: int = 64, width: int = 12, height: int = 12, spaci
             processing_version="drone-weld-sim-0.1",
         )
         seal_start = time.perf_counter_ns()
-        packet = seal_evidence_packet(manifest, sensor, geometry)
+        packet, phase_timings = seal_evidence_packet_timed(manifest, sensor, geometry)
         seal_latencies.append(time.perf_counter_ns() - seal_start)
+        for phase, elapsed in phase_timings.items():
+            phase_latencies.setdefault(phase, []).append(float(elapsed))
         packet_hashes.append(packet["packet_hash"])
         verify_start = time.perf_counter_ns()
         validate_evidence_packet(packet)
@@ -101,6 +104,7 @@ def run_benchmark(iterations: int = 64, width: int = 12, height: int = 12, spaci
         "latency": {
             "sealing": metrics(seal_latencies),
             "verification": metrics(verify_latencies),
+            "sealing_phases": {phase: metrics(values) for phase, values in sorted(phase_latencies.items())},
             "end_to_end_elapsed_ns": elapsed_ns,
             "end_to_end_elapsed_ms": elapsed_ns / 1_000_000,
         },

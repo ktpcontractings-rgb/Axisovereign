@@ -5,6 +5,7 @@ import hashlib
 import json
 import math
 import random
+import time
 from functools import lru_cache
 from typing import Any, Iterable
 
@@ -528,6 +529,55 @@ def seal_evidence_packet(
     packet["packet_hash"] = sha256_json(packet)
     validate_evidence_packet(packet)
     return packet
+
+
+def seal_evidence_packet_timed(
+    manifest: ScenarioManifest,
+    sensor: SensorModel,
+    geometry: list[dict[str, Any]],
+    *,
+    range_origin: float = 100.0,
+) -> tuple[dict[str, Any], dict[str, int]]:
+    """Seal an identical packet while returning phase timings in nanoseconds."""
+    manifest.validate()
+    sensor.validate()
+    timings: dict[str, int] = {}
+
+    started = time.perf_counter_ns()
+    result = run_scenario(manifest, sensor, geometry, range_origin=range_origin)
+    timings["scenario_execution_ns"] = time.perf_counter_ns() - started
+
+    started = time.perf_counter_ns()
+    manifest_json = manifest.to_json()
+    sensor_json = asdict(sensor)
+    timings["packet_input_materialization_ns"] = time.perf_counter_ns() - started
+
+    started = time.perf_counter_ns()
+    geometry_digest = geometry_hash(geometry)
+    timings["geometry_hash_ns"] = time.perf_counter_ns() - started
+
+    started = time.perf_counter_ns()
+    packet = {
+        "packet_schema": "drone-weld-sim-evidence-v1",
+        "classification": "SYNTHETIC",
+        "evidence_namespace": f"axi:drone-weld:{manifest.mission_id}:{manifest.run_id}",
+        "manifest": manifest_json,
+        "sensor_model": sensor_json,
+        "geometry": geometry,
+        "geometry_hash": geometry_digest,
+        "scenario_result": result,
+    }
+    timings["packet_assembly_ns"] = time.perf_counter_ns() - started
+
+    started = time.perf_counter_ns()
+    packet["packet_hash"] = sha256_json(packet)
+    timings["packet_hash_ns"] = time.perf_counter_ns() - started
+
+    started = time.perf_counter_ns()
+    validate_evidence_packet(packet)
+    timings["packet_validation_ns"] = time.perf_counter_ns() - started
+    timings["total_sealing_ns"] = sum(timings.values())
+    return packet, timings
 
 
 def validate_evidence_packet(packet: dict[str, Any]) -> None:

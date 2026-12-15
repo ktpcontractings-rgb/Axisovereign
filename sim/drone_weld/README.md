@@ -29,7 +29,7 @@ The demo writes `demo-output.json` beside the runner. The output contains a scen
 - Truth Tax validation requiring synthetic classification and mission/run/scenario/model/output provenance;
 - deterministic replay: equal manifest, model, geometry, and seed produce equal output hashes.
 
-The expanded regression suite currently covers twelve checks, including transform residuals, timing drop/reorder determinism, bounded motion profiles, helical-vibration behavior, abrupt directional-transition/velocity-spike behavior, evidence-packet tamper rejection, and packet throughput benchmarking.
+The expanded regression suite currently covers fourteen checks, including transform residuals, timing drop/reorder determinism, bounded motion profiles, helical-vibration behavior, abrupt directional-transition/velocity-spike behavior, evidence-packet tamper rejection, hash-cache memoization, timed sealing identity, and packet throughput benchmarking.
 
 Evidence packets can be created with `seal_evidence_packet(...)` and checked with `validate_evidence_packet(...)`. A verified example is stored as `demo-evidence-packet.json`; its packet hash is `0859330dc08c84d510660f0be2ec0ee9e22f207479f4b4955810b09b034dd252`.
 
@@ -43,7 +43,7 @@ python3 -m sim.drone_weld.run_benchmark
 
 This writes `benchmark-report.json` using schema `drone-weld-sim-benchmark-v1`. The report includes workload parameters, counts, average/minimum/maximum/p50/p95/p99 latency in nanoseconds and milliseconds, sealing and verification throughput, packet-integrity counts, runtime metadata, and explicit CI interpretation fields. Latency thresholds are intentionally `NOT_SET` until a controlled CI baseline is approved.
 
-The benchmark report also records hash-cache hits, misses, maximum size, and current size so the sealing optimization can be reviewed without changing the packet-integrity contract.
+The benchmark report also records hash-cache hits, misses, maximum size, current size, and phase-level sealing latency for scenario execution, input materialization, geometry hashing, packet assembly, packet hashing, and packet validation. This allows optimization targets to be identified without changing the packet-integrity contract.
 
 The workflow validates the report with the reusable command:
 
